@@ -42,8 +42,6 @@ const I18N = {
     'nav.contact': 'Contact Us',
     'home.affiliation': 'School of Software, Southeast University',
     'home.heroTitle': 'LUCK Research Group',
-    'campus.college': 'College of International Students',
-    'campus.enhancement': '· AI-enhanced',
     'home.lead': 'Led by ',
     'advisor.name': 'Prof. Jiahui Jin',
     'home.focus': ', we study data agents, large-scale graph processing and urban computing.',
@@ -744,37 +742,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }, {threshold: .25});
   researchObserver.observe(research);
 
-  // The footer links to the original college photos. Only local WebP files are loaded.
   const panoramas = [1280, 1920, 2880, 3840];
   const covers = {
-    home: {
-      file: 'gate', widths: [800, 1440], height: 1082,
-      source: 'https://www.seu.edu.cn/_upload/article/images/f2/2e/9318b5054679bad7c636b66e370a/844b3379-6923-4673-81d3-4080315bf89b.png'
-    },
-    news: {
-      file: 'dome', widths: panoramas, height: 1200,
-      source: 'https://www.seu.edu.cn/_upload/column/ff/a1/65441/picture.jpg'
-    },
-    directions: {
-      file: 'aerial', widths: panoramas, height: 1200,
-      source: 'https://www.seu.edu.cn/_upload/column/ff/39/65337/picture.jpg'
-    },
-    results: {
-      file: 'portico', widths: [768, 1152, 1536], height: 1024, enhanced: true,
-      source: 'https://cis.seu.edu.cn/_upload/article/68/09/552e5cc4473caf149c5253cd061a/711ddb57-0acc-48bc-8488-077550c86d14.jpg'
-    },
-    members: {
-      file: 'reflection', widths: panoramas, height: 1194,
-      source: 'https://www.seu.edu.cn/_upload/column/ff/3a/65338/picture.png'
-    },
-    join: {
-      file: 'winter', widths: [768, 1152, 1536], height: 1024, enhanced: true,
-      source: 'https://cis.seu.edu.cn/_upload/article/68/09/552e5cc4473caf149c5253cd061a/3bc30f28-1e64-4b0a-93de-f69959d5cddc.jpg'
-    }
+    home: {file: 'gate', widths: [800, 1440], height: 1082},
+    news: {file: 'dome', widths: panoramas, height: 1200},
+    directions: {file: 'aerial', widths: panoramas, height: 1200},
+    results: {file: 'portico', widths: [768, 1152, 1536], height: 1024},
+    members: {file: 'reflection', widths: panoramas, height: 1194},
+    join: {file: 'winter', widths: [768, 1152, 1536], height: 1024}
   };
-  const photoSource = document.getElementById('photoSource');
-  const photoCredit = document.querySelector('.campus-credit');
-  const photoEnhancement = document.getElementById('photoEnhancement');
   let activeCover;
 
   // Account for the part of a wide image that object-fit crops off a narrow screen.
@@ -793,11 +769,8 @@ document.addEventListener('DOMContentLoaded', () => {
     headerSizes.observe(navbar);
     headerSizes.observe(hero);
     headerSizes.observe(hero.querySelector('.hero-copy'));
-    const {file, widths, height, source, enhanced} = covers[page.dataset.page];
+    const {file, widths, height} = covers[page.dataset.page];
     const photo = hero.querySelector('.campus-photo');
-    photoSource.href = source;
-    photoCredit.hidden = !source.startsWith('https://cis.seu.edu.cn/');
-    photoEnhancement.hidden = !enhanced;
 
     if (!photo.firstElementChild) {
       const image = new Image(widths[widths.length - 1], height);
