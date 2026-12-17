@@ -1,0 +1,66 @@
+// Run with Node and playwright-core. Set CHROME_BIN if Chromium is installed separately.
+// Only resize and encode existing local images. Originals and PDF links stay untouched.
+import { chromium } from 'playwright-core';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('../assets/', import.meta.url));
+const backups = {};
+const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
+try {
+  const page = await browser.newPage({offline: true});
+
+  async function encode(source, output, width, quality, backupWidth) {
+    const mime = source.endsWith('.png') ? 'png' : source.endsWith('.jpg') ? 'jpeg' : 'webp';
+    const input = 'data:image/' + mime + ';base64,' + readFileSync(join(root, source)).toString('base64');
+    const [preview, backup] = await page.evaluate(async ({input, output, width, quality, backupWidth}) => {
+      const image = new Image();
+      image.src = input;
+      await image.decode();
+
+      function resize(limit, type, q) {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.min(limit, image.naturalWidth);
+        canvas.height = Math.round(canvas.width * image.naturalHeight / image.naturalWidth);
+        const ctx = canvas.getContext('2d', {alpha: false});
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const url = canvas.toDataURL('image/' + type, q);
+        if (!url.startsWith('data:image/' + type + ';base64,')) throw Error('Unsupported format ' + type);
+        return url;
+      }
+      return [resize(width, output.endsWith('.jpg') ? 'jpeg' : 'webp', quality),
+              resize(backupWidth, 'jpeg', .59)];
+    }, {input, output, width, quality, backupWidth});
+
+    writeFileSync(join(root, output), Buffer.from(preview.split(',')[1], 'base64'));
+    const key = source.startsWith('campus/') ? output : source;
+    (backups[dirname(key)] ??= {})[basename(key)] = backup;
+  }
+
+  for (const file of readdirSync(join(root, 'papers')).sort()) {
+    if (!file.endsWith('-preview.png') && file !== 'fcosd.png') continue;
+    const name = file.replace(/(-preview)?\.png$/, '-preview.webp');
+    await encode('papers/' + file, 'papers/' + name, 1550, .91, 440);
+  }
+  for (const i of [2, 3, 4]) {
+    await encode('research-' + i + '.jpg', 'research-' + i + '.webp', 1200, i === 2 ? .88 : .92, 400);
+  }
+  for (const file of ['gate-1440', 'aerial-3840', 'dome-3840', 'winter-1536', 'portico-1536', 'reflection-3840']) {
+    const [name, width] = file.split('-');
+    await encode('campus/' + file + '.webp', 'campus/' + name + '-fallback.jpg', width === '3840' ? 1400 : 900, .74, 420);
+  }
+  for (const file of ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.png']) {
+    await encode('tuanjian/' + file, 'tuanjian/' + file[0] + '-preview.webp', 960, .86, 320);
+  }
+  const logo = 'luck-logo-compact.svg';
+  backups['.'][logo] = 'data:image/svg+xml;base64,' + readFileSync(join(root, logo)).toString('base64');
+  for (const [directory, images] of Object.entries(backups)) {
+    writeFileSync(join(root, directory, 'fallbacks.json'), JSON.stringify(images, null, 1) + '\n');
+  }
+} finally {
+  await browser.close();
+}

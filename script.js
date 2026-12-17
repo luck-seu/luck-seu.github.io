@@ -356,9 +356,54 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // The figure links still open the full-size files without native dialog support.
   const viewer = document.getElementById('paperViewer');
   const viewerImage = viewer.querySelector('img');
+
+  // srcset supplies the fast version. A failed request falls back to the native src.
+  // A small per-directory bundle is fetched only if both image requests fail.
+  const backupLists = new Map();
+  const missingImages = new Map();
+  function retryImage(image) {
+    const source = missingImages.get(image);
+    if (!source || !navigator.onLine) return;
+    missingImages.delete(image);
+    image.src = source;
+  }
+  function recoverImage(image) {
+    if (image.srcset) {
+      image.removeAttribute('srcset');
+      return;
+    }
+    const source = image.getAttribute('src');
+    if (!source?.startsWith('assets/') || missingImages.has(image)) return;
+    missingImages.set(image, source);
+    if (location.protocol === 'file:' || !navigator.onLine) return;
+    const folder = source.slice(0, source.lastIndexOf('/') + 1);
+    if (!backupLists.has(folder)) {
+      const request = fetch(folder + 'fallbacks.json').then(response => {
+        if (!response.ok) throw new Error('No image backup');
+        return response.json();
+      }).catch(() => { backupLists.delete(folder); });
+      backupLists.set(folder, request);
+    }
+    backupLists.get(folder).then(list => {
+      const thumbnail = list?.[source.slice(folder.length)];
+      if (thumbnail && missingImages.get(image) === source) image.src = thumbnail;
+    });
+  }
+  document.addEventListener('error', event => {
+    if (event.target instanceof HTMLImageElement && event.target !== viewerImage) recoverImage(event.target);
+  }, true);
+  window.addEventListener('online', () => {
+    for (const image of missingImages.keys()) retryImage(image);
+  });
+
+  // The logo may have failed before the deferred script started.
+  for (const image of document.images) {
+    if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
+  }
+
+  // Keep the working preview visible while the full-size figure downloads.
   document.querySelectorAll('.figure-zoom').forEach(link => {
     link.addEventListener('click', event => {
       if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -368,8 +413,16 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('figureCaption').textContent = label + ' ' + link.dataset.figure + ' · ' + image.alt;
       document.getElementById('figureSource').href = link.dataset.source;
       document.getElementById('figureFile').href = link.href;
-      viewerImage.src = link.href;
+      viewerImage.alt = image.alt;
+      viewerImage.src = image.currentSrc || image.src;
       viewer.showModal();
+      const original = new Image();
+      original.onload = () => {
+        if (viewer.open && document.getElementById('figureFile').href === link.href) {
+          viewerImage.src = original.src;
+        }
+      };
+      original.src = link.href;
     });
   });
   viewer.addEventListener('click', event => {
@@ -589,11 +642,6 @@ document.addEventListener('DOMContentLoaded', () => {
     newsTypes[0].focus({preventScroll: true});
   });
 
-  // Native lazy loading handles the gallery. A failed preview falls back to the original.
-  document.querySelectorAll('#photoTrack img[srcset]').forEach(image => {
-    image.addEventListener('error', () => image.removeAttribute('srcset'), {once: true});
-  });
-
   // The homepage accordion only changes the preview. Its links still open the full research sections.
   const research = document.getElementById('home-research');
   const tabs = [...research.querySelectorAll('[role="tab"]')];
@@ -610,16 +658,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let inspecting = false;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const timers = tabs.map(tab => tab.querySelector('.research-timer'));
-  const rotation = timers[selectedTopic].animate(
+  const rotation = timers[selectedTopic].animate?.(
     [{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 5000, fill: 'both'}
   );
-  rotation.pause();
-  rotation.onfinish = () => {
+  rotation?.pause();
+  if (rotation) rotation.onfinish = () => {
     // A click can reset the clock before a queued finish event is delivered.
     if (rotation.playState === 'finished') selectTopic((selectedTopic + 1) % tabs.length);
   };
 
   function updateRotation() {
+    if (!rotation) return;
     const reading = document.activeElement?.matches(
       '.research-tab:focus-visible, .research-link:focus-visible, .research-preview:focus-visible'
     );
@@ -649,30 +698,30 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRotation();
   });
 
-  // Decode the original figures near the viewport, leaving the cover's initial load alone.
-  const decoded = [];
-  function prepareFigure(index) {
+  // Native lazy loading starts with a real src even if an observer never runs.
+  // Never replace a working slide with a broken image or a stale decode.
+  async function showFigure(index) {
     const image = figures[index];
-    if (!decoded[index]) {
-      image.src = image.dataset.src;
-      decoded[index] = image.decode().catch(() => {
-        // A source change during loading can interrupt decode even on a valid image.
-        if (!image.complete) return new Promise(resolve => {
-          image.addEventListener('load', resolve, {once: true});
-          image.addEventListener('error', resolve, {once: true});
-        });
-      });
-    }
-    return decoded[index];
+    if (!image.naturalWidth) return;
+    try { await image.decode?.(); } catch { if (!image.naturalWidth) return; }
+    if (index !== selectedTopic) return;
+    const tab = tabs[index];
+    const link = tab.nextElementSibling;
+    researchPanel.setAttribute('aria-labelledby', tab.id);
+    researchPanel.removeAttribute('aria-busy');
+    preview.setAttribute('href', link.hash);
+    preview.setAttribute('aria-labelledby', link.getAttribute('aria-labelledby'));
+    slides[shownTopic].classList.remove('is-current');
+    slides[index].classList.add('is-current');
+    shownTopic = index;
+    updateRotation();
   }
-  const preloadFigures = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    preloadFigures.disconnect();
-    figures.forEach((_, index) => prepareFigure(index));
-    // Give the first figure its full reading time even on a slow connection.
-    decoded[0].then(updateRotation);
-  }, {rootMargin: '120px 0px'});
-  preloadFigures.observe(research);
+  figures.forEach((image, index) => {
+    image.addEventListener('load', () => showFigure(index));
+    image.addEventListener('error', () => {
+      if (selectedTopic === index && missingImages.has(image)) researchPanel.removeAttribute('aria-busy');
+    });
+  });
 
   function cancelTopicHover() {
     clearTimeout(topicHoverTimer);
@@ -681,33 +730,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function selectTopic(index) {
     cancelTopicHover();
-    if (index === selectedTopic) return;
-    rotation.pause();
-    rotation.currentTime = 0;
-    // Keep one clock and move its effect to the newly selected row.
-    rotation.effect.target = timers[index];
+    const image = figures[index];
+    if (index === selectedTopic) {
+      retryImage(image);
+      return;
+    }
+    if (rotation) {
+      rotation.pause();
+      rotation.currentTime = 0;
+      rotation.effect.target = timers[index];
+    }
     const previous = tabs[selectedTopic];
     const tab = tabs[index];
-    const link = tab.nextElementSibling;
     selectedTopic = index;
     previous.setAttribute('aria-selected', 'false');
     previous.tabIndex = -1;
     tab.setAttribute('aria-selected', 'true');
     tab.tabIndex = 0;
     marker.style.transform = 'translateY(' + index * 100 + '%)';
-    if (!figures[index].naturalWidth) researchPanel.setAttribute('aria-busy', 'true');
-    // A slow decode from an earlier selection must never replace the latest choice.
-    prepareFigure(index).then(() => {
-      if (index !== selectedTopic) return;
-      researchPanel.setAttribute('aria-labelledby', tab.id);
-      researchPanel.removeAttribute('aria-busy');
-      preview.setAttribute('href', link.hash);
-      preview.setAttribute('aria-labelledby', link.getAttribute('aria-labelledby'));
-      slides[shownTopic].classList.remove('is-current');
-      slides[index].classList.add('is-current');
-      shownTopic = index;
-      updateRotation();
-    });
+    if (image.naturalWidth) {
+      showFigure(index);
+    } else {
+      researchPanel.setAttribute('aria-busy', 'true');
+      image.loading = 'eager';
+      retryImage(image);
+    }
   }
 
   tabs.forEach((tab, index) => {
@@ -734,13 +781,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  const researchObserver = new IntersectionObserver(([entry]) => {
-    research.classList.toggle('in-view', entry.intersectionRatio >= .25);
-    if (entry.intersectionRatio < .25) cancelTopicHover();
-    if (!entry.isIntersecting) inspecting = false;
-    updateRotation();
-  }, {threshold: .25});
-  researchObserver.observe(research);
+  if (window.IntersectionObserver) {
+    const researchObserver = new IntersectionObserver(([entry]) => {
+      research.classList.toggle('in-view', entry.intersectionRatio >= .25);
+      if (entry.intersectionRatio < .25) cancelTopicHover();
+      if (!entry.isIntersecting) inspecting = false;
+      updateRotation();
+    }, {threshold: .25});
+    researchObserver.observe(research);
+  }
 
   const panoramas = [1280, 1920, 2880, 3840];
   const covers = {
@@ -758,17 +807,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const image = activeCover.querySelector('img');
     const ratio = image.getAttribute('width') / image.getAttribute('height');
     const rendered = Math.max(image.clientWidth, image.clientHeight * ratio);
-    image.sizes = Math.ceil(rendered) + 'px';
+    // A portrait viewport only shows a narrow slice of a panoramic cover.
+    const limit = image.clientWidth <= 680 ? 1920 / (window.devicePixelRatio || 1) : Infinity;
+    image.sizes = Math.ceil(Math.min(rendered, limit)) + 'px';
   }
 
   function showCover(page, sectionLink = false) {
     const hero = page.querySelector('.page-hero');
     if (activeCover === hero) return;
-    headerSizes.disconnect();
+    headerSizes?.disconnect();
     activeCover = hero;
-    headerSizes.observe(navbar);
-    headerSizes.observe(hero);
-    headerSizes.observe(hero.querySelector('.hero-copy'));
+    headerSizes?.observe(navbar);
+    headerSizes?.observe(hero);
+    headerSizes?.observe(hero.querySelector('.hero-copy'));
     const {file, widths, height} = covers[page.dataset.page];
     const photo = hero.querySelector('.campus-photo');
 
@@ -778,18 +829,14 @@ document.addEventListener('DOMContentLoaded', () => {
       image.fetchPriority = 'high';
       image.decoding = 'async';
       image.addEventListener('load', () => image.classList.add('ready'));
-      image.addEventListener('error', () => {
-        image.classList.remove('ready');
-        image.removeAttribute('srcset');
-      }, {once: true});
       photo.append(image);
       sizeCover();
       function loadPhoto() {
         image.srcset = widths.map(w => 'assets/campus/' + file + '-' + w + '.webp ' + w + 'w').join(', ');
-        image.src = 'assets/campus/' + file + '-' + widths[0] + '.webp';
+        image.src = 'assets/campus/' + file + '-fallback.jpg';
       }
       // Deep links can land below the entire cover. Wait until it clears the fixed header.
-      if (sectionLink) {
+      if (sectionLink && window.IntersectionObserver) {
         const onView = new IntersectionObserver(([entry]) => {
           if (!entry.isIntersecting) return;
           onView.disconnect();
@@ -806,7 +853,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Measure the heading after size changes, never read element geometry during scrolling.
   let headerBoundary = 0;
-  const headerSizes = new ResizeObserver(updateHeader);
+  const headerSizes = window.ResizeObserver && new ResizeObserver(updateHeader);
   function updateHeader() {
     headerBoundary = activeCover.offsetTop + activeCover.querySelector('.hero-copy').offsetTop - navbar.offsetHeight - 40;
     syncHeader();
@@ -847,8 +894,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!thumb.classList.contains('scrolling')) thumb.classList.add('scrolling');
     if (!drag) hideTimer = setTimeout(() => thumb.classList.remove('scrolling'), 650);
   }
-  const pageSizes = new ResizeObserver(measureThumb);
-  pageSizes.observe(document.body);
+  if (window.ResizeObserver) new ResizeObserver(measureThumb).observe(document.body);
+  else window.addEventListener('load', measureThumb);
   window.addEventListener('resize', measureThumb);
   window.addEventListener('scroll', () => {
     if (!thumbScale || navLinks.classList.contains('mobile-open')) return;
@@ -892,6 +939,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     showCover(page, Boolean(target));
+    for (const image of missingImages.keys()) {
+      if (page.contains(image)) retryImage(image);
+    }
     updateTitle();
     if (page.dataset.page === 'news') applyNewsFilter(new URLSearchParams(query));
     if (page.dataset.page === 'results') selectFilter(target?.dataset.filter || 'paper');
