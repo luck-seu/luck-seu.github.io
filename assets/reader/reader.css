@@ -58,11 +58,12 @@ button:enabled:active,#download[href]:active{background:#345ea7}
 #matches:not(:empty){padding:0 3px}
 #workspace{position:relative;min-height:0;flex:1;display:flex}
 #sidebar,#container{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#636970 transparent}
-#sidebar{flex:none;background:var(--toolbar);width:148px;padding-block:8px}
+#sidebar{position:relative;flex:none;background:var(--toolbar);width:148px;padding-block:8px}
 #sidebar button{margin:0 auto 5px;display:flex;flex-direction:column;width:126px;height:auto;gap:6px;padding:4px 0 5px;color:var(--muted)}
-#sidebar canvas{width:104px;background:#fff;border-radius:2px;box-shadow:0 1px 6px rgb(0 0 0 / .23)}
+#sidebar .thumbnail{width:104px;background:#fff;border-radius:2px;box-shadow:0 1px 6px rgb(0 0 0 / .23)}
+#sidebar canvas{display:block;width:100%;height:100%;object-fit:contain}
 #sidebar [aria-current=page]{color:white}
-#sidebar [aria-current=page] canvas{outline:2px solid #528aff;outline-offset:2px}
+#sidebar [aria-current=page] .thumbnail{outline:2px solid #528aff;outline-offset:2px}
 #paper{flex:1;min-width:0;position:relative}
 #container{
   position:absolute;inset:0;border-inline:var(--gutter) solid transparent;

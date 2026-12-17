@@ -32,6 +32,8 @@ def build(out):
         archive.writestr('index.html', index.replace('<html ', '<html data-offline ', 1))
 
         reader = (READER / 'index.html').read_text(encoding='utf-8')
+        # file: readers use the bundled Blob modules. Skip HTTP-only preload requests.
+        reader = ''.join(line for line in reader.splitlines(keepends=True) if 'rel="modulepreload"' not in line)
         start = reader.index('<script type="module" src="reader.mjs')
         end = reader.index('</script>', start)
         code = (READER / 'reader.mjs').read_text(encoding='utf-8')

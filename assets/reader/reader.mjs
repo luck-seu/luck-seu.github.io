@@ -114,6 +114,32 @@ function decode(encoded) {
   return Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
 }
 
+// PDFViewer itself constructs a ResizeObserver. Keep older embedded browsers
+// usable on resize and toolbar changes without modifying the vendored viewer.
+if (!window.ResizeObserver) {
+  window.ResizeObserver = class {
+    constructor(notify) {
+      this.report = () => {
+        const target = this.target;
+        if (target) notify([{target, borderBoxSize: [{blockSize: target.offsetHeight}]}]);
+      };
+    }
+    observe(target) {
+      this.target = target;
+      window.addEventListener('resize', this.report);
+      document.addEventListener('fullscreenchange', this.report);
+      reader.addEventListener('click', this.report);
+      requestAnimationFrame(this.report);
+    }
+    disconnect() {
+      this.target = null;
+      window.removeEventListener('resize', this.report);
+      document.removeEventListener('fullscreenchange', this.report);
+      reader.removeEventListener('click', this.report);
+    }
+  };
+}
+
 async function loadDocument() {
   if (!local && !Object.hasOwn(papers, paper)) throw new Error('Unknown paper ID');
   const source = {};
@@ -132,6 +158,10 @@ async function loadDocument() {
       delete window.offlinePaper;
     } else {
       source.url = href;
+      // Let PDF.js request only the ranges needed for the visible pages.
+      // Without range support PDF.js keeps the original, full response.
+      source.disableStream = true;
+      source.disableAutoFetch = true;
     }
   }
 
@@ -157,7 +187,14 @@ async function loadDocument() {
   // Local files have opaque origins. Use PDF.js's in-page worker on those pages.
   if (offline) await import(worker);
   else pdfjs.GlobalWorkerOptions.workerSrc = new URL(worker, import.meta.url).href;
-  const {EventBus, PDFViewer, PDFLinkService, PDFFindController, FindState, LinkTarget} = await import(ui);
+  // The UI reads the initialized core. Its evaluation can overlap worker startup
+  // and PDF.js's own streaming/range requests for the document.
+  const loading = pdfjs.getDocument(source);
+  const [doc, components] = await Promise.all([loading.promise, import(ui)]).catch(error => {
+    loading.destroy().catch(() => {});
+    throw error;
+  });
+  const {EventBus, PDFViewer, PDFLinkService, PDFFindController, FindState, LinkTarget} = components;
   const eventBus = new EventBus();
   const linkService = new PDFLinkService({eventBus, externalLinkTarget: LinkTarget.BLANK});
   const findController = new PDFFindController({eventBus, linkService});
@@ -166,7 +203,6 @@ async function loadDocument() {
     annotationMode: pdfjs.AnnotationMode.ENABLE, imageResourcesPath: '../pdfjs/web/images/'
   });
   linkService.setViewer(viewer);
-  const doc = await pdfjs.getDocument(source).promise;
   setupToolbar(viewer, eventBus);
   setupThumbnails(viewer, eventBus, doc);
   setupSearch(eventBus, FindState);
@@ -327,28 +363,91 @@ function setupSearch(bus, FindState) {
 function setupThumbnails(viewer, bus, doc) {
   const toggle = $('thumbnails');
   const narrow = matchMedia('(max-width:760px), (max-height:560px)');
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      observer.unobserve(entry.target);
-      renderThumbnail(entry.target).catch(() => {
-        // The numbered jump button remains usable if a preview cannot render.
-        entry.target.querySelector('canvas').hidden = true;
-      });
-    }
-  }, {root: sidebar, rootMargin: '160px 0px'});
+  const jobs = new Map();
+  const margin = 160;
+  let running = 0, frame = 0;
 
-  async function renderThumbnail(button) {
-    const page = await doc.getPage(Number(button.dataset.page));
-    if (!button.isConnected) return;
-    const rotation = (page.rotate + viewer.pagesRotation) % 360;
-    const width = page.getViewport({scale: 1, rotation}).width;
-    const viewport = page.getViewport({scale: 208 / width, rotation});
-    const canvas = button.querySelector('canvas');
-    canvas.width = Math.round(viewport.width);
-    canvas.height = Math.round(viewport.height);
-    await page.render({canvas, viewport}).promise;
+  function release(button, job) {
+    jobs.delete(button);
+    job.render?.cancel();
+    if (job.canvas) {
+      job.canvas.remove();
+      job.canvas.width = job.canvas.height = 0;
+    }
   }
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const [button, job] of jobs) release(button, job);
+  }
+
+  async function renderThumbnail(button, job) {
+    try {
+      const page = await doc.getPage(Number(button.dataset.page));
+      // A pending getPage cannot be cancelled, and the same button can re-enter.
+      if (jobs.get(button) !== job) return;
+      const rotation = (page.rotate + viewer.pagesRotation) % 360;
+      const width = page.getViewport({scale: 1, rotation}).width;
+      const viewport = page.getViewport({scale: 208 / width, rotation});
+      const canvas = document.createElement('canvas');
+      job.canvas = canvas;
+      canvas.width = Math.round(viewport.width);
+      canvas.height = Math.round(viewport.height);
+      job.render = page.render({canvas, viewport});
+      await job.render.promise;
+      if (jobs.get(button) === job) button.firstElementChild.append(canvas);
+    } catch {
+      // Cancelled or failed previews keep their numbered jump buttons.
+      if (jobs.get(button) === job) release(button, job);
+    } finally {
+      job.render = null;
+      running--;
+      pump();
+    }
+  }
+
+  function pump() {
+    for (const [button, job] of jobs) {
+      if (running >= 2) break;
+      if (job.started) continue;
+      job.started = true;
+      running++;
+      renderThumbnail(button, job);
+    }
+  }
+
+  // Use the sidebar's own scroll position so missing observer callbacks cannot
+  // strand a page. Binary search avoids measuring every page of a long PDF.
+  function refresh() {
+    frame = 0;
+    if (sidebar.hidden) return;
+    const buttons = sidebar.children;
+    const top = sidebar.scrollTop - margin;
+    const bottom = sidebar.scrollTop + sidebar.clientHeight + margin;
+    let first = 0, end = buttons.length;
+    while (first < end) {
+      const mid = (first + end) >>> 1;
+      const button = buttons[mid];
+      if (button.offsetTop + button.offsetHeight < top) first = mid + 1;
+      else end = mid;
+    }
+    while (end < buttons.length && buttons[end].offsetTop <= bottom) end++;
+    for (const [button, job] of jobs) {
+      if (job.index < first || job.index >= end) release(button, job);
+    }
+    for (let index = first; index < end; index++) {
+      const button = buttons[index];
+      if (!jobs.has(button)) jobs.set(button, {index});
+    }
+    pump();
+  }
+
+  function schedule() {
+    if (!frame && !sidebar.hidden) frame = requestAnimationFrame(refresh);
+  }
+  sidebar.addEventListener('scroll', schedule, {passive: true});
+  new ResizeObserver(schedule).observe(sidebar);
 
   function selectPage(number) {
     if (sidebar.hidden) return;
@@ -356,6 +455,7 @@ function setupThumbnails(viewer, bus, doc) {
     const current = sidebar.children[number - 1];
     current.setAttribute('aria-current', 'page');
     current.scrollIntoView({block: 'nearest'});
+    schedule();
   }
   function populate() {
     if (sidebar.hidden || sidebar.childElementCount) return;
@@ -364,19 +464,19 @@ function setupThumbnails(viewer, bus, doc) {
       const button = document.createElement('button');
       button.dataset.page = i;
       button.setAttribute('aria-label', t('第 ' + i + ' 页', 'Page ' + i));
-      const canvas = document.createElement('canvas');
+      const slot = document.createElement('span');
+      slot.className = 'thumbnail';
       const {width, height} = viewer.getPageView(i - 1).viewport;
-      canvas.width = 208;
-      canvas.height = Math.round(208 * height / width);
-      button.append(canvas, String(i));
+      slot.style.aspectRatio = width + ' / ' + height;
+      button.append(slot, String(i));
       fragment.append(button);
-      observer.observe(button);
     }
     sidebar.append(fragment);
   }
   function show(open) {
     sidebar.hidden = !open;
     toggle.setAttribute('aria-expanded', String(open));
+    if (!open) return reset();
     populate();
     selectPage(viewer.currentPageNumber);
   }
@@ -395,7 +495,7 @@ function setupThumbnails(viewer, bus, doc) {
   });
   bus.on('pagechanging', e => selectPage(e.pageNumber));
   bus.on('rotationchanging', e => {
-    observer.disconnect();
+    reset();
     sidebar.replaceChildren();
     populate();
     selectPage(e.pageNumber);
