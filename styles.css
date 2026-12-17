@@ -607,6 +607,14 @@ html:is(.i18n-boot,.cover-first) .research-slide img[loading="lazy"]{display:non
 .dir-papers .paper-badge{font-size:11px;padding:2px 6px}
 
 /* -------- Latest news and archive -------- */
+/* Only devices missing the native emoji glyphs need this four-symbol subset. */
+@font-face{
+  font-family:"News Emoji";src:url("assets/fonts/news-emoji.woff2") format("woff2");
+  font-display:swap;unicode-range:U+1F389,U+1F3A4,U+1F3C6,U+1F4BB;
+}
+.news-emoji{
+  font:400 .94em/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","News Emoji",sans-serif;
+}
 .news-link{
   display:inline-flex;align-items:center;gap:5px;min-height:36px;
   font-size:14px;line-height:1.4;font-weight:500;

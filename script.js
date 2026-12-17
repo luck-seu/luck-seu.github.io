@@ -143,88 +143,88 @@ const I18N = {
 
 // Dates reflect the month of the announcement, not the date of the conference.
 // For announcements in the same month, keep the editorial order below.
-// Each localized subject names the work in the shared home and archive headline.
+// News copy is always in English. Navigation, filters and the PDF reader follow the site language.
 const NEWS = [
   {
     id: 'tool-use', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
-    zh: '邱汉宸', en: 'Hanchen Qiu', rank: 'A',
-    subject: {zh: '工具调用优化论文', en: 'Their work on agent tool use'},
+    author: 'Hanchen Qiu', rank: 'A',
+    subject: 'Their work on agent tool use',
     title: 'Optimizing Agent Tool-Use via Trajectory-based Insight Evolution'
   },
   {
     id: 'knowledge-conflict', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
-    zh: '洪逸', en: 'Yi Hong', rank: 'A',
-    subject: {zh: '知识冲突检测论文', en: 'Their paper on knowledge conflict detection'},
+    author: 'Yi Hong', rank: 'A',
+    subject: 'Their paper on knowledge conflict detection',
     title: 'Effective Knowledge Conflict Detection via Joint Agentic Optimization'
   },
   {
     id: 'aggregation', date: '2026-09', type: 'paper', venue: 'EMNLP 2026',
-    zh: '朱浩嘉', en: 'Haojia Zhu', track: 'Main Conference', rank: 'B',
-    subject: {zh: '文本聚合查询论文', en: 'Their AGGBench paper'},
+    author: 'Haojia Zhu', track: 'Main Conference', rank: 'B',
+    subject: 'Their AGGBench paper',
     title: 'Benchmarking Aggregation Queries over Unstructured Text'
   },
   {
     id: 'space', date: '2026-07', type: 'paper', venue: 'RecSys 2026',
-    zh: '张安冉', en: 'Anran Zhang', rank: 'B',
-    subject: {zh: '兴趣点推荐公平性论文', en: 'Their paper on fairness in place recommendations'},
+    author: 'Anran Zhang', rank: 'B',
+    subject: 'Their paper on fairness in place recommendations',
     title: 'Give the Long-tail More SPACE: Promoting Provider Fairness in Next POI Recommendation'
   },
   {
     id: 'casugc', date: '2026-06', type: 'paper', venue: 'IJCAI 2026',
-    zh: '孟一凡', en: 'Yifan Meng', rank: 'B',
-    subject: {zh: 'CasUGC 论文', en: 'Their CasUGC paper on popularity prediction'},
+    author: 'Yifan Meng', rank: 'B',
+    subject: 'Their CasUGC paper on popularity prediction',
     title: 'CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction'
   },
   {
     id: 'spatial-dynamics', date: '2026-05', type: 'paper', venue: 'KDD 2026',
-    zh: '孙锡刚', en: 'Xigang Sun', rank: 'A',
-    subject: {zh: 'FCoSD 论文', en: 'Their FCoSD paper on long-term forecasting'},
+    author: 'Xigang Sun', rank: 'A',
+    subject: 'Their FCoSD paper on long-term forecasting',
     title: 'Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting',
     url: 'https://dl.acm.org/doi/epdf/10.1145/3770855.3817629'
   },
   {
     id: 'llm-pricing', date: '2026-02', type: 'paper', venue: 'AAAI 2026',
-    zh: '郭振东', en: 'Zhendong Guo', format: 'Oral', rank: 'A',
-    subject: {zh: '大模型服务定价论文', en: 'Their paper on pricing LLM services'},
+    author: 'Zhendong Guo', format: 'Oral', rank: 'A',
+    subject: 'Their paper on pricing LLM services',
     title: 'Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game'
   },
   {
     id: 'im-poi', date: '2025-10', type: 'paper', venue: 'ACM MM 2025',
-    zh: '黄思源', en: 'Siyuan Huang', rank: 'A',
-    award: {label: 'Outstanding Paper', zh: 'Engagement 主题杰出论文奖', en: 'Outstanding Paper award in the Engagement theme'},
-    subject: {zh: 'IM-POI 论文', en: 'IM-POI'},
+    author: 'Siyuan Huang', rank: 'A',
+    award: {label: 'Outstanding Paper', name: 'Outstanding Paper award in the Engagement theme'},
+    subject: 'IM-POI',
     title: 'IM-POI: Bridging ID and Multi-modal Gaps in Next POI Recommendation'
   },
   {
     id: 'riding-the-wave', date: '2025-08', type: 'paper', venue: 'IJCAI 2025',
-    zh: '孙锡刚', en: 'Xigang Sun', rank: 'A',
-    subject: {zh: '高速公路交通流预测论文', en: 'Their work on highway traffic forecasting'},
+    author: 'Xigang Sun', rank: 'A',
+    subject: 'Their work on highway traffic forecasting',
     title: 'Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios'
   },
   {
     id: 'graph-cleaning', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
-    zh: '白文超', en: 'Wenchao Bai', rank: 'A',
-    subject: {zh: 'GPU 图清洗论文', en: 'Their paper on graph cleaning with GPUs'},
+    author: 'Wenchao Bai', rank: 'A',
+    subject: 'Their paper on graph cleaning with GPUs',
     title: 'Rule-Based Graph Cleaning with GPUs on a Single Machine'
   },
   {
     id: 'miniclean', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
-    zh: '白文超', en: 'Wenchao Bai', format: 'Demo', rank: 'A',
-    subject: {zh: 'MiniClean 系统演示论文', en: 'Their MiniClean demo'},
+    author: 'Wenchao Bai', format: 'Demo', rank: 'A',
+    subject: 'Their MiniClean demo',
     title: 'MiniClean: A Single-Machine System for Cleaning Big Graphs',
     url: 'https://dl.acm.org/doi/epdf/10.1145/3722212.3725115'
   },
   {
     id: 'ger-llm', date: '2025-05', type: 'paper', venue: 'EMNLP 2025',
-    zh: '朱浩嘉', en: 'Haojia Zhu', rank: 'B',
-    subject: {zh: 'GER-LLM 论文', en: 'Their GER-LLM paper on geospatial entity resolution'},
+    author: 'Haojia Zhu', rank: 'B',
+    subject: 'Their GER-LLM paper on geospatial entity resolution',
     title: 'GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model'
   },
   {
     id: 'besc', date: '2024-11', type: 'award', venue: 'BESC 2024',
-    zh: '朱浩嘉', en: 'Haojia Zhu',
-    award: {zh: '最佳学生论文奖', en: 'Best Student Paper Award'},
-    subject: {zh: '城市交通仿真论文', en: 'Their paper on urban traffic simulation'},
+    author: 'Haojia Zhu',
+    award: {name: 'Best Student Paper Award'},
+    subject: 'Their paper on urban traffic simulation',
     title: 'Accelerating Distributed Urban Traffic Simulation via Enhanced Stale Synchronous Parallelism',
     url: 'https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10780495'
   }
@@ -597,91 +597,75 @@ document.addEventListener('DOMContentLoaded', () => {
   const newsCount = document.getElementById('newsCount');
   const byYear = new Map();
   const shortMonths = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-  let archiveLang, newsGroups, newsFilter;
+  const formatEmoji = {Oral: '🎤', Demo: '💻'};
+  let newsGroups, newsFilter;
 
   // Presentation format and awards are independent of the announcement category.
-  function paperBadge(item, lang) {
+  function paperBadge(item) {
     if (item.award) {
-      const label = item.award.label || item.award[lang];
-      return `<span class="paper-badge" lang="${item.award.label ? 'en' : lang}">${label}</span>`;
+      return `<span class="paper-badge">${item.award.label || item.award.name}</span>`;
     }
     if (!item.format) return '';
     const style = item.format === 'Oral' ? 'oral' : 'format';
-    return `<span class="paper-badge paper-badge--${style}" lang="en">${item.format}</span>`;
+    return `<span class="paper-badge paper-badge--${style}">${item.format}</span>`;
   }
 
-  function newsHeadline(item, lang) {
-    const name = `<strong>${item[lang]}</strong>`;
-    const venue = `<span class="news-venue" lang="en">${item.venue}</span>`;
-    const subject = item.subject[lang];
-    const main = item.track === 'Main Conference';
-    const oral = item.format === 'Oral';
-
-    if (lang === 'en') {
-      const lead = `Congratulations to ${name} and coauthors! ${subject}`;
-      if (item.award) return `${lead} won the ${item.award.en} at ${venue}.`;
-      if (oral) return `${lead} was selected for an oral presentation at ${venue}.`;
-      if (main) return `${lead} was accepted to the ${venue} main conference.`;
-      return `${lead} was accepted at ${venue}.`;
-    }
-
-    const space = /^[A-Za-z]/.test(subject) ? ' ' : '';
-    const lead = `祝贺${name}等人的${space}${subject}`;
-    if (item.award) return `${lead}荣获 ${venue} ${item.award.zh}！`;
-    return `${lead}被 ${venue} ${main ? '主会' : ''}录用${oral ? '并入选口头报告' : ''}！`;
+  function newsHeadline(item) {
+    const emoji = item.award ? '🏆' : (formatEmoji[item.format] || '🎉');
+    const venue = `<span class="news-venue">${item.venue}</span>`;
+    const lead = `Congratulations to <strong>${item.author}</strong> and coauthors!&nbsp;<span class="news-emoji" aria-hidden="true">${emoji}</span> ${item.subject}`;
+    if (item.award) return `${lead} won the ${item.award.name} at ${venue}.`;
+    if (item.format === 'Oral') return `${lead} was selected for an oral presentation at ${venue}.`;
+    if (item.track === 'Main Conference') return `${lead} was accepted to the ${venue} main conference.`;
+    return `${lead} was accepted at ${venue}.`;
   }
 
-  function newsEntry(item, lang) {
-    const month = Number(item.date.slice(5));
-    const monthName = lang === 'en' ? shortMonths[month - 1] : month + ' 月';
+  function newsEntry(item) {
+    const monthName = shortMonths[Number(item.date.slice(5)) - 1];
     // An award-winning paper belongs to both filters but has one permanent anchor.
     const kinds = item.type === 'paper' && item.award ? 'paper award' : item.type;
     const rank = item.rank ? `<span lang="en">CCF-${item.rank}</span>` : '';
-    const badge = paperBadge(item, lang);
+    const badge = paperBadge(item);
 
     return `
       <article class="news-entry" data-paper="${item.id}" id="news-${item.id}" data-kind="${kinds}" aria-labelledby="title-${item.id}">
         <time datetime="${item.date}">${monthName}</time>
         <div class="news-copy">
-          <h3 id="title-${item.id}">${newsHeadline(item, lang)}</h3>
+          <h3 id="title-${item.id}">${newsHeadline(item)}</h3>
           <p class="news-reference">
-            <a class="news-paper paper-link" href="${item.url || readerHref(item.id, lang)}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title}</span></a>
+            <a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title}</span></a>
             ${rank || badge ? `<span class="news-meta">${rank}${badge}</span>` : ''}
           </p>
         </div>
       </article>`;
   }
 
-  function renderPreview(lang) {
+  function renderPreview() {
     // Only local editorial data is used here. URL parameters select existing rows.
     document.getElementById('newsStack').innerHTML = NEWS.slice(0, 3).map(item => `
       <article>
         <a class="news-preview-link" href="#news-${item.id}" data-nav="news">
           <time datetime="${item.date}">${item.date.replace('-', '.')}</time>
-          <h3>${newsHeadline(item, lang)}</h3>
+          <h3>${newsHeadline(item)}</h3>
         </a>
       </article>`).join('');
   }
 
-  function renderArchive(lang) {
-    if (archiveLang === lang) return;
-    if (!byYear.size) {
-      for (const item of NEWS) {
-        const year = item.date.slice(0, 4);
-        if (!byYear.has(year)) {
-          byYear.set(year, []);
-          newsYear.add(new Option(year, year));
-        }
-        byYear.get(year).push(item);
+  function renderArchive() {
+    for (const item of NEWS) {
+      const year = item.date.slice(0, 4);
+      if (!byYear.has(year)) {
+        byYear.set(year, []);
+        newsYear.add(new Option(year, year));
       }
+      byYear.get(year).push(item);
     }
-    archiveLang = lang;
     // The rows and their kinds are stable across changes to type and year.
     newsList.innerHTML = Array.from(byYear, ([year, items]) => `
       <section class="news-year-group" data-year="${year}" aria-labelledby="year-${year}">
         <h2 id="year-${year}">${year}</h2>
         <div class="news-entries">
-          ${items.map(item => newsEntry(item, lang)).join('')}
+          ${items.map(newsEntry).join('')}
         </div>
       </section>`).join('');
     newsGroups = Array.from(newsList.children, group => ({
@@ -689,15 +673,14 @@ document.addEventListener('DOMContentLoaded', () => {
         row, kinds: row.dataset.kind.split(' ')
       }))
     }));
-    newsFilter = null;
   }
 
   function applyNewsFilter(params) {
     const requestedType = params.get('type');
     const type = newsTypes.some(btn => btn.dataset.newsType === requestedType) ? requestedType : 'all';
     const year = byYear.has(params.get('year')) ? params.get('year') : 'all';
-    if (newsFilter?.type === type && newsFilter.year === year) return;
-    newsFilter = {type, year};
+    if (newsFilter?.type === type && newsFilter.year === year && newsFilter.language === language) return;
+    newsFilter = {type, year, language};
     newsTypes.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.newsType === type));
     if (newsYear.value !== year) newsYear.value = year;
     let count = 0;
@@ -713,7 +696,7 @@ document.addEventListener('DOMContentLoaded', () => {
       count += visible;
     }
     if (newsEmpty.hidden !== (count > 0)) newsEmpty.hidden = count > 0;
-    newsCount.textContent = archiveLang === 'en'
+    newsCount.textContent = language === 'en'
       ? `${count} news ${count === 1 ? 'item' : 'items'}` : `共 ${count} 条新闻`;
   }
 
@@ -1106,6 +1089,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function translate(root) {
     let copy = translations.get(root);
     if (!copy) {
+      // Build English news once, before collecting the reader links whose locale can change.
+      if (root.dataset.page === 'home') renderPreview();
+      if (root === newsPage) renderArchive();
       // The project and award lists are independent panels, translated when selected.
       const labels = root === resultsPage
         ? '[data-i18n]:not([data-results-kind="project"] *, [data-results-kind="award"] *)'
@@ -1118,7 +1104,7 @@ document.addEventListener('DOMContentLoaded', () => {
         images: Array.from(root.querySelectorAll('[data-alt-en]'), el => (
           {el, zh: el.alt, en: el.dataset.altEn}
         )),
-        papers: Array.from(root.querySelectorAll('.paper-link[href^="assets/reader/"]:not(.news-paper)'), link => (
+        papers: Array.from(root.querySelectorAll('.paper-link[href^="assets/reader/"]'), link => (
           {link, id: link.closest('[data-paper]').dataset.paper}
         ))
       };
@@ -1147,8 +1133,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!group.hidden && group.dataset.resultsKind !== 'paper') translate(group);
       }
     }
-    if (root.dataset.page === 'home') renderPreview(language);
-    if (root.dataset.page === 'news') renderArchive(language);
     copy.language = language;
   }
 

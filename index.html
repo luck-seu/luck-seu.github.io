@@ -79,7 +79,7 @@
       return {get, size, load, prime};
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261217-41">
+  <link rel="stylesheet" href="styles.css?v=20261217-42">
   <script>
     // Set language early (default EN) to avoid flash of wrong language
     (function () {
@@ -91,7 +91,7 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <script src="script.js?v=20261217-41" defer></script>
+  <script src="script.js?v=20261217-42" defer></script>
 </head>
 <body>
 
@@ -317,7 +317,7 @@
               <h2 class="section-title" id="home-news" data-i18n="news.preview">最新动态</h2>
               <a href="#news" data-nav="news" class="news-link"><span data-i18n="news.viewAll">查看全部新闻</span></a>
             </div>
-            <div id="newsStack"></div>
+            <div id="newsStack" lang="en"></div>
           </section>
         </div>
       </div>
@@ -347,7 +347,7 @@
           </label>
         </div>
         <p class="visually-hidden" id="newsCount" role="status"></p>
-        <div id="newsList"></div>
+        <div id="newsList" lang="en"></div>
         <div class="news-empty" id="newsEmpty" hidden>
           <p data-i18n="news.empty">所选年份暂无这类新闻。</p>
           <button type="button" id="clearNews" data-i18n="news.clear">清空筛选</button>
