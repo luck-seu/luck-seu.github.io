@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="160 323 1180 430" role="img" aria-label="LUCK">
+  <g fill="none" stroke="#002B72" stroke-width="16">
+    <path d="M192.5 384v115m0 69v125m29-154h23l144-98m-144 98 144 98"/>
+    <circle cx="192.5" cy="356" r="24.5"/>
+    <circle cx="192.5" cy="539" r="24.5"/>
+    <circle cx="192.5" cy="720" r="24.5"/>
+    <g stroke="#00A8DA">
+      <circle cx="424" cy="421" r="25"/>
+      <circle cx="424" cy="657" r="25"/>
+    </g>
+  </g>
+  <path fill="#002B72" d="M209 466C234 425 276 399 326 399Q350 399 374 407L362 430Q344 425 326 425C277 425 236 457 221.5 505L209 498ZM209 612C234 653 276 680 326 680Q350 680 374 671L362 648Q344 653 326 653C277 653 236 621 221.5 573L209 580Z"/>
+  <g fill="#002B72">
+    <path d="M535 417H568V559Q568 579 590 579H690L699.5 586V610H586C555 610 535 590 535 561Z"/>
+    <path d="M730 417H762V559Q762 579 784 579H854Q876 579 876 559V417H908V561C908 590 888 610 857 610H781C750 610 730 590 730 561Z"/>
+    <path d="M1122 417V448H1003Q981 448 981 468V559Q981 579 1003 579H1112L1122 586V610H1000C969 610 949 590 949 561V466C949 437 969 417 1000 417Z"/>
+    <path d="M1162 417H1195V610H1162ZM1202 514L1298 417H1340L1245 514L1340 610H1298Z"/>
+    <text x="534" y="676" font-family="'Open Sans',Arial,sans-serif" font-size="42" font-weight="400" stroke="#002B72" stroke-width="0.65" textLength="806" lengthAdjust="spacingAndGlyphs">Linking Ubiquities with Connected Knowledge</text>
+  </g>
+</svg>

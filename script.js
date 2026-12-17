@@ -11,93 +11,226 @@ const I18N = {
   en: {
     'doc.title': 'LUCK Research Group | Southeast University',
     'nav.home': 'Home',
+    'nav.homeSummary': 'Meet the LUCK Research Group at Southeast University and read our latest news.',
+    'nav.intro': 'About LUCK',
+    'news.preview': 'Latest updates',
+    'nav.news': 'News',
+    'nav.newsSummary': 'Browse paper acceptances and awards by year, with links to the original work.',
+    'news.all': 'All news',
+    'news.papers': 'Papers',
+    'news.awards': 'Awards',
     'nav.directions': 'Research',
-    'nav.results': 'Achievements',
-    'nav.members': 'Members',
-    'nav.join': 'Join Us',
-    'home.heroTitle': 'LUCK Research Group',
-    'home.heroSub': 'Linking Ubiquities with Connected Knowledge (LUCK)',
-    'home.heroDesc': 'The LUCK Research Group (Linking Ubiquities with Connected Knowledge) is affiliated with the School of Computer Science and Engineering at Southeast University. Advised by <strong><a href="https://jujuhoo.github.io/" target="_blank" rel="noreferrer">Prof. Jiahui Jin</a></strong>, we study data agents, big data processing, urban computing and related directions, advancing intelligent data applications and knowledge intelligence.',
-    'home.dirsTitle': 'Research Directions',
-    'home.dir1.title': 'Data Agents',
-    'home.dir1.sub1': 'Retrieval-Augmented Generation (RAG)',
-    'home.dir1.sub2': 'LLM routing & pricing',
-    'home.dir1.sub3': 'Tool use & memory management',
-    'home.dir1.sub4': 'Multi-source knowledge conflict resolution',
-    'home.dir2.title': 'Big Data Processing',
-    'home.dir2.sub1': 'Large-scale graph data cleaning',
-    'home.dir2.sub2': 'CPU-GPU heterogeneous acceleration',
-    'home.dir2.sub3': 'Distributed computing & storage optimization',
-    'home.dir2.sub4': 'Efficient traffic data generation',
-    'home.dir3.title': 'Urban Computing',
-    'home.dir3.sub1': 'Spatio-temporal forecasting & trajectory modeling',
-    'home.dir3.sub2': 'Urban region representation learning',
-    'home.dir3.sub3': 'Social network cascade prediction',
-    'home.dir3.sub4': 'POI recommendation & semantic understanding',
-    'home.learnMore': 'Learn more',
-    'tag.paper': 'Paper',
-    'tag.award': 'Award',
-    'dirs.title': 'Research Directions',
-    'dirs.desc': 'Three research directions work closely together to advance ubiquitous knowledge intelligence',
+    'nav.researchSummary': 'See how we study the decisions agents make, process large graphs and model urban traffic.',
     'dirs.dir1.title': 'Data Agents',
-    'dirs.dir1.desc': 'We research retrieval-augmented generation (RAG), LLM routing and pricing, and tool-use and memory-management techniques, building Data Agents that work reliably in real knowledge environments — an intelligent bridge from natural language to structured insights.',
     'dirs.dir2.title': 'Big Data Processing',
-    'dirs.dir2.desc': 'Computing, storage and scheduling optimization for PB-scale data. We study large-scale graph processing, CPU-GPU heterogeneous acceleration and distributed cleaning systems, making complex data workloads faster, steadier and easier to use.',
     'dirs.dir3.title': 'Urban Computing',
-    'dirs.dir3.desc': 'Understanding how cities run with spatio-temporal data and knowledge graphs. We study region representation learning, traffic forecasting, trajectory modeling, urban event prediction, knowledge extraction and alignment, and multimodal semantic fusion — so data and knowledge together keep cities running more efficiently.',
-    'dir.papers': 'Related Publications',
-    'results.title': 'Research Achievements',
-    'filter.paper': '📄 Papers',
-    'filter.project': '🔬 Projects',
-    'filter.award': '🏆 Awards',
-    'tag.stForecast': 'ST Forecasting',
-    'tag.cascade': 'Cascade Prediction',
-    'tag.llmPricing': 'LLM Pricing',
-    'tag.regionPretrain': 'Region Pre-training',
-    'tag.mmRec': 'Multimodal Recommendation',
-    'tag.traffic': 'Traffic Forecasting',
-    'tag.graphClean': 'Graph Cleaning',
-    'tag.graphCleanSys': 'Graph Cleaning System',
-    'tag.geoER': 'Geospatial Entity Resolution',
-    'tag.textAgg': 'Text Aggregation Queries',
-    'tag.toolUse': 'Tool-Use Optimization',
-    'tag.conflict': 'Knowledge Conflict Detection',
+    'nav.results': 'Achievements',
+    'nav.resultsSummary': 'Browse selected publications, research projects and awards.',
+    'nav.papers': 'Papers',
+    'nav.projects': 'Projects',
+    'nav.awards': 'Competitions & Awards',
+    'nav.members': 'Members',
+    'nav.membersSummary': 'Meet our advisor, students and alumni, and see photos of the group.',
+    'group.advisor': 'Advisor',
+    'group.phd': 'PhD Students',
+    'group.master': 'Master’s Students',
+    'group.alumni': 'Alumni',
+    'photo.title': 'Group Photos',
+    'nav.join': 'Join Us',
+    'nav.joinSummary': 'Undergraduates, master’s students and PhD students are welcome to get in touch.',
+    'nav.admissions': 'Admissions',
+    'nav.contact': 'Contact Us',
+    'home.affiliation': 'School of Software, Southeast University',
+    'home.heroTitle': 'LUCK Research Group',
+    'campus.college': 'College of International Students',
+    'campus.enhancement': '· AI-enhanced',
+    'home.lead': 'Led by ',
+    'advisor.name': 'Prof. Jiahui Jin',
+    'home.focus': ', we study data agents, large-scale graph processing and urban computing.',
+    'home.details': 'View details',
+    'home.agents': 'Detecting knowledge conflicts, using tools and managing agent memory',
+    'home.graphs': 'Cleaning large graphs and sharing computation across CPUs and GPUs',
+    'home.urban': 'Forecasting traffic, modeling urban regions and recommending places',
+    'news.latest': 'LUCK News',
+    'news.viewAll': 'View all news',
+    'news.category': 'News category',
+    'news.year': 'Filter by year',
+    'news.allYears': 'All years',
+    'news.empty': 'No news in this category for the selected year.',
+    'news.clear': 'Clear filters',
+    'dirs.dir1.desc': 'How can an agent decide which evidence to trust when sources disagree? We study how agents compare sources, choose tools and learn from earlier tool calls.',
+    'dirs.dir1.topic1': 'Retrieval-augmented generation (RAG)',
+    'dirs.dir1.topic2': 'Detecting and resolving conflicts across sources',
+    'dirs.dir1.topic3': 'Tool use and memory management',
+    'dirs.dir1.topic4': 'Routing and pricing for language model services',
+    'dirs.dir1.caption': 'How conflicting sources affect an agent’s answer',
+    'dir.original': 'View full size',
+    'figure.source': 'View figure in paper',
+    'figure.close': 'Close figure',
+    'dir.papers': 'Related publications',
+    'dirs.dir2.desc': 'Cleaning a large graph on one machine involves moving data between disk, main memory and GPU memory. We study how to schedule these transfers alongside computation, and how to distribute storage and processing at petabyte scale.',
+    'dirs.dir2.topic1': 'Large-scale graph cleaning',
+    'dirs.dir2.topic2': 'Accelerating computation with CPUs and GPUs',
+    'dirs.dir2.topic3': 'Optimizing distributed computation and storage',
+    'dirs.dir2.topic4': 'Efficient generation of traffic simulation data',
+    'dirs.dir2.caption': 'Task scheduling and data transfers in GPU graph cleaning',
+    'award.bescLabel': 'Best Student Paper Award',
+    'dirs.dir3.desc': 'How does the layout of roads, shops and homes inform predictions of traffic and urban events? We extract and align information from trajectories, text and other sources, then use knowledge graphs and spatiotemporal models to study how urban areas relate to one another.',
+    'dirs.dir3.topic1': 'Spatiotemporal forecasting and trajectory modeling',
+    'dirs.dir3.topic2': 'Learning representations of urban regions',
+    'dirs.dir3.topic3': 'Predicting information cascades in social networks',
+    'dirs.dir3.topic4': 'Point-of-interest recommendation and place semantics',
+    'dirs.dir3.caption': 'Urban features relevant to different prediction tasks',
+    'results.filterLabel': 'Filter achievements by type',
+    'pdf.invalid': 'Could not read this file. Drop the downloaded PDF here.',
+    'pdf.retry': 'The browser blocked the new tab. Click to continue reading.',
+    'filter.paper': 'Papers',
+    'filter.project': 'Projects',
+    'filter.award': 'Awards',
+    'tag.toolUse': 'Tool use',
+    'tag.conflict': 'Knowledge conflict detection',
+    'tag.textAgg': 'Text aggregation',
+    'tag.stForecast': 'Spatiotemporal forecasting',
+    'tag.cascade': 'Cascade prediction',
+    'tag.llmPricing': 'LLM pricing',
+    'tag.regionPretrain': 'Urban region pretraining',
+    'tag.mmRec': 'Multimodal recommendation',
+    'tag.traffic': 'Traffic forecasting',
+    'tag.graphClean': 'Graph cleaning',
+    'tag.graphCleanSys': 'Graph cleaning systems',
+    'tag.geoER': 'Geospatial entity resolution',
     'venue.nsfcGeneral': 'NSFC General Program',
-    'venue.mostKeyRd': 'MOST Key R&D Program',
-    'venue.nsfcKey': 'NSFC Key Program',
-    'venue.sti2030': 'S&T Innovation 2030',
-    'venue.nsfcYoung': 'NSFC Young Scientists Fund',
-    'venue.provNsf': 'Provincial NSF',
     'status.ongoing': 'Ongoing',
-    'status.closed': 'Completed',
+    'proj.graphfm.title': 'Building and Computing with Urban Graph Foundation Models Using Spatiotemporal Prompts',
     'proj.graphfm': 'PI · No. 62572119 · ¥500K · 2026.01–2029.12',
+    'venue.mostKeyRd': 'MOST Key R&D Program',
+    'proj.dualcarbon.title': 'Integrating Buildings and Cities in Three Dimensions to Achieve Peak Carbon Emissions and Carbon Neutrality',
     'proj.dualcarbon': 'Participant · No. 2023YFC3804100 · 2023.12–2026.12',
+    'venue.nsfcKey': 'NSFC Key Program',
+    'proj.iot.title': 'Intelligent Sensing and Traceability in the Internet of Things',
     'proj.iot': 'Participant · No. 62232004 · ¥2.94M · 2023.01–2027.12',
+    'status.closed': 'Completed',
+    'proj.crowdsensing.title': 'Iterative Crowdsensing with Urban Knowledge Graphs and Its Applications',
     'proj.crowdsensing': 'PI · No. 62072099 · ¥570K · 2021.01–2024.12',
+    'venue.sti2030': 'S&T Innovation 2030',
+    'proj.swarm.title': 'Collaborative Decision-Making and Continuous Control in Swarm Intelligence',
     'proj.swarm': 'Sub-project Leader · No. 2018AAA0101200 · ¥620K · 2019.12–2022.12',
+    'venue.nsfcYoung': 'NSFC Young Scientists Fund',
+    'proj.subgraph.title': 'Querying Large Knowledge Graphs with Approximate Subgraph Matching',
     'proj.subgraph': 'PI · No. 61702096 · ¥250K · 2018.01–2020.12',
+    'venue.provNsf': 'Provincial NSF',
+    'proj.provKg.title': 'Distributed Queries on Knowledge Graphs with Hundreds of Millions of Vertices',
     'proj.provKg': 'PI · No. BK20170689 · ¥200K · 2017.07–2020.06',
-    'award.challengeCup': '🏆 Challenge Cup',
+    'award.february': 'KDD 2025 · February',
+    'award.challengeCup': 'Challenge Cup',
     'award.tz2025': '2025 Challenge Cup “Jiebang Guashuai”',
     'award.grandPrize': 'Grand Prize',
     'award.tz2024': '2024 Challenge Cup “Jiebang Guashuai”',
     'award.firstPrize': 'First Prize',
-    'award.bescTitle': 'Efficient Urban-Scale Traffic Data Generation',
-    'award.bescNote': 'Haojia Zhu · BESC 2024 Best Student Paper Award',
-    'members.title': 'Members',
-    'members.desc': 'We respect each person’s own pace of growth, and treasure the satisfaction of getting things done well together.',
-    'members.full': 'View Full Member List',
-    'group.advisor': 'Advisor',
-    'group.phd': 'PhD Students',
-    'group.master': 'Master Students',
-    'group.alumni': 'Alumni',
-    'advisor.role': 'Professor · Vice Dean · PhD Supervisor',
-    'advisor.homepage': 'Homepage',
-    'common.affil': 'School of Computer Science and Engineering, Southeast University',
-    'alumni.note': 'Our alumni work at Huawei, Tencent, ByteDance, Alibaba, DiDi, Meituan, Microsoft and other companies, and some have gone on to research institutes in Shenzhen, Hong Kong and beyond for further study.',
-    'photo.title': 'Team Moments'
+    'award.bescNote': 'Haojia Zhu et al. · BESC 2024',
+    'advisor.shortName': 'Jiahui Jin',
+    'advisor.role': 'Professor · Vice Dean',
+    'advisor.supervisor': 'PhD Supervisor',
+    'common.affil': 'School of Software, Southeast University',
+    'advisor.homepage': 'Personal website',
+    'alumni.note': 'Our graduates work at Huawei, Tencent, ByteDance, Alibaba, DiDi, Meituan and Microsoft, among other companies. Others have continued their studies in Shenzhen, Hong Kong and elsewhere.',
+    'members.full': 'View the full directory',
+    'join.invitation': 'We welcome inquiries from undergraduate, master’s and doctoral students interested in data agents, big data processing or urban computing.',
+    'join.explore': 'Explore our research',
+    'join.discussion': 'Research and discussion',
+    'join.support': 'Students receive individual guidance, access to computing equipment and research funding. We hold regular seminars on algorithms, discuss papers and organize group outings. We also support students attending international conferences and entering academic competitions.',
+    'join.wechat': 'WeChat official account'
   }
 };
+
+// Dates reflect the month of the announcement, not the date of the conference.
+// For announcements in the same month, keep the editorial order below.
+// Each localized subject names the work in the shared home and archive headline.
+const NEWS = [
+  {
+    id: 'tool-use', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
+    zh: '邱汉宸', en: 'Hanchen Qiu', rank: 'A',
+    subject: {zh: '工具调用优化论文', en: 'Their work on agent tool use'},
+    title: 'Optimizing Agent Tool-Use via Trajectory-based Insight Evolution'
+  },
+  {
+    id: 'knowledge-conflict', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
+    zh: '洪逸', en: 'Yi Hong', rank: 'A',
+    subject: {zh: '知识冲突检测论文', en: 'Their paper on knowledge conflict detection'},
+    title: 'Effective Knowledge Conflict Detection via Joint Agentic Optimization'
+  },
+  {
+    id: 'aggregation', date: '2026-09', type: 'paper', venue: 'EMNLP 2026',
+    zh: '朱浩嘉', en: 'Haojia Zhu', track: 'Main Conference', rank: 'B',
+    subject: {zh: '文本聚合查询论文', en: 'Their AGGBench paper'},
+    title: 'Benchmarking Aggregation Queries over Unstructured Text'
+  },
+  {
+    id: 'space', date: '2026-07', type: 'paper', venue: 'RecSys 2026',
+    zh: '张安冉', en: 'Anran Zhang', rank: 'B',
+    subject: {zh: '兴趣点推荐公平性论文', en: 'Their paper on fairness in place recommendations'},
+    title: 'Give the Long-tail More SPACE: Promoting Provider Fairness in Next POI Recommendation'
+  },
+  {
+    id: 'casugc', date: '2026-06', type: 'paper', venue: 'IJCAI 2026',
+    zh: '孟一凡', en: 'Yifan Meng', rank: 'B',
+    subject: {zh: 'CasUGC 论文', en: 'Their CasUGC paper on popularity prediction'},
+    title: 'CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction'
+  },
+  {
+    id: 'spatial-dynamics', date: '2026-05', type: 'paper', venue: 'KDD 2026',
+    zh: '孙锡刚', en: 'Xigang Sun', rank: 'A',
+    subject: {zh: 'FCoSD 论文', en: 'Their FCoSD paper on long-term forecasting'},
+    title: 'Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting',
+    url: 'https://dl.acm.org/doi/epdf/10.1145/3770855.3817629'
+  },
+  {
+    id: 'llm-pricing', date: '2026-02', type: 'paper', venue: 'AAAI 2026',
+    zh: '郭振东', en: 'Zhendong Guo', format: 'Oral', rank: 'A',
+    subject: {zh: '大模型服务定价论文', en: 'Their paper on pricing LLM services'},
+    title: 'Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game'
+  },
+  {
+    id: 'im-poi', date: '2025-10', type: 'paper', venue: 'ACM MM 2025',
+    zh: '黄思源', en: 'Siyuan Huang', rank: 'A',
+    award: {label: 'Outstanding Paper', zh: 'Engagement 主题杰出论文奖', en: 'Outstanding Paper award in the Engagement theme'},
+    subject: {zh: 'IM-POI 论文', en: 'IM-POI'},
+    title: 'IM-POI: Bridging ID and Multi-modal Gaps in Next POI Recommendation'
+  },
+  {
+    id: 'riding-the-wave', date: '2025-08', type: 'paper', venue: 'IJCAI 2025',
+    zh: '孙锡刚', en: 'Xigang Sun', rank: 'A',
+    subject: {zh: '高速公路交通流预测论文', en: 'Their work on highway traffic forecasting'},
+    title: 'Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios'
+  },
+  {
+    id: 'graph-cleaning', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
+    zh: '白文超', en: 'Wenchao Bai', rank: 'A',
+    subject: {zh: 'GPU 图清洗论文', en: 'Their paper on graph cleaning with GPUs'},
+    title: 'Rule-Based Graph Cleaning with GPUs on a Single Machine'
+  },
+  {
+    id: 'miniclean', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
+    zh: '白文超', en: 'Wenchao Bai', format: 'Demo', rank: 'A',
+    subject: {zh: 'MiniClean 系统演示论文', en: 'Their MiniClean demo'},
+    title: 'MiniClean: A Single-Machine System for Cleaning Big Graphs',
+    url: 'https://dl.acm.org/doi/epdf/10.1145/3722212.3725115'
+  },
+  {
+    id: 'ger-llm', date: '2025-05', type: 'paper', venue: 'EMNLP 2025',
+    zh: '朱浩嘉', en: 'Haojia Zhu', rank: 'B',
+    subject: {zh: 'GER-LLM 论文', en: 'Their GER-LLM paper on geospatial entity resolution'},
+    title: 'GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model'
+  },
+  {
+    id: 'besc', date: '2024-11', type: 'award', venue: 'BESC 2024',
+    zh: '朱浩嘉', en: 'Haojia Zhu',
+    award: {zh: '最佳学生论文奖', en: 'Best Student Paper Award'},
+    subject: {zh: '城市交通仿真论文', en: 'Their paper on urban traffic simulation'},
+    title: 'Accelerating Distributed Urban Traffic Simulation via Enhanced Stale Synchronous Parallelism',
+    url: 'https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10780495'
+  }
+].sort((a, b) => b.date.localeCompare(a.date));
 
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -105,91 +238,729 @@ document.addEventListener('DOMContentLoaded', () => {
   const navbar = document.getElementById('navbar');
   const navToggle = document.getElementById('navToggle');
   const navLinks = document.getElementById('navLinks');
-  const allNavAnchors = document.querySelectorAll('[data-nav]');
+  const menuItems = Array.from(navLinks.querySelectorAll('.nav-group'), group => ({
+    link: group.querySelector('.nav-link'),
+    panel: group.querySelector('.nav-panel')
+  }));
+  const pageRegions = document.querySelectorAll('main, .footer');
+  const footerLinks = document.querySelector('.footer-links');
+  const pageLinks = [...menuItems.map(item => item.link), ...footerLinks.querySelectorAll('a[data-nav]')];
+  const compact = window.matchMedia('(max-width: 960px), (hover: none)');
   const pages = document.querySelectorAll('.page');
   const filterBtns = document.querySelectorAll('.filter-btn');
-  const resultStrips = document.querySelectorAll('.result-strip');
+  const resultGroups = document.querySelectorAll('[data-results-kind]');
+  const fileError = document.getElementById('pdfFileError');
+  const retryFile = document.getElementById('pdfRetry');
 
-  // ---------- Page Switching ----------
-  function switchPage(pageName, scrollTarget) {
-    // Hide all pages, show target
-    pages.forEach(p => p.classList.remove('active'));
-    const target = document.querySelector(`.page[data-page="${pageName}"]`);
-    if (target) target.classList.add('active');
-
-    // Update nav active state
-    allNavAnchors.forEach(a => {
-      a.classList.toggle('active', a.getAttribute('data-nav') === pageName);
+  // ---------- Navigation ----------
+  // Desktop panels and the compact menu share one set of links.
+  let hoverTimer;
+  function showPanel(activeLink) {
+    clearTimeout(hoverTimer);
+    menuItems.forEach(({link, panel}) => {
+      const expanded = link === activeLink;
+      link.setAttribute('aria-expanded', expanded);
+      panel.inert = !expanded;
     });
-
-    // Hide CN/EN switch on the Join page (content stays untranslated)
-    document.body.classList.toggle('page-join', pageName === 'join');
-
-    // Scroll to top or specific target
-    if (scrollTarget) {
-      setTimeout(() => {
-        const el = document.getElementById(scrollTarget);
-        if (el) el.scrollIntoView({behavior:'smooth',block:'center'});
-      }, 150);
-    } else {
-      window.scrollTo({top:0,behavior:'smooth'});
-    }
-
-    // Close mobile nav
-    navLinks?.classList.remove('mobile-open');
-    if (navToggle) navToggle.innerHTML = '<i data-lucide="menu"></i>';
-    window.lucide?.createIcons();
   }
 
-  // Nav click handlers
-  allNavAnchors.forEach(a => {
-    a.addEventListener('click', e => {
-      const pageName = a.getAttribute('data-nav');
-      if (!pageName) return;
-      e.preventDefault();
-      switchPage(pageName);
+  function updateToggleLabel() {
+    const en = document.documentElement.lang === 'en';
+    const open = navLinks.classList.contains('mobile-open');
+    navToggle.setAttribute('aria-label', open
+      ? (en ? 'Close navigation' : '关闭导航') : (en ? 'Open navigation' : '打开导航'));
+  }
+
+  function setMobileOpen(open) {
+    navToggle.setAttribute('aria-expanded', open);
+    navLinks.classList.toggle('mobile-open', open);
+    navLinks.inert = compact.matches && !open;
+    pageRegions.forEach(region => { region.inert = open; });
+    if (open) {
+      navLinks.scrollTop = 0;
+      thumb.classList.remove('scrolling');
+    }
+    updateToggleLabel();
+  }
+
+  function closeNavigation() {
+    showPanel(null);
+    setMobileOpen(false);
+  }
+
+  menuItems.forEach(({link, panel}) => {
+    function previewPanel(event) {
+      if (event.pointerType === 'touch' || navLinks.inert || !panel.inert) return;
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => showPanel(link), 90);
+    }
+    link.addEventListener('pointerenter', previewPanel);
+    link.addEventListener('pointermove', event => {
+      // Defer switching rows while the pointer travels diagonally to the left column.
+      if (compact.matches && event.movementX < 0) previewPanel(event);
+    });
+    link.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) showPanel(link);
+    });
+    link.addEventListener('keydown', event => {
+      if (event.key !== (compact.matches ? 'ArrowLeft' : 'ArrowDown')) return;
+      event.preventDefault();
+      showPanel(link);
+      panel.querySelector('a').focus();
+    });
+    panel.addEventListener('keydown', event => {
+      if (!compact.matches || event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      link.focus();
     });
   });
 
-  // Direction summary box clicks (home → directions page with scroll target)
-  document.querySelectorAll('.ds-card[data-goto]').forEach(card => {
-    card.addEventListener('click', () => {
-      const targetId = card.getAttribute('data-goto');
-      switchPage('directions', targetId);
+  navbar.addEventListener('pointerleave', () => {
+    if (!compact.matches && !navLinks.querySelector('.nav-options :focus-visible')) showPanel(null);
+  });
+  navToggle.addEventListener('click', event => {
+    if (navLinks.classList.contains('mobile-open')) return closeNavigation();
+    setMobileOpen(true);
+    if (event.detail === 0) menuItems[0].link.focus();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!compact.matches && !navbar.contains(event.target)) showPanel(null);
+  });
+  document.addEventListener('focusin', event => {
+    if (!compact.matches && !navLinks.contains(event.target)) showPanel(null);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (navLinks.classList.contains('mobile-open')) navToggle.focus();
+    else if (navLinks.contains(document.activeElement)) {
+      navLinks.querySelector('[aria-expanded="true"]')?.focus();
+    }
+    closeNavigation();
+  });
+  compact.addEventListener('change', closeNavigation);
+
+  // ---------- Results: the header shortcuts and the page filters share this state ----------
+  function selectFilter(filter) {
+    filterBtns.forEach(btn => {
+      const selected = btn.dataset.filter === filter;
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-pressed', selected);
     });
-  });
-
-  // ---------- Mobile Nav Toggle ----------
-  navToggle?.addEventListener('click', () => {
-    const open = navLinks.classList.toggle('mobile-open');
-    navToggle.innerHTML = open
-      ? '<i data-lucide="x"></i>'
-      : '<i data-lucide="menu"></i>';
-    window.lucide?.createIcons();
-  });
-
-  // ---------- Navbar scroll effect ----------
-  const onScroll = () => {
-    navbar?.classList.toggle('scrolled', window.scrollY > 20);
-  };
-  window.addEventListener('scroll', onScroll, {passive: true});
-  onScroll();
-
-  // ---------- Result Filter ----------
-  // Init: show papers by default
-  resultStrips.forEach(strip => {
-    strip.hidden = strip.dataset.type !== 'paper';
-  });
-
+    resultGroups.forEach(group => { group.hidden = group.dataset.resultsKind !== filter; });
+    clearFileNotice();
+  }
+  selectFilter('paper');
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const filter = btn.dataset.filter;
-      resultStrips.forEach(strip => {
-        strip.hidden = strip.dataset.type !== filter;
-      });
+      selectFilter(btn.dataset.filter);
+      history.replaceState(null, '', '#' + btn.id);
     });
+  });
+
+  // The figure links still open the full-size files without native dialog support.
+  const viewer = document.getElementById('paperViewer');
+  const viewerImage = viewer.querySelector('img');
+  document.querySelectorAll('.figure-zoom').forEach(link => {
+    link.addEventListener('click', event => {
+      if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const image = link.closest('.paper').querySelector('.paper-figure img');
+      const label = document.documentElement.lang === 'en' ? 'Fig.' : '图';
+      document.getElementById('figureCaption').textContent = label + ' ' + link.dataset.figure + ' · ' + image.alt;
+      document.getElementById('figureSource').href = link.dataset.source;
+      document.getElementById('figureFile').href = link.href;
+      viewerImage.src = link.href;
+      viewer.showModal();
+    });
+  });
+  viewer.addEventListener('click', event => {
+    if (event.target !== viewer) return;
+    const box = viewer.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right ||
+        event.clientY < box.top || event.clientY > box.bottom) viewer.close();
+  });
+  viewer.addEventListener('close', () => {
+    if (!viewer.open) viewerImage.removeAttribute('src');
+  });
+
+  // Use normal links so opening a paper preserves the current scroll and filters.
+  const localPage = location.protocol === 'file:';
+  const sourceCheckout = localPage && !document.documentElement.hasAttribute('data-offline');
+  const paperLinks = document.querySelectorAll('.paper-link[href^="assets/reader/"]');
+
+  function readerHref(id, lang) {
+    // Only the packaged ZIP includes the offline PDF.js bundle.
+    if (sourceCheckout) return 'assets/papers/pdf/' + id + '.pdf';
+    return 'assets/reader/index.html?' + new URLSearchParams({paper: id, lang});
+  }
+
+  // A dropped file stays on this device. Send it only to the tab created for this drop.
+  const resultsPage = document.getElementById('page-results');
+  const canDropPdf = () => resultsPage.classList.contains('active') &&
+    !document.getElementById('results-project').classList.contains('active');
+
+  function clearFileNotice() {
+    fileError.hidden = retryFile.hidden = true;
+    retryFile.onclick = null;
+  }
+
+  function openDroppedFile(file) {
+    clearFileNotice();
+    const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+    const url = sourceCheckout
+      ? URL.createObjectURL(file.slice(0, file.size, 'application/pdf'))
+      : 'assets/reader/index.html?local=1&lang=' + lang;
+    const reader = window.open(url, '_blank');
+    if (!reader) {
+      if (sourceCheckout) URL.revokeObjectURL(url);
+      retryFile.onclick = () => openDroppedFile(file);
+      retryFile.hidden = false;
+      retryFile.focus();
+      return;
+    }
+    if (sourceCheckout) {
+      reader.opener = null;
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
+    }
+
+    function onReady(event) {
+      if (event.source !== reader || event.data !== 'luck-reader-ready') return;
+      if (localPage ? !['null', 'file://'].includes(event.origin) : event.origin !== location.origin) return;
+      cleanup();
+      reader.postMessage({type: 'luck-pdf', file}, localPage ? '*' : location.origin);
+    }
+    function cleanup() {
+      clearTimeout(timeout);
+      window.removeEventListener('message', onReady);
+      window.removeEventListener('pagehide', cleanup);
+    }
+    const timeout = setTimeout(cleanup, 30000);
+    window.addEventListener('message', onReady);
+    window.addEventListener('pagehide', cleanup);
+  }
+
+  async function previewLocalFile(file) {
+    if (!file) return;
+    clearFileNotice();
+    // Publisher sign-in and error pages sometimes get saved with a .pdf extension.
+    const header = await file.slice(0, 1024).text().catch(() => '');
+    if (!canDropPdf()) return;
+    if (!header.includes('%PDF-')) {
+      fileError.hidden = false;
+      fileError.scrollIntoView({block: 'nearest'});
+      return;
+    }
+    openDroppedFile(file);
+  }
+  resultsPage.addEventListener('dragover', event => {
+    if (!canDropPdf() || !event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    resultsPage.classList.add('pdf-drop');
+  });
+  resultsPage.addEventListener('dragleave', event => {
+    if (!resultsPage.contains(event.relatedTarget)) resultsPage.classList.remove('pdf-drop');
+  });
+  resultsPage.addEventListener('drop', event => {
+    resultsPage.classList.remove('pdf-drop');
+    if (!canDropPdf() || !event.dataTransfer.files.length) return;
+    event.preventDefault();
+    previewLocalFile(event.dataTransfer.files[0]);
+  });
+
+  // ---------- News: the home preview and yearly archive use the same records ----------
+  const newsList = document.getElementById('newsList');
+  const newsYear = document.getElementById('newsYear');
+  const newsTypes = [...document.querySelectorAll('[data-news-type]')];
+  const years = [...new Set(NEWS.map(item => item.date.slice(0, 4)))];
+  years.forEach(year => newsYear.add(new Option(year, year)));
+
+  // Presentation format and awards are independent of the announcement category.
+  function paperBadge(item, lang) {
+    if (item.award) {
+      const label = item.award.label || item.award[lang];
+      return `<span class="paper-badge" lang="${item.award.label ? 'en' : lang}">${label}</span>`;
+    }
+    if (!item.format) return '';
+    const style = item.format === 'Oral' ? 'oral' : 'format';
+    return `<span class="paper-badge paper-badge--${style}" lang="en">${item.format}</span>`;
+  }
+
+  function newsHeadline(item, lang) {
+    const name = `<strong>${item[lang]}</strong>`;
+    const venue = `<span class="news-venue" lang="en">${item.venue}</span>`;
+    const subject = item.subject[lang];
+    const main = item.track === 'Main Conference';
+    const oral = item.format === 'Oral';
+
+    if (lang === 'en') {
+      const lead = `Congratulations to ${name} and coauthors! ${subject}`;
+      if (item.award) return `${lead} won the ${item.award.en} at ${venue}.`;
+      if (oral) return `${lead} was selected for an oral presentation at ${venue}.`;
+      if (main) return `${lead} was accepted to the ${venue} main conference.`;
+      return `${lead} was accepted at ${venue}.`;
+    }
+
+    const space = /^[A-Za-z]/.test(subject) ? ' ' : '';
+    const lead = `祝贺${name}等人的${space}${subject}`;
+    if (item.award) return `${lead}荣获 ${venue} ${item.award.zh}！`;
+    return `${lead}被 ${venue} ${main ? '主会' : ''}录用${oral ? '并入选口头报告' : ''}！`;
+  }
+
+  function newsEntry(item, lang) {
+    const month = Number(item.date.slice(5));
+    const monthName = lang === 'en' ? new Date(2000, month - 1).toLocaleString('en', {month: 'short'}) : month + ' 月';
+    // An award-winning paper belongs to both filters but has one permanent anchor.
+    const kinds = item.type === 'paper' && item.award ? 'paper award' : item.type;
+    const rank = item.rank ? `<span lang="en">CCF-${item.rank}</span>` : '';
+    const badge = paperBadge(item, lang);
+
+    return `
+      <article class="news-entry" data-paper="${item.id}" id="news-${item.id}" data-kind="${kinds}" aria-labelledby="title-${item.id}">
+        <time datetime="${item.date}">${monthName}</time>
+        <div class="news-copy">
+          <h3 id="title-${item.id}">${newsHeadline(item, lang)}</h3>
+          <p class="news-reference">
+            <a class="news-paper paper-link" href="${item.url || readerHref(item.id, lang)}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title}</span></a>
+            ${rank || badge ? `<span class="news-meta">${rank}${badge}</span>` : ''}
+          </p>
+        </div>
+      </article>`;
+  }
+
+  function renderNews(lang) {
+    // Only local editorial data is used here. URL parameters select existing rows.
+    document.getElementById('newsStack').innerHTML = NEWS.slice(0, 3).map(item => `
+      <article>
+        <a class="news-preview-link" href="#news-${item.id}" data-nav="news">
+          <time datetime="${item.date}">${item.date.replace('-', '.')}</time>
+          <h3>${newsHeadline(item, lang)}</h3>
+        </a>
+      </article>`).join('');
+
+
+    newsList.innerHTML = years.map(year => `
+      <section class="news-year-group" data-year="${year}" aria-labelledby="year-${year}">
+        <h2 id="year-${year}">${year}</h2>
+        <div class="news-entries">
+          ${NEWS.filter(item => item.date.startsWith(year)).map(item => newsEntry(item, lang)).join('')}
+        </div>
+      </section>`).join('');
+  }
+
+  function applyNewsFilter(params) {
+    const requestedType = params.get('type');
+    const type = newsTypes.some(btn => btn.dataset.newsType === requestedType) ? requestedType : 'all';
+    const year = years.includes(params.get('year')) ? params.get('year') : 'all';
+    newsTypes.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.newsType === type));
+    newsYear.value = year;
+
+    let count = 0;
+    newsList.querySelectorAll('.news-year-group').forEach(group => {
+      const inYear = year === 'all' || year === group.dataset.year;
+      let visible = 0;
+      group.querySelectorAll('article').forEach(row => {
+        row.hidden = !inYear || (type !== 'all' && !row.dataset.kind.split(' ').includes(type));
+        if (!row.hidden) visible++;
+      });
+      group.hidden = !visible;
+      count += visible;
+    });
+    document.getElementById('newsEmpty').hidden = count > 0;
+    document.getElementById('newsCount').textContent = document.documentElement.lang === 'en'
+      ? `${count} news ${count === 1 ? 'item' : 'items'}` : `共 ${count} 条新闻`;
+  }
+
+  function changeNewsFilter(type, year) {
+    const params = new URLSearchParams();
+    if (type !== 'all') params.set('type', type);
+    if (year !== 'all') params.set('year', year);
+    const hash = '#news' + (params.toString() ? '?' + params : '');
+    if (location.hash !== hash) history.pushState(null, '', hash);
+    applyNewsFilter(params);
+  }
+  newsTypes.forEach(btn => btn.addEventListener('click', () => changeNewsFilter(btn.dataset.newsType, newsYear.value)));
+  newsYear.addEventListener('change', () => {
+    const selected = newsTypes.find(btn => btn.getAttribute('aria-pressed') === 'true');
+    changeNewsFilter(selected.dataset.newsType, newsYear.value);
+  });
+  document.getElementById('clearNews').addEventListener('click', () => {
+    changeNewsFilter('all', 'all');
+    newsTypes[0].focus({preventScroll: true});
+  });
+
+  // Keep the full-size team photos off the advisor's initial loading path.
+  const teamPhotos = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      target.src = target.dataset.src;
+      teamPhotos.unobserve(target);
+    }
+  }, {rootMargin: '64px 0px'});
+  document.querySelectorAll('#photoTrack img[data-src]').forEach(photo => teamPhotos.observe(photo));
+
+  // The homepage accordion only changes the preview. Its links still open the full research sections.
+  const research = document.getElementById('home-research');
+  const tabs = [...research.querySelectorAll('[role="tab"]')];
+  const researchPanel = document.getElementById('researchPanel');
+  const preview = researchPanel.querySelector('.research-preview');
+  const slides = preview.querySelectorAll('.research-slide');
+  const marker = research.querySelector('.research-marker');
+  const figures = [...slides].map(slide => slide.querySelector('img'));
+  let selectedTopic = 0;
+  let shownTopic = 0;
+  let topicHoverTimer;
+
+  // The progress line is the clock. Pause it in place while the reader inspects a figure.
+  let inspecting = false;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const timers = tabs.map(tab => tab.querySelector('.research-timer'));
+  const rotation = timers[selectedTopic].animate(
+    [{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 5000, fill: 'both'}
+  );
+  rotation.pause();
+  rotation.onfinish = () => {
+    // A click can reset the clock before a queued finish event is delivered.
+    if (rotation.playState === 'finished') selectTopic((selectedTopic + 1) % tabs.length);
+  };
+
+  function updateRotation() {
+    const reading = document.activeElement?.matches(
+      '.research-tab:focus-visible, .research-link:focus-visible, .research-preview:focus-visible'
+    );
+    const paused = document.hidden || reducedMotion.matches || !research.classList.contains('in-view') ||
+      inspecting || reading || shownTopic !== selectedTopic || !figures[selectedTopic].naturalWidth;
+    if (paused) rotation.pause();
+    else rotation.play();
+  }
+
+  for (const area of [research.querySelector('[role="tablist"]'), researchPanel]) {
+    area.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      inspecting = true;
+      updateRotation();
+    });
+    area.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'touch') return;
+      inspecting = false;
+      updateRotation();
+    });
+  }
+  research.addEventListener('focusin', updateRotation);
+  research.addEventListener('focusout', updateRotation);
+  reducedMotion.addEventListener('change', updateRotation);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) cancelTopicHover();
+    updateRotation();
+  });
+
+  // Decode the original figures near the viewport, leaving the cover's initial load alone.
+  const decoded = [];
+  function prepareFigure(index) {
+    const image = figures[index];
+    if (!decoded[index]) {
+      image.src = image.dataset.src;
+      decoded[index] = image.decode().catch(() => {
+        // A source change during loading can interrupt decode even on a valid image.
+        if (!image.complete) return new Promise(resolve => {
+          image.addEventListener('load', resolve, {once: true});
+          image.addEventListener('error', resolve, {once: true});
+        });
+      });
+    }
+    return decoded[index];
+  }
+  const preloadFigures = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    preloadFigures.disconnect();
+    figures.forEach((_, index) => prepareFigure(index));
+    // Give the first figure its full reading time even on a slow connection.
+    decoded[0].then(updateRotation);
+  }, {rootMargin: '120px 0px'});
+  preloadFigures.observe(research);
+
+  function cancelTopicHover() {
+    clearTimeout(topicHoverTimer);
+    topicHoverTimer = null;
+  }
+
+  function selectTopic(index) {
+    cancelTopicHover();
+    if (index === selectedTopic) return;
+    rotation.pause();
+    rotation.currentTime = 0;
+    // Keep one clock and move its effect to the newly selected row.
+    rotation.effect.target = timers[index];
+    const previous = tabs[selectedTopic];
+    const tab = tabs[index];
+    const link = tab.nextElementSibling;
+    selectedTopic = index;
+    previous.setAttribute('aria-selected', 'false');
+    previous.tabIndex = -1;
+    tab.setAttribute('aria-selected', 'true');
+    tab.tabIndex = 0;
+    marker.style.transform = 'translateY(' + index * 100 + '%)';
+    if (!figures[index].naturalWidth) researchPanel.setAttribute('aria-busy', 'true');
+    // A slow decode from an earlier selection must never replace the latest choice.
+    prepareFigure(index).then(() => {
+      if (index !== selectedTopic) return;
+      researchPanel.setAttribute('aria-labelledby', tab.id);
+      researchPanel.removeAttribute('aria-busy');
+      preview.setAttribute('href', link.hash);
+      preview.setAttribute('aria-labelledby', link.getAttribute('aria-labelledby'));
+      slides[shownTopic].classList.remove('is-current');
+      slides[index].classList.add('is-current');
+      shownTopic = index;
+      updateRotation();
+    });
+  }
+
+  tabs.forEach((tab, index) => {
+    const item = tab.closest('.research-item');
+    // Ignore rows crossed on the way to another topic. Clicks and keys remain immediate.
+    item.addEventListener('pointermove', event => {
+      if (event.pointerType === 'touch' || event.buttons || index === selectedTopic || topicHoverTimer) return;
+      topicHoverTimer = setTimeout(() => selectTopic(index), 70);
+    });
+    item.addEventListener('pointerleave', cancelTopicHover);
+    tab.addEventListener('click', () => selectTopic(index));
+    tab.addEventListener('keydown', event => {
+      let next;
+      switch (event.key) {
+        case 'ArrowDown': case 'ArrowRight': next = (index + 1) % tabs.length; break;
+        case 'ArrowUp': case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+        case 'Home': next = 0; break;
+        case 'End': next = tabs.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      selectTopic(next);
+      tabs[next].focus({preventScroll: true});
+    });
+  });
+
+  const researchObserver = new IntersectionObserver(([entry]) => {
+    research.classList.toggle('in-view', entry.intersectionRatio >= .25);
+    if (entry.intersectionRatio < .25) cancelTopicHover();
+    if (!entry.isIntersecting) inspecting = false;
+    updateRotation();
+  }, {threshold: .25});
+  researchObserver.observe(research);
+
+  // The footer links to the original college photos. Only local WebP files are loaded.
+  const panoramas = [1280, 1920, 2880, 3840];
+  const covers = {
+    home: {
+      file: 'gate', widths: [800, 1440], height: 1082,
+      source: 'https://www.seu.edu.cn/_upload/article/images/f2/2e/9318b5054679bad7c636b66e370a/844b3379-6923-4673-81d3-4080315bf89b.png'
+    },
+    news: {
+      file: 'dome', widths: panoramas, height: 1200,
+      source: 'https://www.seu.edu.cn/_upload/column/ff/a1/65441/picture.jpg'
+    },
+    directions: {
+      file: 'aerial', widths: panoramas, height: 1200,
+      source: 'https://www.seu.edu.cn/_upload/column/ff/39/65337/picture.jpg'
+    },
+    results: {
+      file: 'portico', widths: [768, 1152, 1536], height: 1024, enhanced: true,
+      source: 'https://cis.seu.edu.cn/_upload/article/68/09/552e5cc4473caf149c5253cd061a/711ddb57-0acc-48bc-8488-077550c86d14.jpg'
+    },
+    members: {
+      file: 'reflection', widths: panoramas, height: 1194,
+      source: 'https://www.seu.edu.cn/_upload/column/ff/3a/65338/picture.png'
+    },
+    join: {
+      file: 'winter', widths: [768, 1152, 1536], height: 1024, enhanced: true,
+      source: 'https://cis.seu.edu.cn/_upload/article/68/09/552e5cc4473caf149c5253cd061a/3bc30f28-1e64-4b0a-93de-f69959d5cddc.jpg'
+    }
+  };
+  const photoSource = document.getElementById('photoSource');
+  const photoCredit = document.querySelector('.campus-credit');
+  const photoEnhancement = document.getElementById('photoEnhancement');
+  let activeCover;
+
+  // Account for the part of a wide image that object-fit crops off a narrow screen.
+  function sizeCover() {
+    const image = activeCover.querySelector('img');
+    const ratio = image.getAttribute('width') / image.getAttribute('height');
+    const rendered = Math.max(image.clientWidth, image.clientHeight * ratio);
+    image.sizes = Math.ceil(rendered) + 'px';
+  }
+
+  function showCover(page, sectionLink = false) {
+    const hero = page.querySelector('.page-hero');
+    if (activeCover === hero) return;
+    headerSizes.disconnect();
+    activeCover = hero;
+    headerSizes.observe(navbar);
+    headerSizes.observe(hero);
+    headerSizes.observe(hero.querySelector('.hero-copy'));
+    const {file, widths, height, source, enhanced} = covers[page.dataset.page];
+    const photo = hero.querySelector('.campus-photo');
+    photoSource.href = source;
+    photoCredit.hidden = !source.startsWith('https://cis.seu.edu.cn/');
+    photoEnhancement.hidden = !enhanced;
+
+    if (!photo.firstElementChild) {
+      const image = new Image(widths[widths.length - 1], height);
+      image.alt = '';
+      image.fetchPriority = 'high';
+      image.decoding = 'async';
+      image.addEventListener('load', () => image.classList.add('ready'));
+      image.addEventListener('error', () => {
+        image.classList.remove('ready');
+        image.removeAttribute('srcset');
+      }, {once: true});
+      photo.append(image);
+      sizeCover();
+      function loadPhoto() {
+        image.srcset = widths.map(w => 'assets/campus/' + file + '-' + w + '.webp ' + w + 'w').join(', ');
+        image.src = 'assets/campus/' + file + '-' + widths[0] + '.webp';
+      }
+      // Deep links can land below the entire cover. Wait until it clears the fixed header.
+      if (sectionLink) {
+        const onView = new IntersectionObserver(([entry]) => {
+          if (!entry.isIntersecting) return;
+          onView.disconnect();
+          loadPhoto();
+        }, {rootMargin: '-60px 0px 0px'});
+        onView.observe(hero);
+      } else {
+        loadPhoto();
+      }
+    } else {
+      sizeCover();
+    }
+  }
+
+  // Measure the heading after size changes, never read element geometry during scrolling.
+  let headerBoundary = 0;
+  const headerSizes = new ResizeObserver(updateHeader);
+  function updateHeader() {
+    headerBoundary = activeCover.offsetTop + activeCover.querySelector('.hero-copy').offsetTop - navbar.offsetHeight - 40;
+    syncHeader();
+  }
+  function syncHeader() {
+    navbar.classList.toggle('over-campus', window.scrollY < headerBoundary);
+  }
+  window.addEventListener('scroll', syncHeader, {passive: true});
+  window.addEventListener('resize', () => {
+    sizeCover();
+    updateHeader();
+  });
+
+  // The floating thumb never reserves space. Native wheel, touch and keyboard scrolling stay intact.
+  const thumb = document.createElement('div');
+  thumb.className = 'page-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  document.body.append(thumb);
+  document.documentElement.classList.add('has-page-thumb');
+  let scrollRange = 0, thumbScale = 0, hideTimer, drag;
+
+  function placeThumb() {
+    const y = Math.max(0, Math.min(scrollRange, window.scrollY)) * thumbScale;
+    thumb.style.transform = 'translateY(' + y + 'px)';
+  }
+  function measureThumb() {
+    const root = document.documentElement;
+    const track = Math.max(0, root.clientHeight - 8);
+    const height = Math.max(32, track * root.clientHeight / root.scrollHeight);
+    scrollRange = root.scrollHeight - root.clientHeight;
+    thumbScale = scrollRange > 0 && height < track ? (track - height) / scrollRange : 0;
+    thumb.hidden = !thumbScale;
+    thumb.style.height = height + 'px';
+    placeThumb();
+  }
+  function showThumb() {
+    clearTimeout(hideTimer);
+    if (!thumb.classList.contains('scrolling')) thumb.classList.add('scrolling');
+    if (!drag) hideTimer = setTimeout(() => thumb.classList.remove('scrolling'), 650);
+  }
+  const pageSizes = new ResizeObserver(measureThumb);
+  pageSizes.observe(document.body);
+  window.addEventListener('resize', measureThumb);
+  window.addEventListener('scroll', () => {
+    if (!thumbScale || navLinks.classList.contains('mobile-open')) return;
+    placeThumb();
+    showThumb();
+  }, {passive: true});
+
+  thumb.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !event.isPrimary || !thumbScale) return;
+    event.preventDefault();
+    thumb.setPointerCapture(event.pointerId);
+    drag = {start: event.clientY, offset: window.scrollY};
+    showThumb();
+  });
+  thumb.addEventListener('pointermove', event => {
+    if (drag && thumbScale) {
+      window.scrollTo(0, drag.offset + (event.clientY - drag.start) / thumbScale);
+    }
+  });
+  thumb.addEventListener('lostpointercapture', () => {
+    drag = null;
+    showThumb();
+  });
+
+  // ---------- Page switching ----------
+  // Primary links name a page. Secondary links point at an element inside it.
+  let highlightTimer;
+  function switchPage(hash, moveFocus = true) {
+    if (viewer.open) viewer.close();
+    clearFileNotice();
+    const [id, query] = (hash.slice(1) || 'home').split('?');
+    const target = document.getElementById(id);
+    const page = target?.closest('.page') || document.getElementById('page-' + id);
+    if (!page) return;
+
+    closeNavigation();
+    pages.forEach(p => p.classList.toggle('active', p === page));
+    pageLinks.forEach(link => {
+      if (link.dataset.nav === page.dataset.page) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+
+    showCover(page, Boolean(target));
+    updateTitle();
+    if (page.dataset.page === 'news') applyNewsFilter(new URLSearchParams(query));
+    if (page.dataset.page === 'results') selectFilter(target?.dataset.filter || 'paper');
+
+    const destination = target || page.querySelector('h1');
+    if (moveFocus) {
+      if (!destination.matches('button')) destination.tabIndex = -1;
+      destination.focus({preventScroll: true});
+    }
+    clearTimeout(highlightTimer);
+    document.querySelector('.nav-arrival')?.classList.remove('nav-arrival');
+    if (target && !target.dataset.filter) {
+      target.scrollIntoView({block: 'start'});
+      target.classList.add('nav-arrival');
+      highlightTimer = setTimeout(() => target.classList.remove('nav-arrival'), 1800);
+    } else {
+      window.scrollTo({top: 0});
+    }
+    updateHeader();
+  }
+
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[data-nav], .nav-options a');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    // On touch, the first tap previews the section. Tapping its title again follows the link.
+    if (compact.matches && link.matches('.nav-link[aria-expanded="false"]') &&
+        (event.pointerType === 'touch' || (event.detail && matchMedia('(hover: none)').matches))) {
+      showPanel(link);
+      document.getElementById(link.getAttribute('aria-controls')).scrollIntoView({block: 'nearest'});
+      return;
+    }
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    switchPage(link.hash);
+  });
+  window.addEventListener('popstate', () => {
+    if (!location.href.endsWith('#')) switchPage(location.hash);
   });
 
   // ---------- Footer Year ----------
@@ -200,22 +971,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const langSwitch = document.getElementById('langSwitch');
   const langBtns = langSwitch ? langSwitch.querySelectorAll('[data-lang-opt]') : [];
   const ZH_TITLE = document.title;
+  const joinLinks = document.querySelectorAll('#join-contact a[href^="mailto:"]');
+  const translatedImages = document.querySelectorAll('[data-alt-en]');
+  translatedImages.forEach(image => { image.dataset.altZh = image.alt; });
+
+  function updateTitle() {
+    const siteTitle = document.documentElement.lang === 'en' ? I18N.en['doc.title'] : ZH_TITLE;
+    const heading = document.querySelector('.page.active:not(#page-home) h1');
+    document.title = heading ? heading.textContent + ' | ' + siteTitle : siteTitle;
+  }
 
   function applyLang(lang) {
     document.documentElement.setAttribute('data-lang', lang);
     document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
     document.querySelectorAll('[data-i18n]').forEach(el => {
-      if (lang === 'en') {
-        const val = I18N.en[el.getAttribute('data-i18n')];
-        if (val === undefined) return; // no translation yet: keep Chinese
-        if (!el.hasAttribute('data-i18n-orig')) el.setAttribute('data-i18n-orig', el.innerHTML);
-        el.innerHTML = val;
-      } else if (el.hasAttribute('data-i18n-orig')) {
-        el.innerHTML = el.getAttribute('data-i18n-orig');
-      }
+      if (!el.hasAttribute('data-i18n-orig')) el.dataset.i18nOrig = el.textContent;
+      el.textContent = lang === 'en' ? I18N.en[el.dataset.i18n] ?? el.dataset.i18nOrig : el.dataset.i18nOrig;
     });
-    document.title = lang === 'en' ? (I18N.en['doc.title'] || ZH_TITLE) : ZH_TITLE;
-    langBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-lang-opt') === lang));
+    translatedImages.forEach(image => {
+      image.alt = lang === 'en' ? image.dataset.altEn : image.dataset.altZh;
+    });
+    const subject = lang === 'en' ? 'Joining the LUCK Research Group' : '申请加入 LUCK 研究组';
+    joinLinks.forEach(link => { link.href = link.href.split('?')[0] + '?subject=' + encodeURIComponent(subject); });
+    renderNews(lang);
+    paperLinks.forEach(link => {
+      link.href = readerHref(link.closest('[data-paper]').dataset.paper, lang);
+    });
+    if (document.getElementById('page-news').classList.contains('active')) {
+      applyNewsFilter(new URLSearchParams(location.hash.split('?')[1]));
+    }
+    updateTitle();
+    langBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.langOpt === lang));
+    navLinks.setAttribute('aria-label', lang === 'en' ? 'Main navigation' : '主导航');
+    footerLinks.setAttribute('aria-label', lang === 'en' ? 'Footer navigation' : '页脚导航');
+    if (navLinks.classList.contains('mobile-open')) updateToggleLabel();
+    else closeNavigation();
+    if (activeCover) updateHeader();
     document.documentElement.classList.remove('i18n-boot');
   }
 
@@ -228,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Default EN; early choice was set by the inline script in <head>
   applyLang(document.documentElement.getAttribute('data-lang') || 'en');
 
-  // ---------- Init Icons ----------
-  window.lucide?.createIcons();
-
+  if (location.hash) switchPage(location.hash, false);
+  if (!activeCover) showCover(document.querySelector('.page.active'));
+  updateHeader();
 });

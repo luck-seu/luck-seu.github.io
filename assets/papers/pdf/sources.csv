@@ -1,0 +1,13 @@
+filename,pages,source,sha256
+knowledge-conflict.pdf,34,https://lacuna.tiptreesystems.com/pdf/art_dfaf9757536e7d738e31482f5a8e7aa2,a6d371c00c432a711a30a6cabcdeec0157fb59f4dfc970af9d2cae9cfac15840
+tool-use.pdf,32,https://lacuna.tiptreesystems.com/pdf/art_af43953afd3efaf23f9975a293e7c420,8b3568c4f8327660e0657a1a98ff579c2ee8d9582c1a7c817cef99810d38ae1d
+llm-pricing.pdf,13,https://arxiv.org/pdf/2511.09062,808fa9f3b7096cd5ae37e4b6f701df3519796a433b85d934ec20273072e48b26
+aggregation.pdf,25,https://aclanthology.org/2026.emnlp-main.1026.pdf,86c80ecfcafcd9e6b60530aafa5057ecdd57c0184e2624a6185f82ddd4e124f6
+casugc.pdf,9,https://www.ijcai.org/proceedings/2026/0626.pdf,19206407e63cd437b00dcef81b50f5f2e5d24d65b95cffa8347916c943610e9d
+urban.pdf,12,https://arxiv.org/pdf/2408.05920,a66e8d070a8ae43dc584afa54350764eac6a48a9667fbd3d10729c4703045246
+im-poi.pdf,9,https://docs.qq.com/pdf/DVERDWUJPcHZES3JS,c4b5b321829a4b686be7602ca4517d0bd6fc2c3df39139e7e48be35088961b06
+riding-the-wave.pdf,9,https://www.ijcai.org/proceedings/2025/0369.pdf,b40cabd308201b9b97b67356bcc9e7e329ca8505615ae9337a51c1e1980c9bf0
+graph-cleaning.pdf,31,https://shuhaoliu.github.io/assets/papers/wenchao-sigmod25-miniclean-full.pdf,e98a3fa02ac3cfbe688b81be40cd26f16b3b167cb6f61c7d4bafd64a74f67cbc
+ger-llm.pdf,17,https://aclanthology.org/2025.emnlp-main.1186.pdf,40b36e5a62fef6623ed91ce6fc9873f01770919133669065a4a5f6626876cbdd
+space.pdf,10,https://arxiv.org/pdf/2608.07998,1f1cfe079b4e6052f8fb19c11babd6c9bac84db2f35d65a8ec1ce59b26b1dc7b
+crime.pdf,21,https://arxiv.org/pdf/2411.01134,dbe93b49f626394ad7d728248225ed60eb3af76750ca58fb4ed7777fa0af076e

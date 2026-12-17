@@ -3,772 +3,1031 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="LUCK 泛在知识智能研究组 — 东南大学计算机科学与工程学院 · Linking Ubiquities with Connected Knowledge">
+  <meta name="description" content="LUCK 泛在知识智能研究组 — 东南大学软件学院 · Linking Ubiquities with Connected Knowledge">
   <title>LUCK 研究组 | 东南大学</title>
-  <link rel="icon" href="assets/luck-logo.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
-  <link rel="stylesheet" href="styles.css?v=20260929">
+  <link rel="icon" href="assets/luck-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261217-33">
   <script>
     // Set language early (default EN) to avoid flash of wrong language
     (function () {
       var lang = 'en';
-      try { lang = localStorage.getItem('luck-lang') || 'en'; } catch (e) {}
+      try { if (localStorage.getItem('luck-lang') === 'zh') lang = 'zh'; } catch (e) {}
       var d = document.documentElement;
       d.setAttribute('data-lang', lang);
       d.classList.add('i18n-boot');
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <script src="script.js?v=20260929" defer></script>
+  <script src="script.js?v=20261217-34" defer></script>
 </head>
 <body>
 
   <!-- ====== NAVIGATION ====== -->
   <header class="nav-bar" id="navbar">
-    <div class="nav-inner container">
+    <div class="nav-inner">
       <a href="#home" class="nav-logo" data-nav="home">
-        <img src="assets/luck-logo.png" alt="LUCK">
+        <img src="assets/luck-logo-compact.svg" width="1180" height="430" alt="LUCK">
       </a>
-      <nav class="nav-links" id="navLinks">
-        <a href="#home" data-nav="home" class="active" data-i18n="nav.home">首页</a>
-        <a href="#directions" data-nav="directions" data-i18n="nav.directions">研究方向</a>
-        <a href="#results" data-nav="results" data-i18n="nav.results">研究成果</a>
-        <a href="#members" data-nav="members" data-i18n="nav.members">研究成员</a>
-        <a href="#join" data-nav="join" data-i18n="nav.join">加入我们</a>
+      <nav class="nav-links" id="navLinks" aria-label="主导航">
+        <p class="nav-intro" lang="en">Linking Ubiquities with Connected Knowledge</p>
+        <div class="nav-group">
+          <a class="nav-link" href="#home" data-nav="home" aria-current="page" aria-expanded="false" aria-controls="navHome" data-i18n="nav.home">首页</a>
+          <div class="nav-panel" id="navHome">
+            <div class="nav-panel-inner">
+              <div class="nav-summary">
+                <strong data-i18n="nav.home">首页</strong>
+                <p data-i18n="nav.homeSummary">了解东南大学 LUCK 研究组，浏览近期动态。</p>
+              </div>
+              <div class="nav-options">
+                <a href="#home-intro" data-i18n="nav.intro">研究组简介</a>
+                <a href="#home-news" data-i18n="news.preview">最新动态</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-group">
+          <a class="nav-link" href="#news" data-nav="news" aria-expanded="false" aria-controls="navNews" data-i18n="nav.news">研究组新闻</a>
+          <div class="nav-panel" id="navNews">
+            <div class="nav-panel-inner">
+              <div class="nav-summary">
+                <strong data-i18n="nav.news">研究组新闻</strong>
+                <p data-i18n="nav.newsSummary">按年份浏览研究组的论文录用和获奖消息，查阅论文原文。</p>
+              </div>
+              <div class="nav-options">
+                <a href="#news" data-i18n="news.all">全部新闻</a>
+                <a href="#news?type=paper" data-i18n="news.papers">论文录用</a>
+                <a href="#news?type=award" data-i18n="news.awards">获奖动态</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-group">
+          <a class="nav-link" href="#directions" data-nav="directions" aria-expanded="false" aria-controls="navResearch" data-i18n="nav.directions">研究方向</a>
+          <div class="nav-panel" id="navResearch">
+            <div class="nav-panel-inner">
+              <div class="nav-summary">
+                <strong data-i18n="nav.directions">研究方向</strong>
+                <p data-i18n="nav.researchSummary">了解智能体工具调用、图数据处理与城市交通预测。</p>
+              </div>
+              <div class="nav-options">
+                <a href="#dir-agent" data-i18n="dirs.dir1.title">数据智能体</a>
+                <a href="#dir-bigdata" data-i18n="dirs.dir2.title">大数据处理</a>
+                <a href="#dir-urban" data-i18n="dirs.dir3.title">城市计算</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-group">
+          <a class="nav-link" href="#results" data-nav="results" aria-expanded="false" aria-controls="navResults" data-i18n="nav.results">研究成果</a>
+          <div class="nav-panel" id="navResults">
+            <div class="nav-panel-inner">
+              <div class="nav-summary">
+                <strong data-i18n="nav.results">研究成果</strong>
+                <p data-i18n="nav.resultsSummary">查看研究组发表的论文、承担的科研项目和获奖记录。</p>
+              </div>
+              <div class="nav-options">
+                <a href="#results-paper" data-i18n="nav.papers">论文</a>
+                <a href="#results-project" data-i18n="nav.projects">项目</a>
+                <a href="#results-award" data-i18n="nav.awards">竞赛与获奖</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-group">
+          <a class="nav-link" href="#members" data-nav="members" aria-expanded="false" aria-controls="navMembers" data-i18n="nav.members">研究成员</a>
+          <div class="nav-panel" id="navMembers">
+            <div class="nav-panel-inner">
+              <div class="nav-summary">
+                <strong data-i18n="nav.members">研究成员</strong>
+                <p data-i18n="nav.membersSummary">认识导师、同学和毕业生，看看大家的课余生活。</p>
+              </div>
+              <div class="nav-options">
+                <a href="#members-advisor" data-i18n="group.advisor">导师</a>
+                <a href="#members-phd" data-i18n="group.phd">博士生</a>
+                <a href="#members-master" data-i18n="group.master">硕士生</a>
+                <a href="#members-alumni" data-i18n="group.alumni">毕业生</a>
+                <a href="#members-photos" data-i18n="photo.title">团队剪影</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-group">
+          <a class="nav-link" href="#join" data-nav="join" aria-expanded="false" aria-controls="navJoin" data-i18n="nav.join">加入我们</a>
+          <div class="nav-panel" id="navJoin">
+            <div class="nav-panel-inner">
+              <div class="nav-summary">
+                <strong data-i18n="nav.join">加入我们</strong>
+                <p data-i18n="nav.joinSummary">欢迎对科研感兴趣的本科生、硕士生和博士生联系我们。</p>
+              </div>
+              <div class="nav-options">
+                <a href="#join-info" data-i18n="nav.admissions">招生信息</a>
+                <a href="#join-contact" data-i18n="nav.contact">联系方式</a>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="nav-base">
+          <div class="nav-affiliation">
+            <p data-i18n="home.heroTitle">泛在知识智能研究组</p>
+            <p data-i18n="home.affiliation">东南大学 · 软件学院</p>
+          </div>
+          <div class="nav-shortcuts">
+            <a href="#home-intro" data-nav="home" data-i18n="nav.intro">研究组简介</a>
+            <a href="#members-photos" data-nav="members" data-i18n="photo.title">团队剪影</a>
+            <a href="#join-contact" data-nav="join" data-i18n="nav.contact">联系方式</a>
+          </div>
+        </div>
       </nav>
       <div class="lang-switch" id="langSwitch" role="group" aria-label="Language / 语言">
-        <button type="button" data-lang-opt="zh">CN</button>
-        <button type="button" data-lang-opt="en">EN</button>
+        <button type="button" data-lang-opt="zh" aria-label="中文">中</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang-opt="en" aria-label="English">EN</button>
       </div>
-      <button class="nav-toggle" id="navToggle" aria-label="菜单">
-        <i data-lucide="menu"></i>
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="打开导航" aria-expanded="false" aria-controls="navLinks">
+        <svg width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path class="menu-top" d="M0 12h36"/>
+          <path class="menu-bottom" d="M0 12h36"/>
+        </svg>
       </button>
     </div>
   </header>
 
   <main id="main">
 
-    <!-- ==================== PAGE: HOME ==================== -->
-    <section class="page active" data-page="home" id="page-home">
-
-      <!-- Upper: Title + Intro + Directions -->
-      <div class="hero">
-        <div class="hero-bg">
-          <div class="blob blob-1"></div>
-          <div class="blob blob-2"></div>
-          <div class="blob blob-3"></div>
+    <!-- HOME -->
+    <section class="page active" data-page="home" id="page-home" aria-labelledby="homeTitle">
+      <header class="page-hero">
+        <div class="campus-photo" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 id="homeTitle" data-i18n="home.heroTitle">泛在知识智能研究组</h1>
+          <p class="home-affiliation" data-i18n="home.affiliation">东南大学 · 软件学院</p>
         </div>
-        <div class="container hero-content">
-          <h1 class="hero-title" data-i18n="home.heroTitle">泛在知识智能研究组</h1>
-          <p class="hero-sub" data-i18n="home.heroSub">Linking Ubiquities with Connected Knowledge（LUCK）</p>
-          <p class="hero-desc" data-i18n="home.heroDesc">
-            泛在知识智能研究组（Linking Ubiquities with Connected Knowledge，<strong>LUCK</strong>）隶属于东南大学计算机科学与工程学院，由<strong><a href="https://jujuhoo.github.io/" target="_blank" rel="noreferrer">金嘉晖老师</a></strong>指导，研究数据智能体、大数据处理、城市计算等方向，推动智能数据应用与知识智能发展。
-          </p>
-          <div class="home-dirs">
-            <h2 class="home-dirs-title" data-i18n="home.dirsTitle">研究方向</h2>
-            <div class="ds-grid">
-            <div class="ds-card" data-goto="dir-agent">
-              <div class="ds-icon"><i data-lucide="bot"></i></div>
-              <h3 data-i18n="home.dir1.title">数据智能体</h3>
-              <ul class="ds-subs">
-                <li data-i18n="home.dir1.sub1">RAG 检索增强生成</li>
-                <li data-i18n="home.dir1.sub2">大模型路由与定价</li>
-                <li data-i18n="home.dir1.sub3">工具调用与记忆管理</li>
-                <li data-i18n="home.dir1.sub4">多源知识冲突消解</li>
-              </ul>
-              <span class="ds-link"><span data-i18n="home.learnMore">了解更多</span> <i data-lucide="arrow-right"></i></span>
-            </div>
-            <div class="ds-card" data-goto="dir-bigdata">
-              <div class="ds-icon"><i data-lucide="cpu"></i></div>
-              <h3 data-i18n="home.dir2.title">大数据处理</h3>
-              <ul class="ds-subs">
-                <li data-i18n="home.dir2.sub1">大规模图数据清洗</li>
-                <li data-i18n="home.dir2.sub2">CPU-GPU 异构加速</li>
-                <li data-i18n="home.dir2.sub3">分布式计算与存储优化</li>
-                <li data-i18n="home.dir2.sub4">交通数据高效生成</li>
-              </ul>
-              <span class="ds-link"><span data-i18n="home.learnMore">了解更多</span> <i data-lucide="arrow-right"></i></span>
-            </div>
-            <div class="ds-card" data-goto="dir-urban">
-              <div class="ds-icon"><i data-lucide="building-2"></i></div>
-              <h3 data-i18n="home.dir3.title">城市计算</h3>
-              <ul class="ds-subs">
-                <li data-i18n="home.dir3.sub1">时空数据预测与轨迹建模</li>
-                <li data-i18n="home.dir3.sub2">城市区域表征学习</li>
-                <li data-i18n="home.dir3.sub3">社交网络级联预测</li>
-                <li data-i18n="home.dir3.sub4">兴趣点推荐与语义理解</li>
-              </ul>
-              <span class="ds-link"><span data-i18n="home.learnMore">了解更多</span> <i data-lucide="arrow-right"></i></span>
-            </div>
+      </header>
+      <div class="home-content">
+        <div class="home-frame">
+          <div class="home-intro" id="home-intro">
+            <p class="home-expansion" lang="en">Linking Ubiquities with Connected Knowledge</p>
+            <p class="home-summary"><span data-i18n="home.lead">LUCK 研究组由</span><a class="advisor-name" href="https://jujuhoo.github.io/" target="_blank" rel="noopener noreferrer" data-i18n="advisor.name">金嘉晖教授</a><span data-i18n="home.focus">指导，主要研究数据智能体、大规模图数据处理和城市计算。</span></p>
           </div>
-        </div>
+
+          <section class="home-research" id="home-research" aria-labelledby="homeResearchTitle">
+            <div class="research-index">
+              <h2 id="homeResearchTitle" data-i18n="nav.directions">研究方向</h2>
+              <span class="visually-hidden" id="researchMore" data-i18n="home.details">查看详情</span>
+              <div role="tablist" aria-labelledby="homeResearchTitle" aria-orientation="vertical">
+                <span class="research-marker" aria-hidden="true"></span>
+                <div class="research-item">
+                  <button type="button" role="tab" id="topic-agent" class="research-tab" aria-labelledby="topic-agent-label" aria-describedby="topic-agent-summary" aria-selected="true" aria-controls="researchPanel" tabindex="0">
+                    <span class="research-track" aria-hidden="true"><span class="research-timer"></span></span>
+                    <span class="research-text">
+                      <span class="research-number" aria-hidden="true">01</span>
+                      <span class="research-label" id="topic-agent-label" data-i18n="dirs.dir1.title">数据智能体</span>
+                      <span class="research-description" id="topic-agent-summary" data-i18n="home.agents">多源知识冲突检测、工具调用与记忆管理</span>
+                    </span>
+                  </button>
+                  <a class="research-link" data-nav="directions" href="#dir-agent" aria-labelledby="researchMore topic-agent-label"></a>
+                </div>
+                <div class="research-item">
+                  <button type="button" role="tab" id="topic-bigdata" class="research-tab" aria-labelledby="topic-bigdata-label" aria-describedby="topic-bigdata-summary" aria-selected="false" aria-controls="researchPanel" tabindex="-1">
+                    <span class="research-track" aria-hidden="true"><span class="research-timer"></span></span>
+                    <span class="research-text">
+                      <span class="research-number" aria-hidden="true">02</span>
+                      <span class="research-label" id="topic-bigdata-label" data-i18n="dirs.dir2.title">大数据处理</span>
+                      <span class="research-description" id="topic-bigdata-summary" data-i18n="home.graphs">大规模图数据清洗、CPU 与 GPU 协同计算</span>
+                    </span>
+                  </button>
+                  <a class="research-link" data-nav="directions" href="#dir-bigdata" aria-labelledby="researchMore topic-bigdata-label"></a>
+                </div>
+                <div class="research-item">
+                  <button type="button" role="tab" id="topic-urban" class="research-tab" aria-labelledby="topic-urban-label" aria-describedby="topic-urban-summary" aria-selected="false" aria-controls="researchPanel" tabindex="-1">
+                    <span class="research-track" aria-hidden="true"><span class="research-timer"></span></span>
+                    <span class="research-text">
+                      <span class="research-number" aria-hidden="true">03</span>
+                      <span class="research-label" id="topic-urban-label" data-i18n="dirs.dir3.title">城市计算</span>
+                      <span class="research-description" id="topic-urban-summary" data-i18n="home.urban">交通流预测、城市区域表征与兴趣点推荐</span>
+                    </span>
+                  </button>
+                  <a class="research-link" data-nav="directions" href="#dir-urban" aria-labelledby="researchMore topic-urban-label"></a>
+                </div>
+              </div>
+            </div>
+            <div class="research-media" id="researchPanel" role="tabpanel" aria-labelledby="topic-agent">
+              <a class="research-preview" data-nav="directions" href="#dir-agent" aria-labelledby="researchMore topic-agent-label">
+                <span class="research-slide is-current" aria-hidden="true">
+                  <img data-src="assets/research-4.jpg" alt="" width="701" height="770" decoding="async">
+                  <span class="research-caption">
+                    <span class="research-caption-title" data-i18n="dirs.dir1.caption">多源信息冲突如何影响智能体的回答</span>
+                    <span class="research-count">01 / 03</span>
+                  </span>
+                </span>
+                <span class="research-slide" aria-hidden="true">
+                  <img data-src="assets/research-3.jpg" alt="" width="1138" height="776" decoding="async">
+                  <span class="research-caption">
+                    <span class="research-caption-title" data-i18n="dirs.dir2.caption">图清洗任务在主机与 GPU 之间的调度和数据传输</span>
+                    <span class="research-count">02 / 03</span>
+                  </span>
+                </span>
+                <span class="research-slide" aria-hidden="true">
+                  <img data-src="assets/research-2.jpg" alt="" width="834" height="666" decoding="async">
+                  <span class="research-caption">
+                    <span class="research-caption-title" data-i18n="dirs.dir3.caption">不同预测任务关注的城市空间特征</span>
+                    <span class="research-count">03 / 03</span>
+                  </span>
+                </span>
+              </a>
+            </div>
+          </section>
+
+          <section class="home-lower" aria-labelledby="home-news">
+            <div class="news-preview-heading">
+              <h2 class="section-title" id="home-news" data-i18n="news.preview">最新动态</h2>
+              <a href="#news" data-nav="news" class="news-link"><span data-i18n="news.viewAll">查看全部新闻</span></a>
+            </div>
+            <div id="newsStack"></div>
+          </section>
         </div>
       </div>
-
-      <!-- Lower: LUCK News -->
-      <div class="home-lower">
-        <div class="container">
-          <div class="section-label">
-            <span class="live-dot"></span> LUCK News
-          </div>
-          <div class="news-stack" id="newsStack">
-            <article class="news-strip">
-              <div class="ns-date">2026.09</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span><span class="tag tag-new">New</span>
-                <h3>Congrats to Hanchen Qiu!🎉 The paper “Optimizing Agent Tool-Use via Trajectory-based Insight Evolution” has been accepted by NeurIPS 2026 (Poster, CCF-A, acceptance rate: 25.7%)</h3>
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2026.09</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span><span class="tag tag-new">New</span>
-                <h3>Congrats to Yi Hong!🎉 The paper “Effective Knowledge Conflict Detection via Joint Agentic Optimization” has been accepted by NeurIPS 2026 (Poster, CCF-A, acceptance rate: 25.7%)</h3>
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2026.09</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span><span class="tag tag-new">New</span>
-                <h3>Congrats to Haojia Zhu!🎉 The paper “Benchmarking Aggregation Queries over Unstructured Text” has been accepted by EMNLP 2026 Main Conference (Poster, CCF-B, acceptance rate: 15.4%)</h3>
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2026.07</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Anran Zhang!🎉 The paper “Give the Long-tail More SPACE: Promoting Provider Fairness in Next POI Recommendation” has been accepted by RecSys 2026 (CCF-B, acceptance rate: 18.0%)</h3>
-                <!-- <p>提出 CasUGC，将用户评论演化与级联动态进行对齐，实现更精准的流行度预测。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2026.06</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Yifan Meng!🎉 The paper “CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction” has been accepted by IJCAI 2026 (CCF-B)</h3>
-                <!-- <p>提出 CasUGC，将用户评论演化与级联动态进行对齐，实现更精准的流行度预测。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2026.05</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Xigang Sun!🎉 The paper “Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting” has been accepted by KDD 2026 (CCF-A, acceptance rate: 18.5%)</h3>
-                <!-- <p>提出频率条件化方法，建模长期预测中的空间动态，有效提升长时序时空预测精度。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2026.02</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Zhendong Guo!🎉 The paper “Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game was accepted by AAAI 2026” (Oral, CCF-A)</h3>
-                <!-- <p>提出数据校准的 Stackelberg 路由博弈框架，优化大模型在线服务定价策略。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2025.10</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Siyuan Huang!🎉 The paper “IM-POI: Bridging ID and Multi-modal Representations for Next POI Recommendation” was accepted by ACM MM 2025 (CCF-A)</h3>
-                <!-- <p>提出 IM-POI，连接 ID 表征与多模态信息，获 Engagement Theme Outstanding Paper。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2025.08</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Xigang Sun!🎉 The paper “Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios” was accepted by IJCAI 2025 (CCF-A)</h3>
-                <!-- <p>提出多尺度时空图学习方法，解决高速公路过载场景下的交通流预测问题。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2025.06</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Wenchao Bai!🎉 The paper “Rule-Based Graph Cleaning with GPUs on a Single Machine” was accepted by SIGMOD 2025 (CCF-A)</h3>
-                <!-- <p>提出基于 GPU 加速的单机规则图数据清洗方法，显著提升图数据质量管理效率。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2025.06</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Wenchao Bai!🎉 The paper “MiniClean: A Single-Machine System for Cleaning Big Graphs” was accepted by SIGMOD 2025 Demo (CCF-A)</h3>
-                <!-- <p>展示单机环境下的十亿级图数据清洗系统。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2025.05</div>
-              <div class="ns-body">
-                <span class="tag tag-paper" data-i18n="tag.paper">论文</span>
-                <h3>Congrats to Haojia Zhu!🎉 The paper “GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model” was accepted by EMNLP 2025 (CCF-B)</h3>
-                <!-- <p>提出基于大语言模型的高效地理空间实体解析方法。</p> -->
-              </div>
-            </article>
-            <article class="news-strip">
-              <div class="ns-date">2024.11</div>
-              <div class="ns-body">
-                <span class="tag tag-award" data-i18n="tag.award">竞赛</span>
-                <h3>Congrats to Haojia Zhu!🎉 The paper “Efficient Urban-Scale Traffic Data Generation” won BESC 2024 Best Student Paper Award</h3>
-                <!-- <p>面向城市规模交通流数据的生成方法研究，获评审委员会一致认可。</p> -->
-              </div>
-            </article>
-          </div>
-        </div>
-      </div>
-
     </section>
 
-    <!-- ==================== PAGE: DIRECTIONS ==================== -->
-    <section class="page" data-page="directions" id="page-directions">
+    <!-- NEWS -->
+    <section class="page interior" data-page="news" id="page-news" aria-labelledby="newsTitle">
+      <header class="page-hero">
+        <div class="campus-photo" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 class="page-title" id="newsTitle" data-i18n="nav.news">研究组新闻</h1>
+        </div>
+      </header>
       <div class="container">
-        <div class="section-label">What we explore</div>
-        <h2 class="section-title" data-i18n="dirs.title">主要研究方向</h2>
-        <p class="section-desc" data-i18n="dirs.desc">三个研究方向紧密协作，共同推进泛在知识智能研究</p>
-
-        <div class="dir-grid">
-
-          <!-- Direction 1: Data Agent -->
-          <article class="dir-card" id="dir-agent">
-            <div class="dir-visual">
-              <img src="assets/research-4.jpg" alt="数据智能体">
-              <div class="dir-number">01</div>
-            </div>
-            <div class="dir-body">
-              <div class="dir-icon"><i data-lucide="bot"></i></div>
-              <h3 data-i18n="dirs.dir1.title">数据智能体</h3>
-              <p data-i18n="dirs.dir1.desc">研究检索增强生成（RAG）、大模型路由与定价、工具调用与记忆管理技术，打造能在真实知识环境中可靠工作的 Data Agent，实现从自然语言到结构化洞察的智能桥梁。</p>
-              <div class="dir-papers">
-                <h4 data-i18n="dir.papers">相关成果</h4>
-                <ul>
-                  <li><a href="#">Optimizing Agent Tool-Use via Trajectory-based Insight Evolution <span class="venue">NeurIPS 2026 (CCF-A)</span></a></li>
-                  <li><a href="#">Effective Knowledge Conflict Detection via Joint Agentic Optimization <span class="venue">NeurIPS 2026 (CCF-A)</span></a></li>
-                  <li><a href="https://arxiv.org/abs/2602.01355" target="_blank" rel="noreferrer">Benchmarking Aggregation Queries over Unstructured Text <span class="venue">EMNLP 2026 (CCF-B)</span></a></li>
-                  <li><a href="https://doi.org/10.1609/aaai.v40i20.38748" target="_blank" rel="noreferrer">Pricing Online LLM Services with Stackelberg Routing Game <span class="venue">AAAI 2026 (Oral)</span></a></li>
-                </ul>
-              </div>
-            </div>
-          </article>
-
-          <!-- Direction 2: Big Data Processing -->
-          <article class="dir-card dir-reverse" id="dir-bigdata">
-            <div class="dir-visual">
-              <img src="assets/research-3.jpg" alt="大数据处理平台">
-              <div class="dir-number">02</div>
-            </div>
-            <div class="dir-body">
-              <div class="dir-icon"><i data-lucide="cpu"></i></div>
-              <h3 data-i18n="dirs.dir2.title">大数据处理</h3>
-              <p data-i18n="dirs.dir2.desc">面向PB级数据的计算、存储与调度优化。研究大规模图数据处理、CPU-GPU异构加速与分布式清洗系统，让复杂数据任务更快、更稳、更易用。</p>
-              <div class="dir-papers">
-                <h4 data-i18n="dir.papers">相关成果</h4>
-                <ul>
-                  <li><a href="https://doi.org/10.1145/3725303" target="_blank" rel="noreferrer">Rule-Based Graph Cleaning with GPUs on a Single Machine <span class="venue">SIGMOD 2025 (CCF-A)</span></a></li>
-                  <li><a href="https://doi.org/10.1145/3722212.3725115" target="_blank" rel="noreferrer">MiniClean: A Single-Machine System for Cleaning Big Graphs <span class="venue">SIGMOD 2025 Demo</span></a></li>
-                  <li><a href="#">Accelerating Distributed Urban Traffic Simulation <span class="venue">BESC 2024 Best Paper</span></a></li>
-                </ul>
-              </div>
-            </div>
-          </article>
-
-          <!-- Direction 3: Urban Computing -->
-          <article class="dir-card" id="dir-urban">
-            <div class="dir-visual">
-              <img src="assets/research-2.jpg" alt="城市计算">
-              <div class="dir-number">03</div>
-            </div>
-            <div class="dir-body">
-              <div class="dir-icon"><i data-lucide="building-2"></i></div>
-              <h3 data-i18n="dirs.dir3.title">城市计算</h3>
-              <p data-i18n="dirs.dir3.desc">用时空数据与知识图谱理解城市运行。研究区域表征学习、交通流预测、轨迹建模、城市事件预测、知识抽取与对齐、多模态语义融合，让数据与知识共同驱动城市更高效地运转。</p>
-              <div class="dir-papers">
-                <h4 data-i18n="dir.papers">相关成果</h4>
-                <ul>
-                  <li><a href="#">Frequency-Conditioned Spatial Dynamics for Long-Term ST Forecasting <span class="venue">KDD 2026 (CCF-A)</span></a></li>
-                  <li><a href="https://doi.org/10.1145/3711896.3737176" target="_blank" rel="noreferrer">Urban Region Pre-training and Prompting: A Graph Approach <span class="venue">KDD 2025 (CCF-A)</span></a></li>
-                  <li><a href="https://doi.org/10.24963/ijcai.2025/369" target="_blank" rel="noreferrer">Riding the Wave: Multi-Scale ST Graph Learning for Highway Traffic Flow <span class="venue">IJCAI 2025 (CCF-A)</span></a></li>
-                  <li><a href="#">CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics <span class="venue">IJCAI 2026 (CCF-B)</span></a></li>
-                  <li><a href="https://doi.org/10.1145/3746027.3754937" target="_blank" rel="noreferrer">IM-POI: Bridging ID and Multi-modal Representations <span class="venue">ACM MM 2025 (CCF-A)</span></a></li>
-                  <li><a href="https://aclanthology.org/2025.emnlp-main.1186/" target="_blank" rel="noreferrer">GER-LLM: Efficient and Effective Geospatial Entity Resolution with LLM <span class="venue">EMNLP 2025 (CCF-B)</span></a></li>
-                  <li><a href="https://doi.org/10.1109/tkde.2025.3618389" target="_blank" rel="noreferrer">Event-Centric Framework for Crime Hotspot Prediction <span class="venue">TKDE 2025 (CCF-A)</span></a></li>
-                </ul>
-              </div>
-            </div>
-          </article>
-
+        <div class="news-toolbar">
+          <div class="news-categories filter-options" role="group" aria-labelledby="newsTypeLabel">
+            <span class="visually-hidden" id="newsTypeLabel" data-i18n="news.category">新闻分类</span>
+            <button type="button" data-news-type="all" data-i18n="news.all" aria-pressed="true">全部新闻</button>
+            <button type="button" data-news-type="paper" data-i18n="news.papers" aria-pressed="false">论文录用</button>
+            <button type="button" data-news-type="award" data-i18n="news.awards" aria-pressed="false">获奖动态</button>
+          </div>
+          <label class="news-year-picker">
+            <span class="visually-hidden" data-i18n="news.year">按年份筛选</span>
+            <select id="newsYear" autocomplete="off">
+              <option value="all" data-i18n="news.allYears">全部年份</option>
+            </select>
+          </label>
+        </div>
+        <p class="visually-hidden" id="newsCount" role="status"></p>
+        <div id="newsList"></div>
+        <div class="news-empty" id="newsEmpty" hidden>
+          <p data-i18n="news.empty">所选年份暂无这类新闻。</p>
+          <button type="button" id="clearNews" data-i18n="news.clear">清空筛选</button>
         </div>
       </div>
     </section>
 
-    <!-- ==================== PAGE: RESULTS ==================== -->
-    <section class="page" data-page="results" id="page-results">
+    <!-- DIRECTIONS -->
+    <section class="page interior" data-page="directions" id="page-directions" aria-labelledby="directionsTitle">
+      <header class="page-hero">
+        <div class="campus-photo" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 class="page-title" id="directionsTitle" data-i18n="nav.directions">研究方向</h1>
+        </div>
+      </header>
       <div class="container">
-        <div class="section-label">Selected work</div>
-        <div class="results-head">
-          <h2 class="section-title" data-i18n="results.title">研究成果</h2>
-          <div class="filter-bar" role="group" aria-label="筛选成果">
-            <button class="filter-btn active" data-filter="paper" data-i18n="filter.paper">📄 论文</button>
-            <button class="filter-btn" data-filter="project" data-i18n="filter.project">🔬 项目</button>
-            <button class="filter-btn" data-filter="award" data-i18n="filter.award">🏆 竞赛</button>
+        <article class="research-section" id="dir-agent" aria-labelledby="agent-title">
+          <div class="research-intro">
+            <div class="research-copy">
+              <h2 id="agent-title" data-i18n="dirs.dir1.title">数据智能体</h2>
+              <p data-i18n="dirs.dir1.desc">检索到的资料相互矛盾时，智能体如何判断哪些证据可信？我们研究智能体如何核对信息、选择工具，并利用过往的调用记录改进下一次决策。</p>
+              <ul class="research-topics">
+                <li data-i18n="dirs.dir1.topic1">检索增强生成（RAG）</li>
+                <li data-i18n="dirs.dir1.topic2">多源知识冲突检测与消解</li>
+                <li data-i18n="dirs.dir1.topic3">工具调用与记忆管理</li>
+                <li data-i18n="dirs.dir1.topic4">大模型服务的路由与定价</li>
+              </ul>
+            </div>
+            <figure class="research-figure">
+              <a class="research-image" href="assets/research-4.jpg" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-labelledby="agent-caption agent-original">
+                <img src="assets/research-4.jpg" alt="" width="701" height="770" loading="lazy" decoding="async">
+              </a>
+              <figcaption>
+                <span id="agent-caption" data-i18n="dirs.dir1.caption">多源信息冲突如何影响智能体的回答</span>
+                <a class="figure-original" id="agent-original" href="assets/research-4.jpg" target="_blank" rel="noopener noreferrer" data-i18n="dir.original" aria-describedby="agent-caption">查看原图</a>
+              </figcaption>
+            </figure>
           </div>
-        </div>
-
-        <div class="results-scroll" id="resultsScroll">
-          <div class="result-strips" id="resultStrips">
-
-            <!-- Papers (first 10 from publications, excluding #7 ACL) -->
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">NeurIPS 2026</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3>Optimizing Agent Tool-Use via Trajectory-based Insight Evolution</h3>
-                <p>Hanchen Qiu, Haojia Zhu, Yifan Meng, Jiahui Jin*</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.toolUse">工具调用优化</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">NeurIPS 2026</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3>Effective Knowledge Conflict Detection via Joint Agentic Optimization</h3>
-                <p>Yi Hong, Wenchao Bai, Jiaqi Jiang, Siyuan Huang, Jiahui Jin*</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.conflict">知识冲突检测</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">EMNLP 2026</span>
-                <span class="rs-level ccf-b">CCF-B</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://arxiv.org/abs/2602.01355" target="_blank" rel="noreferrer">Benchmarking Aggregation Queries over Unstructured Text</a></h3>
-                <p>Haojia Zhu, Jiahui Jin*, Haoyu Li, Qinyuan Xu, Yuxi Liu, Zihan Zhou, Hanchen Qiu, Jiaoyan Chen, Jinghui Zhang</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.textAgg">文本聚合查询</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">KDD 2026</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3>Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting</h3>
-                <p>Xigang Sun, Haoyu Chen, Jiahui Jin*, Xiangguo Sun</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.stForecast">时空预测</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">IJCAI 2026</span>
-                <span class="rs-level ccf-b">CCF-B</span>
-              </div>
-              <div class="rs-body">
-                <h3>CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction</h3>
-                <p>Yifan Meng, Xigang Sun, Anran Zhang, Jiaqi Jiang, Jiahui Jin*</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.cascade">级联预测</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">AAAI 2026</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://doi.org/10.1609/aaai.v40i20.38748" target="_blank" rel="noreferrer">Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game</a></h3>
-                <p>Zhendong Guo, Wenchao Bai, Jiahui Jin*</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.llmPricing">大模型定价</span><span class="rs-award-tag">Oral</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">KDD 2025</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://doi.org/10.1145/3711896.3737176" target="_blank" rel="noreferrer">Urban Region Pre-training and Prompting: A Graph-based Approach</a></h3>
-                <p>Jiahui Jin*, Yifan Song, Dong Kan, Haojia Zhu, Xiangguo Sun, Zhicheng Li, Xigang Sun, Jinghui Zhang</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.regionPretrain">城市区域预训练</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">ACM MM 2025</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://doi.org/10.1145/3746027.3754937" target="_blank" rel="noreferrer">IM-POI: Bridging ID and Multi-modal Representations for Next POI Recommendation</a></h3>
-                <p>Siyuan Huang, Jiahui Jin*, Xin Lin, Xigang Sun, Yukun Ban</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.mmRec">多模态推荐</span><span class="rs-award-tag">🏆 Outstanding Paper</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">IJCAI 2025</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://doi.org/10.24963/ijcai.2025/369" target="_blank" rel="noreferrer">Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios</a></h3>
-                <p>Xigang Sun, Jiahui Jin*, Hancheng Wang, Xiangguo Sun, Xiaoliang Wang, Jun Zhu</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.traffic">交通预测</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">SIGMOD 2025</span>
-                <span class="rs-level ccf-a">CCF-A</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://doi.org/10.1145/3725303" target="_blank" rel="noreferrer">Rule-Based Graph Cleaning with GPUs on a Single Machine</a></h3>
-                <p>Wenchao Bai, Wenfei Fan, Shuhao Liu, Kehan Pang, Xiaoke Zhu, Jiahui Jin*</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.graphClean">图数据清洗</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">SIGMOD 2025</span>
-                <span class="rs-level">Demo</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://doi.org/10.1145/3722212.3725115" target="_blank" rel="noreferrer">MiniClean: A Single-Machine System for Cleaning Big Graphs</a></h3>
-                <p>Wenchao Bai, Wenfei Fan, Jiahui Jin, Daji Li, Jian Li, Shuhao Liu, Mingliang Ouyang, Qiang Yuan</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.graphCleanSys">图清洗系统</span></div>
-            </article>
-
-            <article class="result-strip" data-type="paper">
-              <div class="rs-left">
-                <span class="rs-venue">EMNLP 2025</span>
-                <span class="rs-level ccf-b">CCF-B</span>
-              </div>
-              <div class="rs-body">
-                <h3><a href="https://aclanthology.org/2025.emnlp-main.1186/" target="_blank" rel="noreferrer">GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model</a></h3>
-                <p>Haojia Zhu, Zhicheng Li, Jiahui Jin*</p>
-              </div>
-              <div class="rs-right"><span class="rs-tag" data-i18n="tag.geoER">地理实体解析</span></div>
-            </article>
-
-            <!-- Projects -->
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.nsfcGeneral">国自然面上</span>
-                <span class="rs-status ongoing" data-i18n="status.ongoing">在研</span>
-              </div>
-              <div class="rs-body">
-                <h3>基于时空感知提示的城市图基础模型构建及计算方法研究</h3>
-                <p data-i18n="proj.graphfm">项目负责人 · No. 62572119 · 50万 · 2026.01–2029.12</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.mostKeyRd">科技部重点研发</span>
-                <span class="rs-status ongoing" data-i18n="status.ongoing">在研</span>
-              </div>
-              <div class="rs-body">
-                <h3>双碳目标下的建筑城市一体化与立体化关键技术研究</h3>
-                <p data-i18n="proj.dualcarbon">参与 · No. 2023YFC3804100 · 2023.12–2026.12</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.nsfcKey">国自然重点</span>
-                <span class="rs-status ongoing" data-i18n="status.ongoing">在研</span>
-              </div>
-              <div class="rs-body">
-                <h3>物联网智能感知与溯源方法</h3>
-                <p data-i18n="proj.iot">参与 · No. 62232004 · 294万 · 2023.01–2027.12</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.nsfcGeneral">国自然面上</span>
-                <span class="rs-status closed" data-i18n="status.closed">已结题</span>
-              </div>
-              <div class="rs-body">
-                <h3>城市知识图谱驱动的群智感知迭代演进机制及其应用研究</h3>
-                <p data-i18n="proj.crowdsensing">项目负责人 · No. 62072099 · 57万 · 2021.01–2024.12</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.sti2030">科技创新2030</span>
-                <span class="rs-status closed" data-i18n="status.closed">已结题</span>
-              </div>
-              <div class="rs-body">
-                <h3>群体智能协同决策与持续调控方法</h3>
-                <p data-i18n="proj.swarm">子课题负责人 · No. 2018AAA0101200 · 62万 · 2019.12–2022.12</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.nsfcYoung">国自然青年</span>
-                <span class="rs-status closed" data-i18n="status.closed">已结题</span>
-              </div>
-              <div class="rs-body">
-                <h3>基于子图近似匹配的海量知识图谱分布式查询技术研究</h3>
-                <p data-i18n="proj.subgraph">项目负责人 · No. 61702096 · 25万 · 2018.01–2020.12</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="project">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="venue.provNsf">省自然基金</span>
-                <span class="rs-status closed" data-i18n="status.closed">已结题</span>
-              </div>
-              <div class="rs-body">
-                <h3>面向亿级顶点知识图谱的分布式查询技术研究</h3>
-                <p data-i18n="proj.provKg">项目负责人 · No. BK20170689 · 20万 · 2017.07–2020.06</p>
-              </div>
-            </article>
-
-            <!-- Awards -->
-            <article class="result-strip" data-type="award">
-              <div class="rs-left">
-                <span class="rs-venue">🏆 ACM MM</span>
-              </div>
-              <div class="rs-body">
-                <h3>ACM MM 2025 Outstanding Paper in Engagement Theme</h3>
-                <p>Siyuan Huang · Outstanding Paper</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="award">
-              <div class="rs-left">
-                <span class="rs-venue">🏆 ACM SIGKDD</span>
-              </div>
-              <div class="rs-body">
-                <h3>KDD 2025 Feb. Outstanding Reviewer</h3>
-                <p>Jiahui Jin · Outstanding Reviewer</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="award">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="award.challengeCup">🏆 挑战杯</span>
-              </div>
-              <div class="rs-body">
-                <h3 data-i18n="award.tz2025">2025挑战杯“揭榜挂帅”</h3>
-                <p data-i18n="award.grandPrize">特等奖</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="award">
-              <div class="rs-left">
-                <span class="rs-venue" data-i18n="award.challengeCup">🏆 挑战杯</span>
-              </div>
-              <div class="rs-body">
-                <h3 data-i18n="award.tz2024">2024挑战杯“揭榜挂帅”</h3>
-                <p data-i18n="award.firstPrize">一等奖</p>
-              </div>
-            </article>
-
-            <article class="result-strip" data-type="award">
-              <div class="rs-left">
-                <span class="rs-venue">🏆 BESC</span>
-              </div>
-              <div class="rs-body">
-                <h3 data-i18n="award.bescTitle">城市规模交通流数据高效生成</h3>
-                <p data-i18n="award.bescNote">Haojia Zhu · BESC 2024 最佳学生论文奖</p>
-              </div>
-            </article>
-
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== PAGE: MEMBERS ==================== -->
-    <section class="page" data-page="members" id="page-members">
-      <div class="container">
-        <div class="section-label">People</div>
-        <h2 class="section-title" data-i18n="members.title">研究成员</h2>
-        <p class="section-desc" data-i18n="members.desc">我们重视每个人的成长节奏，也珍视一起把事情做好的成就感</p>
-
-        <div class="member-groups">
-          <!-- Advisor -->
-          <div class="member-group">
-            <div class="group-header">
-              <i data-lucide="graduation-cap"></i>
-              <h3 data-i18n="group.advisor">导师</h3>
-            </div>
-            <div class="member-card advisor-card">
-              <div class="advisor-info">
-                <strong>金嘉晖</strong>
-                <span class="role" data-i18n="advisor.role">教授 · 副院长 · 博士生导师</span>
-                <span class="affil" data-i18n="common.affil">东南大学计算机科学与工程学院</span>
-                <div class="advisor-links">
-                  <a href="mailto:jjin@seu.edu.cn"><i data-lucide="mail"></i> jjin@seu.edu.cn</a>
-                  <a href="https://jujuhoo.github.io/" target="_blank" rel="noreferrer"><i data-lucide="globe"></i> <span data-i18n="advisor.homepage">导师主页</span></a>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- PhD Students -->
-          <div class="member-group">
-            <div class="group-header">
-              <i data-lucide="book-open"></i>
-              <h3 data-i18n="group.phd">博士生</h3>
-            </div>
-            <div class="member-list">
-              <a class="member-name" href="https://bai-wenchao.github.io/" target="_blank" rel="noreferrer">白文超</a>
-              <a class="member-name" href="https://16131zzzzzzzz.github.io/" target="_blank" rel="noreferrer">朱浩嘉</a>
-              <a class="member-name" href="https://xgsuen.github.io/" target="_blank" rel="noreferrer">孙锡刚</a>
-              <span class="member-name">郭振东</span>
-              <span class="member-name">张安冉</span>
-              <span class="member-name">王从瑜</span>
-              <span class="member-name">于思远</span>
-            </div>
-          </div>
-
-          <!-- Master Students -->
-          <div class="member-group">
-            <div class="group-header">
-              <i data-lucide="users"></i>
-              <h3 data-i18n="group.master">硕士生</h3>
-            </div>
-            <div class="member-list">
-              <span class="member-name">孟一凡</span>
-              <span class="member-name">陈浩宇</span>
-              <span class="member-name">郭子扬</span>
-              <span class="member-name">洪逸</span>
-              <span class="member-name">邱汉宸</span>
-              <span class="member-name">谢戴鑫</span>
-              <span class="member-name">陈奕帆</span>
-              <span class="member-name">蒋佳琪</span>
-              <span class="member-name">党存远</span>
-              <span class="member-name">戴咏涛</span>
-              <span class="member-name">唐梓烨</span>
-              <span class="member-name">班羽昆</span>
-            </div>
-          </div>
-
-          <!-- Alumni -->
-          <div class="member-group">
-            <div class="group-header">
-              <i data-lucide="rocket"></i>
-              <h3 data-i18n="group.alumni">毕业生</h3>
-            </div>
-            <div class="member-list alumni-list">
-              <span class="member-name">马然</span>
-              <span class="member-name">林欣</span>
-              <span class="member-name">宋一凡</span>
-              <span class="member-name">黄思源</span>
-              <span class="member-name">阚东</span>
-              <span class="member-name">李志成</span>
-              <span class="member-name etc">……</span>
-            </div>
-            <p class="alumni-note" data-i18n="alumni.note">毕业生就职于华为、腾讯、字节跳动、阿里、滴滴、美团、微软等公司，部分同学赴深圳研究院、香港等地深造。</p>
-          </div>
-        </div>
-
-        <!-- Photo Wall -->
-        <div class="photo-wall">
-          <h3 class="photo-wall-title" data-i18n="photo.title">团队剪影</h3>
-          <div class="photo-track" id="photoTrack">
-            <img src="assets/tuanjian/1.jpg" alt="团建照片">
-            <img src="assets/tuanjian/2.jpg" alt="团建照片">
-            <img src="assets/tuanjian/3.jpg" alt="团建照片">
-            <img src="assets/tuanjian/4.jpg" alt="团建照片">
-            <img src="assets/tuanjian/5.png" alt="团建照片">
-            <!-- duplicate for seamless loop -->
-            <img src="assets/tuanjian/1.jpg" alt="团建照片">
-            <img src="assets/tuanjian/2.jpg" alt="团建照片">
-            <img src="assets/tuanjian/3.jpg" alt="团建照片">
-            <img src="assets/tuanjian/4.jpg" alt="团建照片">
-            <img src="assets/tuanjian/5.png" alt="团建照片">
-          </div>
-        </div>
-
-        <div class="member-footer">
-          <a href="https://jujuhoo.github.io/students/" target="_blank" rel="noreferrer" class="link-arrow">
-            <span data-i18n="members.full">查看完整成员信息</span> <i data-lucide="arrow-up-right"></i>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== PAGE: JOIN US ==================== -->
-    <section class="page" data-page="join" id="page-join">
-      <div class="join-page-wrap">
-        <div class="container">
-          <div class="join-wrapper">
-            <div class="join-copy">
-              <div class="section-label light">Join LUCK</div>
-              <h2>互联你我，<br>共同进步。</h2>
-              <p>本科生、硕士生、博士生，以及任何对研究充满热情的同学，都欢迎联系我们。这里有真实的问题、充分的设备和认真交流的同伴。</p>
-              <div class="join-features">
-                <div class="jf-item"><i data-lucide="check-circle-2"></i> 个性化科研指导，关注每个人的成长节奏</div>
-                <div class="jf-item"><i data-lucide="check-circle-2"></i> 充足的实验设备与经费保障</div>
-                <div class="jf-item"><i data-lucide="check-circle-2"></i> 支持参加国际学术会议与学科竞赛</div>
-                <div class="jf-item"><i data-lucide="check-circle-2"></i> 定期的算法沙龙、论文研讨与团建活动</div>
-              </div>
-            </div>
-            <div class="join-card">
-              <div class="join-card-inner">
-                <h3>招生信息</h3>
-                <div class="join-field">
-                  <span class="jf-label">招生类别</span>
-                  <span class="jf-value">本科生 · 硕士生 · 博士生</span>
-                </div>
-                <div class="join-field">
-                  <span class="jf-label">联系邮箱</span>
-                  <a href="mailto:jjin@seu.edu.cn" class="jf-email">jjin@seu.edu.cn</a>
-                </div>
-                <div class="join-field">
-                  <span class="jf-label">微信公众号</span>
-                  <span class="jf-value">LUCK 研究组</span>
-                </div>
-                <a href="mailto:jjin@seu.edu.cn?subject=申请加入 LUCK 研究组" class="btn btn-light">
-                  <i data-lucide="send"></i> 发送邮件联系
+          <div class="dir-papers">
+            <h3 data-i18n="dir.papers">相关论文</h3>
+            <ul>
+              <li data-paper="tool-use">
+                <a class="paper-link" href="assets/reader/index.html?paper=tool-use&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Optimizing Agent Tool-Use via Trajectory-based Insight Evolution</span>
+                  <span class="publication-meta"><span class="venue">NeurIPS 2026 (CCF-A)</span></span>
                 </a>
-              </div>
+              </li>
+              <li data-paper="knowledge-conflict">
+                <a class="paper-link" href="assets/reader/index.html?paper=knowledge-conflict&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Effective Knowledge Conflict Detection via Joint Agentic Optimization</span>
+                  <span class="publication-meta"><span class="venue">NeurIPS 2026 (CCF-A)</span></span>
+                </a>
+              </li>
+              <li data-paper="aggregation">
+                <a class="paper-link" href="assets/reader/index.html?paper=aggregation&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Benchmarking Aggregation Queries over Unstructured Text</span>
+                  <span class="publication-meta"><span class="venue">EMNLP 2026 (CCF-B)</span></span>
+                </a>
+              </li>
+              <li data-paper="llm-pricing">
+                <a class="paper-link" href="assets/reader/index.html?paper=llm-pricing&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game</span>
+                  <span class="publication-meta"><span class="venue">AAAI 2026</span> <span class="paper-badge paper-badge--oral" lang="en">Oral</span></span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="research-section" id="dir-bigdata" aria-labelledby="bigdata-title">
+          <div class="research-intro">
+            <div class="research-copy">
+              <h2 id="bigdata-title" data-i18n="dirs.dir2.title">大数据处理</h2>
+              <p data-i18n="dirs.dir2.desc">在单机上清洗大规模图数据，性能往往取决于数据如何在磁盘、内存和显存之间传输。我们研究如何安排这些读写与计算任务，也关注 PB 级数据的分布式存储和调度。</p>
+              <ul class="research-topics">
+                <li data-i18n="dirs.dir2.topic1">大规模图数据清洗</li>
+                <li data-i18n="dirs.dir2.topic2">CPU 与 GPU 协同加速</li>
+                <li data-i18n="dirs.dir2.topic3">分布式计算与存储优化</li>
+                <li data-i18n="dirs.dir2.topic4">交通仿真数据的高效生成</li>
+              </ul>
+            </div>
+            <figure class="research-figure">
+              <a class="research-image" href="assets/research-3.jpg" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-labelledby="bigdata-caption bigdata-original">
+                <img src="assets/research-3.jpg" alt="" width="1138" height="776" loading="lazy" decoding="async">
+              </a>
+              <figcaption>
+                <span id="bigdata-caption" data-i18n="dirs.dir2.caption">图清洗任务在主机与 GPU 之间的调度和数据传输</span>
+                <a class="figure-original" id="bigdata-original" href="assets/research-3.jpg" target="_blank" rel="noopener noreferrer" data-i18n="dir.original" aria-describedby="bigdata-caption">查看原图</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="dir-papers">
+            <h3 data-i18n="dir.papers">相关论文</h3>
+            <ul>
+              <li data-paper="graph-cleaning">
+                <a class="paper-link" href="assets/reader/index.html?paper=graph-cleaning&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Rule-Based Graph Cleaning with GPUs on a Single Machine</span>
+                  <span class="publication-meta"><span class="venue">SIGMOD 2025 (CCF-A)</span></span>
+                </a>
+              </li>
+              <li data-paper="miniclean">
+                <a class="paper-link" href="https://dl.acm.org/doi/epdf/10.1145/3722212.3725115" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">MiniClean: A Single-Machine System for Cleaning Big Graphs</span>
+                  <span class="publication-meta"><span class="venue">SIGMOD 2025</span> <span class="paper-badge paper-badge--format" lang="en">Demo</span></span>
+                </a>
+              </li>
+              <li data-paper="besc">
+                <a class="paper-link" href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10780495" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Accelerating Distributed Urban Traffic Simulation via Enhanced Stale Synchronous Parallelism</span>
+                  <span class="publication-meta"><span class="venue">BESC 2024</span> <span class="paper-badge" data-i18n="award.bescLabel">最佳学生论文奖</span></span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="research-section" id="dir-urban" aria-labelledby="urban-title">
+          <div class="research-intro">
+            <div class="research-copy">
+              <h2 id="urban-title" data-i18n="dirs.dir3.title">城市计算</h2>
+              <p data-i18n="dirs.dir3.desc">道路、商铺和住宅的空间分布，如何影响交通流和城市事件预测？我们从轨迹、文本等多种数据中抽取并对齐知识，结合时空模型与知识图谱，研究城市不同区域之间的联系。</p>
+              <ul class="research-topics">
+                <li data-i18n="dirs.dir3.topic1">时空预测与轨迹建模</li>
+                <li data-i18n="dirs.dir3.topic2">城市区域表征学习</li>
+                <li data-i18n="dirs.dir3.topic3">社交网络中的信息级联预测</li>
+                <li data-i18n="dirs.dir3.topic4">兴趣点推荐与地点语义理解</li>
+              </ul>
+            </div>
+            <figure class="research-figure">
+              <a class="research-image" href="assets/research-2.jpg" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-labelledby="urban-caption urban-original">
+                <img src="assets/research-2.jpg" alt="" width="834" height="666" loading="lazy" decoding="async">
+              </a>
+              <figcaption>
+                <span id="urban-caption" data-i18n="dirs.dir3.caption">不同预测任务关注的城市空间特征</span>
+                <a class="figure-original" id="urban-original" href="assets/research-2.jpg" target="_blank" rel="noopener noreferrer" data-i18n="dir.original" aria-describedby="urban-caption">查看原图</a>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="dir-papers">
+            <h3 data-i18n="dir.papers">相关论文</h3>
+            <ul>
+              <li data-paper="spatial-dynamics">
+                <a class="paper-link" href="https://dl.acm.org/doi/epdf/10.1145/3770855.3817629" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting</span>
+                  <span class="publication-meta"><span class="venue">KDD 2026 (CCF-A)</span></span>
+                </a>
+              </li>
+              <li data-paper="urban">
+                <a class="paper-link" href="assets/reader/index.html?paper=urban&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Urban Region Pre-training and Prompting: A Graph-based Approach</span>
+                  <span class="publication-meta"><span class="venue">KDD 2025 (CCF-A)</span></span>
+                </a>
+              </li>
+              <li data-paper="riding-the-wave">
+                <a class="paper-link" href="assets/reader/index.html?paper=riding-the-wave&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios</span>
+                  <span class="publication-meta"><span class="venue">IJCAI 2025 (CCF-A)</span></span>
+                </a>
+              </li>
+              <li data-paper="casugc">
+                <a class="paper-link" href="assets/reader/index.html?paper=casugc&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction</span>
+                  <span class="publication-meta"><span class="venue">IJCAI 2026 (CCF-B)</span></span>
+                </a>
+              </li>
+              <li data-paper="im-poi">
+                <a class="paper-link" href="assets/reader/index.html?paper=im-poi&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">IM-POI: Bridging ID and Multi-modal Gaps in Next POI Recommendation</span>
+                  <span class="publication-meta"><span class="venue">ACM MM 2025 (CCF-A)</span> <span class="paper-badge" lang="en">Outstanding Paper</span></span>
+                </a>
+              </li>
+              <li data-paper="ger-llm">
+                <a class="paper-link" href="assets/reader/index.html?paper=ger-llm&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model</span>
+                  <span class="publication-meta"><span class="venue">EMNLP 2025 (CCF-B)</span></span>
+                </a>
+              </li>
+              <li data-paper="crime">
+                <a class="paper-link" href="assets/reader/index.html?paper=crime&amp;lang=zh" target="_blank" rel="noopener noreferrer">
+                  <span class="pub-title" lang="en">Event-Centric Framework for Crime Hotspot Prediction</span>
+                  <span class="publication-meta"><span class="venue">TKDE 2025 (CCF-A)</span></span>
+                </a>
+              </li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="page interior" data-page="results" id="page-results" aria-labelledby="resultsTitle">
+      <header class="page-hero">
+        <div class="campus-photo" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 class="page-title" id="resultsTitle" data-i18n="nav.results">研究成果</h1>
+        </div>
+      </header>
+      <div class="container">
+        <div class="filter-bar filter-options" role="group" aria-labelledby="resultsFilterLabel">
+          <span class="visually-hidden" id="resultsFilterLabel" data-i18n="results.filterLabel">按成果类型筛选</span>
+          <button type="button" id="results-paper" class="filter-btn active" data-filter="paper" aria-pressed="true" data-i18n="filter.paper">论文</button>
+          <button type="button" id="results-project" class="filter-btn" data-filter="project" aria-pressed="false" data-i18n="filter.project">科研项目</button>
+          <button type="button" id="results-award" class="filter-btn" data-filter="award" aria-pressed="false" data-i18n="filter.award">竞赛与获奖</button>
+        </div>
+
+        <p id="pdfFileError" role="alert" hidden data-i18n="pdf.invalid">无法读取这个文件，请使用已下载的 PDF 原文件。</p>
+        <button type="button" id="pdfRetry" hidden data-i18n="pdf.retry">浏览器未打开新标签页，点击继续阅读。</button>
+        <div id="resultsScroll">
+          <section class="result-group paper-year" data-results-kind="paper" aria-labelledby="papers-2026">
+            <h2 id="papers-2026">2026</h2>
+            <div class="paper-grid">
+              <article class="paper paper--wide" data-type="paper" data-paper="knowledge-conflict">
+                <a class="paper-link" href="assets/reader/index.html?paper=knowledge-conflict&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-knowledge-conflict">
+                  <div class="paper-figure">
+                    <img src="assets/papers/conflict-preview.png" width="2001" height="587" loading="lazy" decoding="async"
+                         alt="GCD 的知识分组、冲突检测与评估流程" data-alt-en="Knowledge grouping, conflict detection and evaluation in GCD">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">NeurIPS 2026</span> <span class="rs-level ccf-a">CCF-A</span>
+                    <span class="rs-tag" data-i18n="tag.conflict">知识冲突检测</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-knowledge-conflict">Effective Knowledge Conflict Detection via Joint Agentic Optimization</h3>
+                    <p>Yi Hong, Wenchao Bai, Jiaqi Jiang, Siyuan Huang, <span class="advisor-name">Jiahui Jin</span>*</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/conflict.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-knowledge-conflict"
+                   data-figure="2" data-source="https://lacuna.tiptreesystems.com/pdf/art_dfaf9757536e7d738e31482f5a8e7aa2#page=4">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--narrow" data-type="paper" data-paper="tool-use">
+                <a class="paper-link" href="assets/reader/index.html?paper=tool-use&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-tool-use">
+                  <div class="paper-figure">
+                    <img src="assets/papers/optool-preview.png" width="1398" height="1601" loading="lazy" decoding="async"
+                         alt="OpTool 如何改进工具说明，帮助智能体选对查询工具" data-alt-en="How OpTool improves tool descriptions for an agent answering a citation query">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">NeurIPS 2026</span> <span class="rs-level ccf-a">CCF-A</span>
+                    <span class="rs-tag" data-i18n="tag.toolUse">工具调用优化</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-tool-use">Optimizing Agent Tool-Use via Trajectory-based Insight Evolution</h3>
+                    <p>Hanchen Qiu, Haojia Zhu, Yifan Meng, <span class="advisor-name">Jiahui Jin</span>*</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/optool.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-tool-use"
+                   data-figure="1" data-source="https://lacuna.tiptreesystems.com/pdf/art_af43953afd3efaf23f9975a293e7c420#page=2">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--narrow" data-type="paper" data-paper="llm-pricing">
+                <a class="paper-link" href="assets/reader/index.html?paper=llm-pricing&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-llm-pricing">
+                  <div class="paper-figure">
+                    <img src="assets/papers/pricing-preview.png" width="2001" height="1042" loading="lazy" decoding="async"
+                         alt="大模型路由系统在用户请求和服务商之间分配流量的示例" data-alt-en="An LLM router matching requests to service providers">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">AAAI 2026</span> <span class="rs-level ccf-a">CCF-A</span> <span class="paper-badge paper-badge--oral" lang="en">Oral</span>
+                    <span class="rs-tag" data-i18n="tag.llmPricing">大模型定价</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-llm-pricing">Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game</h3>
+                    <p>Zhendong Guo, Wenchao Bai, <span class="advisor-name">Jiahui Jin</span>*</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/pricing.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-llm-pricing"
+                   data-figure="1" data-source="https://arxiv.org/pdf/2511.09062#page=1">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--wide" data-type="paper" data-paper="aggregation">
+                <a class="paper-link" href="assets/reader/index.html?paper=aggregation&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-aggregation">
+                  <div class="paper-figure">
+                    <img src="assets/papers/aggbench-preview.png" width="2001" height="995" loading="lazy" decoding="async"
+                         alt="AGGBench 从文档选择、查询构造到答案标注的流程" data-alt-en="AGGBench construction, from selecting documents to annotating answers">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">EMNLP 2026</span> <span class="rs-level ccf-b">CCF-B</span>
+                    <span class="rs-tag" data-i18n="tag.textAgg">文本聚合查询</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-aggregation">Benchmarking Aggregation Queries over Unstructured Text</h3>
+                    <p>Haojia Zhu, <span class="advisor-name">Jiahui Jin</span>*, Haoyu Li, Qinyuan Xu, Yuxi Liu, Zihan Zhou, Hanchen Qiu, Jiaoyan Chen, Jinghui Zhang</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/aggbench.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-aggregation"
+                   data-figure="2" data-source="https://aclanthology.org/2026.emnlp-main.1026.pdf#page=4">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--wide" id="paper-fcosd" data-type="paper" data-paper="spatial-dynamics">
+                <a class="paper-link" href="https://dl.acm.org/doi/epdf/10.1145/3770855.3817629" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-spatial-dynamics">
+                  <div class="paper-figure">
+                    <img src="assets/papers/fcosd.png" width="1404" height="682" loading="lazy" decoding="async"
+                         alt="FCoSD 长期时空预测模型的整体架构" data-alt-en="FCoSD architecture for long-term spatiotemporal forecasting">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">KDD 2026</span> <span class="rs-level ccf-a">CCF-A</span>
+                    <span class="rs-tag" data-i18n="tag.stForecast">时空预测</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-spatial-dynamics">Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting</h3>
+                    <p>Xigang Sun, Haoyu Chen, <span class="advisor-name">Jiahui Jin</span>*, Xiangguo Sun</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/fcosd.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-spatial-dynamics"
+                   data-figure="2" data-source="https://dl.acm.org/doi/epdf/10.1145/3770855.3817629#page=4">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--narrow" data-type="paper" data-paper="casugc">
+                <a class="paper-link" href="assets/reader/index.html?paper=casugc&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-casugc">
+                  <div class="paper-figure">
+                    <img src="assets/papers/casugc-preview.png" width="2001" height="1115" loading="lazy" decoding="async"
+                         alt="CasUGC 联合建模评论变化和信息传播级联的架构" data-alt-en="CasUGC architecture for modeling comment evolution and information cascades">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">IJCAI 2026</span> <span class="rs-level ccf-b">CCF-B</span>
+                    <span class="rs-tag" data-i18n="tag.cascade">级联预测</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-casugc">CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction</h3>
+                    <p>Yifan Meng, Xigang Sun, Anran Zhang, Jiaqi Jiang, <span class="advisor-name">Jiahui Jin</span>*</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/casugc.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-casugc"
+                   data-figure="2" data-source="https://www.ijcai.org/proceedings/2026/0626.pdf#page=3">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+            </div>
+          </section>
+
+          <section class="result-group paper-year" data-results-kind="paper" aria-labelledby="papers-2025">
+            <h2 id="papers-2025">2025</h2>
+            <div class="paper-grid">
+              <article class="paper paper--wide" data-type="paper" data-paper="urban">
+                <a class="paper-link" href="assets/reader/index.html?paper=urban&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-urban">
+                  <div class="paper-figure">
+                    <img src="assets/papers/urban-preview.png" width="2001" height="1238" loading="lazy" decoding="async"
+                         alt="GURPP 的城市区域图构建、预训练和任务提示" data-alt-en="Urban region graphs, pre-training and task-specific prompts in GURPP">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">KDD 2025</span> <span class="rs-level ccf-a">CCF-A</span>
+                    <span class="rs-tag" data-i18n="tag.regionPretrain">城市区域预训练</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-urban">Urban Region Pre-training and Prompting: A Graph-based Approach</h3>
+                    <p><span class="advisor-name">Jiahui Jin</span>*, Yifan Song, Dong Kan, Haojia Zhu, Xiangguo Sun, Zhicheng Li, Xigang Sun, Jinghui Zhang</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/urban.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-urban"
+                   data-figure="3" data-source="https://arxiv.org/pdf/2408.05920#page=4">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--narrow" data-type="paper" data-paper="im-poi">
+                <a class="paper-link" href="assets/reader/index.html?paper=im-poi&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-im-poi">
+                  <div class="paper-figure">
+                    <img src="assets/papers/im-poi-preview.png" width="1797" height="1601" loading="lazy" decoding="async"
+                         alt="用地点编号和多模态信息预测下一兴趣点的两种示例" data-alt-en="Two examples of next-place prediction using location IDs and multimodal information">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">ACM MM 2025</span> <span class="rs-level ccf-a">CCF-A</span> <span class="paper-badge" lang="en">Outstanding Paper</span>
+                    <span class="rs-tag" data-i18n="tag.mmRec">多模态推荐</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-im-poi">IM-POI: Bridging ID and Multi-modal Gaps in Next POI Recommendation</h3>
+                    <p>Siyuan Huang, <span class="advisor-name">Jiahui Jin</span>*, Xin Lin, Xigang Sun, Yukun Ban</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/im-poi.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-im-poi"
+                   data-figure="1" data-source="https://docs.qq.com/pdf/DVERDWUJPcHZES3JS">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--narrow" data-type="paper" data-paper="riding-the-wave">
+                <a class="paper-link" href="assets/reader/index.html?paper=riding-the-wave&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-riding-the-wave">
+                  <div class="paper-figure">
+                    <img src="assets/papers/traffic-preview.png" width="2001" height="1549" loading="lazy" decoding="async"
+                         alt="G56 高速公路路段结构、交织区和异常车流示例" data-alt-en="G56 highway layout, weaving area and irregular traffic patterns">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">IJCAI 2025</span> <span class="rs-level ccf-a">CCF-A</span>
+                    <span class="rs-tag" data-i18n="tag.traffic">交通预测</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-riding-the-wave">Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios</h3>
+                    <p>Xigang Sun, <span class="advisor-name">Jiahui Jin</span>*, Hancheng Wang, Xiangguo Sun, Xiaoliang Wang, Jun Zhu</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/traffic.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-riding-the-wave"
+                   data-figure="1" data-source="https://www.ijcai.org/proceedings/2025/0369.pdf#page=1">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--wide" data-type="paper" data-paper="graph-cleaning">
+                <a class="paper-link" href="assets/reader/index.html?paper=graph-cleaning&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-graph-cleaning">
+                  <div class="paper-figure">
+                    <img src="assets/papers/gpu-preview.png" width="2001" height="784" loading="lazy" decoding="async"
+                         alt="MiniClean 在主机和 GPU 之间执行图清洗的流水线架构" data-alt-en="MiniClean pipeline for graph cleaning across the host and GPU">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">SIGMOD 2025</span> <span class="rs-level ccf-a">CCF-A</span>
+                    <span class="rs-tag" data-i18n="tag.graphClean">图数据清洗</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-graph-cleaning">Rule-Based Graph Cleaning with GPUs on a Single Machine</h3>
+                    <p>Wenchao Bai, Wenfei Fan, Shuhao Liu, Kehan Pang, Xiaoke Zhu, <span class="advisor-name">Jiahui Jin</span>*</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/gpu.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-graph-cleaning"
+                   data-figure="3" data-source="https://shuhaoliu.github.io/assets/papers/wenchao-sigmod25-miniclean-full.pdf#page=10">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--center" data-type="paper" data-paper="ger-llm">
+                <a class="paper-link" href="assets/reader/index.html?paper=ger-llm&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-ger-llm">
+                  <div class="paper-figure">
+                    <img src="assets/papers/ger-preview.png" width="2001" height="1077" loading="lazy" decoding="async"
+                         alt="GER-LLM 的空间分块与基于大模型的分组匹配" data-alt-en="Spatial blocking and group-wise matching in GER-LLM">
+                  </div>
+                  <div class="paper-meta">
+                    <span class="rs-venue">EMNLP 2025</span> <span class="rs-level ccf-b">CCF-B</span>
+                    <span class="rs-tag" data-i18n="tag.geoER">地理实体解析</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-ger-llm">GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model</h3>
+                    <p>Haojia Zhu, Zhicheng Li, <span class="advisor-name">Jiahui Jin</span>*</p>
+                  </div>
+                </a>
+                <a class="figure-zoom" href="assets/papers/ger.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-ger-llm"
+                   data-figure="2" data-source="https://aclanthology.org/2025.emnlp-main.1186.pdf#page=3">
+                  <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
+                </a>
+              </article>
+
+              <article class="paper paper--text" data-type="paper" data-paper="miniclean">
+                <a class="paper-link" href="https://dl.acm.org/doi/epdf/10.1145/3722212.3725115" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-miniclean">
+                  <div class="paper-meta">
+                    <span class="rs-venue">SIGMOD 2025</span> <span class="paper-badge paper-badge--format" lang="en">Demo</span>
+                    <span class="rs-tag" data-i18n="tag.graphCleanSys">图清洗系统</span>
+                  </div>
+                  <div class="paper-copy" lang="en">
+                    <h3 id="paper-title-miniclean">MiniClean: A Single-Machine System for Cleaning Big Graphs</h3>
+                    <p>Wenchao Bai, Wenfei Fan, <span class="advisor-name">Jiahui Jin</span>, Daji Li, Jian Li, Shuhao Liu, Mingliang Ouyang, Qiang Yuan</p>
+                  </div>
+                </a>
+              </article>
+            </div>
+          </section>
+
+          <section class="result-group" data-results-kind="project" aria-labelledby="results-project" hidden>
+            <div class="result-strips">
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.nsfcGeneral">国自然面上</span>
+                  <span class="rs-status ongoing" data-i18n="status.ongoing">在研</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.graphfm.title">基于时空感知提示的城市图基础模型构建及计算方法研究</h3>
+                  <p data-i18n="proj.graphfm">项目负责人 · No. 62572119 · 50万 · 2026.01–2029.12</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.mostKeyRd">科技部重点研发</span>
+                  <span class="rs-status ongoing" data-i18n="status.ongoing">在研</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.dualcarbon.title">双碳目标下的建筑城市一体化与立体化关键技术研究</h3>
+                  <p data-i18n="proj.dualcarbon">参与 · No. 2023YFC3804100 · 2023.12–2026.12</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.nsfcKey">国自然重点</span>
+                  <span class="rs-status ongoing" data-i18n="status.ongoing">在研</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.iot.title">物联网智能感知与溯源方法</h3>
+                  <p data-i18n="proj.iot">参与 · No. 62232004 · 294万 · 2023.01–2027.12</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.nsfcGeneral">国自然面上</span>
+                  <span class="rs-status closed" data-i18n="status.closed">已结题</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.crowdsensing.title">城市知识图谱驱动的群智感知迭代演进机制及其应用研究</h3>
+                  <p data-i18n="proj.crowdsensing">项目负责人 · No. 62072099 · 57万 · 2021.01–2024.12</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.sti2030">科技创新2030</span>
+                  <span class="rs-status closed" data-i18n="status.closed">已结题</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.swarm.title">群体智能协同决策与持续调控方法</h3>
+                  <p data-i18n="proj.swarm">子课题负责人 · No. 2018AAA0101200 · 62万 · 2019.12–2022.12</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.nsfcYoung">国自然青年</span>
+                  <span class="rs-status closed" data-i18n="status.closed">已结题</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.subgraph.title">基于子图近似匹配的海量知识图谱分布式查询技术研究</h3>
+                  <p data-i18n="proj.subgraph">项目负责人 · No. 61702096 · 25万 · 2018.01–2020.12</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="project">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="venue.provNsf">省自然基金</span>
+                  <span class="rs-status closed" data-i18n="status.closed">已结题</span>
+                </div>
+                <div class="rs-body">
+                  <h3 data-i18n="proj.provKg.title">面向亿级顶点知识图谱的分布式查询技术研究</h3>
+                  <p data-i18n="proj.provKg">项目负责人 · No. BK20170689 · 20万 · 2017.07–2020.06</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section class="result-group" data-results-kind="award" aria-labelledby="results-award" hidden>
+            <div class="result-strips">
+              <article class="result-strip" data-type="award">
+                <div class="rs-left">
+                  <span class="rs-venue">ACM MM</span>
+                </div>
+                <div class="rs-body">
+                  <h3><a lang="en" href="https://acmmm2025.org/awards/" target="_blank" rel="noopener noreferrer">ACM MM 2025 · Engagement Theme</a> <span class="paper-badge" lang="en">Outstanding Paper</span></h3>
+                  <p>Siyuan Huang</p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="award">
+                <div class="rs-left">
+                  <span class="rs-venue">ACM SIGKDD</span>
+                </div>
+                <div class="rs-body">
+                  <h3><span data-i18n="award.february">KDD 2025 · 2 月</span> <span class="paper-badge" lang="en">Outstanding Reviewer</span></h3>
+                  <p><span class="advisor-name">Jiahui Jin</span></p>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="award">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="award.challengeCup">挑战杯</span>
+                </div>
+                <div class="rs-body">
+                  <h3><span data-i18n="award.tz2025">2025 挑战杯“揭榜挂帅”</span> <span class="paper-badge" data-i18n="award.grandPrize">特等奖</span></h3>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="award">
+                <div class="rs-left">
+                  <span class="rs-venue" data-i18n="award.challengeCup">挑战杯</span>
+                </div>
+                <div class="rs-body">
+                  <h3><span data-i18n="award.tz2024">2024 挑战杯“揭榜挂帅”</span> <span class="paper-badge" data-i18n="award.firstPrize">一等奖</span></h3>
+                </div>
+              </article>
+
+              <article class="result-strip" data-type="award" data-paper="besc">
+                <div class="rs-left">
+                  <span class="rs-venue">BESC</span>
+                </div>
+                <div class="rs-body">
+                  <h3><a class="paper-link" href="https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&amp;arnumber=10780495" target="_blank" rel="noopener noreferrer" lang="en">Accelerating Distributed Urban Traffic Simulation via Enhanced Stale Synchronous Parallelism</a> <span class="paper-badge" data-i18n="award.bescLabel">最佳学生论文奖</span></h3>
+                  <p data-i18n="award.bescNote">朱浩嘉等 · BESC 2024</p>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMBERS -->
+    <section class="page interior" data-page="members" id="page-members" aria-labelledby="membersTitle">
+      <header class="page-hero">
+        <div class="campus-photo" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 class="page-title" id="membersTitle" data-i18n="nav.members">研究成员</h1>
+        </div>
+      </header>
+      <div class="container">
+        <section class="member-group" id="members-advisor">
+          <h2 data-i18n="group.advisor">导师</h2>
+          <div class="advisor-info">
+            <h3 class="advisor-name" data-i18n="advisor.shortName">金嘉晖</h3>
+            <p class="advisor-role">
+              <span data-i18n="advisor.role">教授 · 副院长</span>
+              <span data-i18n="advisor.supervisor">博士生导师</span>
+            </p>
+            <p class="advisor-affiliation" data-i18n="common.affil">东南大学软件学院</p>
+            <div class="advisor-links">
+              <a href="mailto:jjin@seu.edu.cn">jjin@seu.edu.cn</a>
+              <a class="external-link" href="https://jujuhoo.github.io/" target="_blank" rel="noopener noreferrer" data-i18n="advisor.homepage">个人主页</a>
             </div>
           </div>
+        </section>
+
+        <section class="member-group" id="members-phd">
+          <h2 data-i18n="group.phd">博士生</h2>
+          <ul class="member-list" lang="zh-CN">
+            <li><a class="member-name" href="https://bai-wenchao.github.io/" target="_blank" rel="noopener noreferrer">白文超</a></li>
+            <li><a class="member-name" href="https://16131zzzzzzzz.github.io/" target="_blank" rel="noopener noreferrer">朱浩嘉</a></li>
+            <li><a class="member-name" href="https://xgsuen.github.io/" target="_blank" rel="noopener noreferrer">孙锡刚</a></li>
+            <li><span class="member-name">郭振东</span></li>
+            <li><span class="member-name">张安冉</span></li>
+            <li><span class="member-name">王从瑜</span></li>
+            <li><span class="member-name">于思远</span></li>
+          </ul>
+        </section>
+
+        <section class="member-group" id="members-master">
+          <h2 data-i18n="group.master">硕士生</h2>
+          <ul class="member-list" lang="zh-CN">
+            <li><span class="member-name">孟一凡</span></li>
+            <li><span class="member-name">陈浩宇</span></li>
+            <li><span class="member-name">郭子扬</span></li>
+            <li><span class="member-name">洪逸</span></li>
+            <li><span class="member-name">邱汉宸</span></li>
+            <li><span class="member-name">谢戴鑫</span></li>
+            <li><span class="member-name">陈奕帆</span></li>
+            <li><span class="member-name">蒋佳琪</span></li>
+            <li><span class="member-name">党存远</span></li>
+            <li><span class="member-name">戴咏涛</span></li>
+            <li><span class="member-name">唐梓烨</span></li>
+            <li><span class="member-name">班羽昆</span></li>
+          </ul>
+        </section>
+
+        <section class="member-group" id="members-alumni">
+          <h2 data-i18n="group.alumni">毕业生</h2>
+          <div>
+            <ul class="member-list" lang="zh-CN">
+              <li><span class="member-name">马然</span></li>
+              <li><span class="member-name">林欣</span></li>
+              <li><span class="member-name">宋一凡</span></li>
+              <li><span class="member-name">黄思源</span></li>
+              <li><span class="member-name">阚东</span></li>
+              <li><span class="member-name">李志成</span></li>
+            </ul>
+            <p class="alumni-note" data-i18n="alumni.note">毕业生就职于华为、腾讯、字节跳动、阿里巴巴、滴滴、美团、微软等公司，部分同学赴深圳研究院、香港等地深造。</p>
+            <a class="external-link" href="https://jujuhoo.github.io/students/" target="_blank" rel="noopener noreferrer" data-i18n="members.full">查看完整成员名单</a>
+          </div>
+        </section>
+
+        <section class="photo-wall" id="members-photos" aria-labelledby="photosTitle">
+          <h2 class="section-title" id="photosTitle" data-i18n="photo.title">团队剪影</h2>
+          <div class="photo-track" id="photoTrack">
+            <img data-src="assets/tuanjian/1.jpg" width="1706" height="1279" loading="lazy" decoding="async" alt="研究组成员在夜晚的旋转木马前合影" data-alt-en="Group photo in front of a carousel at night">
+            <img data-src="assets/tuanjian/2.jpg" width="4096" height="3072" loading="lazy" decoding="async" alt="团队聚餐时的合影" data-alt-en="The group at a team dinner">
+            <img data-src="assets/tuanjian/3.jpg" width="1706" height="1280" loading="lazy" decoding="async" alt="师生在餐厅内合影" data-alt-en="Students and faculty together at a restaurant">
+            <img data-src="assets/tuanjian/4.jpg" width="4032" height="3024" loading="lazy" decoding="async" alt="团队成员在户外活动展板前合影" data-alt-en="Group members at an outdoor event">
+            <img data-src="assets/tuanjian/5.png" width="409" height="307" loading="lazy" decoding="async" alt="同学们手捧鲜花在树下合影" data-alt-en="Students with bouquets under the trees">
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- JOIN -->
+    <section class="page interior" data-page="join" id="page-join" aria-labelledby="joinTitle">
+      <header class="page-hero">
+        <div class="campus-photo" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <h1 class="page-title" id="joinTitle" data-i18n="nav.join">加入我们</h1>
+        </div>
+      </header>
+      <div class="container">
+        <div class="join-layout">
+          <div id="join-info" class="join-info">
+            <h2 data-i18n="nav.admissions">招生信息</h2>
+            <p data-i18n="join.invitation">欢迎对数据智能体、大数据处理或城市计算感兴趣的本科生、硕士生和博士生联系我们。</p>
+            <a class="external-link" href="#directions" data-nav="directions" data-i18n="join.explore">了解研究方向</a>
+            <h2 data-i18n="join.discussion">研究与交流</h2>
+            <p data-i18n="join.support">导师根据每位同学的课题提供指导，研究组提供实验设备和经费支持。我们定期举办算法沙龙和论文研讨会，组织团队活动，也支持同学参加国际学术会议和学科竞赛。</p>
+          </div>
+          <section id="join-contact" class="join-contact" aria-labelledby="contactTitle">
+            <h2 id="contactTitle" data-i18n="nav.contact">联系方式</h2>
+            <p class="contact-name advisor-name" data-i18n="advisor.name">金嘉晖教授</p>
+            <a href="mailto:jjin@seu.edu.cn?subject=申请加入%20LUCK%20研究组" class="contact-address">jjin@seu.edu.cn</a>
+            <dl>
+              <dt data-i18n="join.wechat">微信公众号</dt>
+              <dd lang="zh-CN">LUCK 研究组</dd>
+            </dl>
+          </section>
         </div>
       </div>
     </section>
 
   </main>
 
+  <dialog id="paperViewer" class="paper-viewer" aria-labelledby="figureCaption">
+    <form method="dialog">
+      <p id="figureCaption"></p>
+      <button type="submit" autofocus><span class="visually-hidden" data-i18n="figure.close">关闭大图</span></button>
+    </form>
+    <img alt="">
+    <div class="viewer-links">
+      <a class="figure-original" id="figureSource" target="_blank" rel="noopener noreferrer" data-i18n="figure.source">查看论文插图出处</a>
+      <a class="figure-original" id="figureFile" target="_blank" rel="noopener noreferrer" data-i18n="dir.original">查看原图</a>
+    </div>
+  </dialog>
+
   <!-- ====== FOOTER ====== -->
   <footer class="footer">
     <div class="container footer-inner">
       <div class="footer-brand">
-        <img src="assets/luck-logo.png" alt="LUCK">
-        <p>Linking Ubiquities with Connected Knowledge</p>
+        <a href="#home" data-nav="home"><img src="assets/luck-logo-compact.svg" width="1180" height="430" alt="LUCK"></a>
+        <div class="footer-intro">
+          <p data-i18n="home.heroTitle">泛在知识智能研究组</p>
+          <p lang="en">Linking Ubiquities with Connected Knowledge</p>
+        </div>
       </div>
-      <div class="footer-links">
-        <a href="#home" data-nav="home" data-i18n="nav.home">首页</a>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="#home" data-nav="home" data-i18n="nav.home" aria-current="page">首页</a>
+        <a href="#news" data-nav="news" data-i18n="nav.news">研究组新闻</a>
         <a href="#directions" data-nav="directions" data-i18n="nav.directions">研究方向</a>
         <a href="#results" data-nav="results" data-i18n="nav.results">研究成果</a>
         <a href="#members" data-nav="members" data-i18n="nav.members">研究成员</a>
         <a href="#join" data-nav="join" data-i18n="nav.join">加入我们</a>
-      </div>
-      <div class="footer-meta">
-        <p>© <span id="year"></span> LUCK Research Group</p>
-        <p data-i18n="common.affil">东南大学计算机科学与工程学院</p>
+      </nav>
+      <div class="footer-bottom">
+        <div class="footer-meta">
+          <p>© <span id="year"></span> LUCK Research Group</p>
+          <p data-i18n="common.affil">东南大学软件学院</p>
+        </div>
+        <p class="campus-credit" hidden>
+          <a id="photoSource" target="_blank" rel="noopener noreferrer" data-i18n="campus.college">海外教育学院</a>
+          <span id="photoEnhancement" data-i18n="campus.enhancement" hidden>· 经 AI 增强</span>
+        </p>
       </div>
     </div>
   </footer>
