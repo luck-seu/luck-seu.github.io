@@ -591,15 +591,10 @@ document.addEventListener('DOMContentLoaded', () => {
     newsTypes[0].focus({preventScroll: true});
   });
 
-  // Keep the full-size team photos off the advisor's initial loading path.
-  const teamPhotos = new IntersectionObserver(entries => {
-    for (const {target, isIntersecting} of entries) {
-      if (!isIntersecting) continue;
-      target.src = target.dataset.src;
-      teamPhotos.unobserve(target);
-    }
-  }, {rootMargin: '64px 0px'});
-  document.querySelectorAll('#photoTrack img[data-src]').forEach(photo => teamPhotos.observe(photo));
+  // Native lazy loading handles the gallery. A failed preview falls back to the original.
+  document.querySelectorAll('#photoTrack img[srcset]').forEach(image => {
+    image.addEventListener('error', () => image.removeAttribute('srcset'), {once: true});
+  });
 
   // The homepage accordion only changes the preview. Its links still open the full research sections.
   const research = document.getElementById('home-research');
