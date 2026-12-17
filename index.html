@@ -79,7 +79,7 @@
       return {get, size, load, prime};
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261217-40">
+  <link rel="stylesheet" href="styles.css?v=20261217-41">
   <script>
     // Set language early (default EN) to avoid flash of wrong language
     (function () {
@@ -91,7 +91,7 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <script src="script.js?v=20261217-40" defer></script>
+  <script src="script.js?v=20261217-41" defer></script>
 </head>
 <body>
 
@@ -1120,8 +1120,11 @@
       const target = document.getElementById(id);
       const page = target?.closest('.page') || document.getElementById('page-' + id);
       if (!page) return;
-      document.querySelector('.page.active').classList.remove('active');
-      page.classList.add('active');
+      const previous = document.querySelector('.page.active');
+      if (previous !== page) {
+        previous.classList.remove('active');
+        page.classList.add('active');
+      }
       if (event) {
         if (target && !target.dataset.filter) target.scrollIntoView({block: 'start'});
         else window.scrollTo(0, 0);
@@ -1135,9 +1138,11 @@
 
       const name = page.dataset.page;
       const image = campusPhotos.get(name);
-      page.querySelector('.campus-photo').append(image);
-      campusPhotos.size(image, image.clientWidth, image.clientHeight);
-      campusPhotos.load(name, 'high');
+      if (!image.isConnected) page.querySelector('.campus-photo').append(image);
+      if (!image.hasAttribute('src')) {
+        campusPhotos.size(image, image.clientWidth, image.clientHeight);
+        campusPhotos.load(name, 'high');
+      }
 
       // Only defer the below-fold accordion while the home cover is in flight.
       // Scrolling or a slow/failed cover must never leave a visible image waiting.

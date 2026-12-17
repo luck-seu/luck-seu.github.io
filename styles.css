@@ -795,6 +795,17 @@ html:is(.i18n-boot,.cover-first) .research-slide img[loading="lazy"]{display:non
 }
 .paper{position:relative;min-width:0}
 .paper > .paper-link{display:block}
+/* Keep distant rows out of the initial layout. Once measured, reuse their real height. */
+@supports (contain-intrinsic-block-size:auto 1px){
+  .paper,.news-entry{content-visibility:auto;overflow-clip-margin:8px}
+  .paper{contain-intrinsic-block-size:auto 488px}
+  .paper--text{contain-intrinsic-block-size:auto 170px}
+  .news-entry{contain-intrinsic-block-size:auto 126px}
+  @media(max-width:809px){
+    .paper:not(.paper--text){contain-intrinsic-block-size:auto clamp(420px,115vw,640px)}
+    .news-entry{contain-intrinsic-block-size:auto 236px}
+  }
+}
 .paper--wide{grid-column:span 2}
 .paper--center{grid-column:1/-1;width:70%;justify-self:center}
 .paper-figure{

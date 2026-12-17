@@ -5,7 +5,7 @@
 
 // ---------- i18n dictionary (EN) ----------
 // 中文以 index.html 为源；切换到 EN 时用下面的值替换 [data-i18n] 元素内容，
-// 原中文存入 data-i18n-orig，切回 CN 时完整还原。
+// 只在访问时记录该页的中文原文，切回 CN 时完整还原。
 // 新增页面条目若带中文标签（如 rs-tag），请同步在此补充键值。
 const I18N = {
   en: {
@@ -253,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const footerLinks = document.querySelector('.footer-links');
   const pageLinks = [...menuItems.map(item => item.link), ...footerLinks.querySelectorAll('a[data-nav]')];
   const compact = window.matchMedia('(max-width: 960px), (hover: none)');
-  const pages = document.querySelectorAll('.page');
+  const newsPage = document.getElementById('page-news');
   const filterBtns = document.querySelectorAll('.filter-btn');
   const resultGroups = document.querySelectorAll('[data-results-kind]');
   const fileError = document.getElementById('pdfFileError');
@@ -278,29 +278,36 @@ document.addEventListener('DOMContentLoaded', () => {
     intentTimer = setTimeout(() => prefetchCover(link), 180);
   }
 
-  let hoverTimer;
+  function setFlag(element, name, value) {
+    if (element.getAttribute(name) !== String(value)) element.setAttribute(name, value);
+  }
+
+  let hoverTimer, expandedLink;
   function showPanel(activeLink) {
     clearTimeout(hoverTimer);
     if (!activeLink) clearTimeout(intentTimer);
+    if (activeLink === expandedLink) return;
+    expandedLink = activeLink;
     menuItems.forEach(({link, panel}) => {
       const expanded = link === activeLink;
-      link.setAttribute('aria-expanded', expanded);
-      panel.inert = !expanded;
+      setFlag(link, 'aria-expanded', expanded);
+      if (panel.inert !== !expanded) panel.inert = !expanded;
     });
   }
 
   function updateToggleLabel() {
     const en = document.documentElement.lang === 'en';
     const open = navLinks.classList.contains('mobile-open');
-    navToggle.setAttribute('aria-label', open
+    setFlag(navToggle, 'aria-label', open
       ? (en ? 'Close navigation' : '关闭导航') : (en ? 'Open navigation' : '打开导航'));
   }
 
   function setMobileOpen(open) {
-    navToggle.setAttribute('aria-expanded', open);
+    setFlag(navToggle, 'aria-expanded', open);
     navLinks.classList.toggle('mobile-open', open);
-    navLinks.inert = compact.matches && !open;
-    pageRegions.forEach(region => { region.inert = open; });
+    const inert = compact.matches && !open;
+    if (navLinks.inert !== inert) navLinks.inert = inert;
+    pageRegions.forEach(region => { if (region.inert !== open) region.inert = open; });
     if (open) {
       navLinks.scrollTop = 0;
       thumb.classList.remove('scrolling');
@@ -380,9 +387,13 @@ document.addEventListener('DOMContentLoaded', () => {
     filterBtns.forEach(btn => {
       const selected = btn.dataset.filter === filter;
       btn.classList.toggle('active', selected);
-      btn.setAttribute('aria-pressed', selected);
+      setFlag(btn, 'aria-pressed', selected);
     });
-    resultGroups.forEach(group => { group.hidden = group.dataset.resultsKind !== filter; });
+    resultGroups.forEach(group => {
+      const hidden = group.dataset.resultsKind !== filter;
+      if (!hidden && filter !== 'paper') translate(group);
+      if (group.hidden !== hidden) group.hidden = hidden;
+    });
     clearFileNotice();
   }
   filterBtns.forEach(btn => {
@@ -459,28 +470,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Keep the working preview visible while the full-size figure downloads.
-  document.querySelectorAll('.figure-zoom').forEach(link => {
-    link.addEventListener('click', event => {
-      if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      const image = link.closest('.paper').querySelector('.paper-figure img');
-      prioritize(image);
-      const label = document.documentElement.lang === 'en' ? 'Fig.' : '图';
-      document.getElementById('figureCaption').textContent = label + ' ' + link.dataset.figure + ' · ' + image.alt;
-      document.getElementById('figureSource').href = link.dataset.source;
-      document.getElementById('figureFile').href = link.href;
-      viewerImage.alt = image.alt;
-      viewerImage.src = image.currentSrc || image.srcset || image.src;
-      viewer.showModal();
-      const original = new Image();
-      original.onload = () => {
-        if (viewer.open && document.getElementById('figureFile').href === link.href) {
-          viewerImage.src = original.src;
-        }
-      };
-      original.fetchPriority = 'high';
-      original.src = link.href;
-    });
+  const figureFile = document.getElementById('figureFile');
+  document.getElementById('resultsScroll').addEventListener('click', event => {
+    const link = event.target.closest('.figure-zoom');
+    if (!link || !viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const image = link.closest('.paper').querySelector('.paper-figure img');
+    prioritize(image);
+    const label = document.documentElement.lang === 'en' ? 'Fig.' : '图';
+    document.getElementById('figureCaption').textContent = label + ' ' + link.dataset.figure + ' · ' + image.alt;
+    document.getElementById('figureSource').href = link.dataset.source;
+    figureFile.href = link.href;
+    viewerImage.alt = image.alt;
+    viewerImage.src = image.currentSrc || image.srcset || image.src;
+    viewer.showModal();
+    const original = new Image();
+    original.onload = () => {
+      if (viewer.open && figureFile.href === link.href) {
+        viewerImage.src = original.src;
+      }
+    };
+    original.fetchPriority = 'high';
+    original.src = link.href;
   });
   viewer.addEventListener('click', event => {
     if (event.target !== viewer) return;
@@ -495,7 +506,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Use normal links so opening a paper preserves the current scroll and filters.
   const localPage = location.protocol === 'file:';
   const sourceCheckout = localPage && !document.documentElement.hasAttribute('data-offline');
-  const paperLinks = document.querySelectorAll('.paper-link[href^="assets/reader/"]');
 
   function readerHref(id, lang) {
     // Only the packaged ZIP includes the offline PDF.js bundle.
@@ -509,7 +519,8 @@ document.addEventListener('DOMContentLoaded', () => {
     !document.getElementById('results-project').classList.contains('active');
 
   function clearFileNotice() {
-    fileError.hidden = retryFile.hidden = true;
+    if (!fileError.hidden) fileError.hidden = true;
+    if (!retryFile.hidden) retryFile.hidden = true;
     retryFile.onclick = null;
   }
 
@@ -582,8 +593,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const newsList = document.getElementById('newsList');
   const newsYear = document.getElementById('newsYear');
   const newsTypes = [...document.querySelectorAll('[data-news-type]')];
-  const years = [...new Set(NEWS.map(item => item.date.slice(0, 4)))];
-  years.forEach(year => newsYear.add(new Option(year, year)));
+  const newsEmpty = document.getElementById('newsEmpty');
+  const newsCount = document.getElementById('newsCount');
+  const byYear = new Map();
+  const shortMonths = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  let archiveLang, newsGroups, newsFilter;
 
   // Presentation format and awards are independent of the announcement category.
   function paperBadge(item, lang) {
@@ -619,7 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function newsEntry(item, lang) {
     const month = Number(item.date.slice(5));
-    const monthName = lang === 'en' ? new Date(2000, month - 1).toLocaleString('en', {month: 'short'}) : month + ' 月';
+    const monthName = lang === 'en' ? shortMonths[month - 1] : month + ' 月';
     // An award-winning paper belongs to both filters but has one permanent anchor.
     const kinds = item.type === 'paper' && item.award ? 'paper award' : item.type;
     const rank = item.rank ? `<span lang="en">CCF-${item.rank}</span>` : '';
@@ -638,7 +652,7 @@ document.addEventListener('DOMContentLoaded', () => {
       </article>`;
   }
 
-  function renderNews(lang) {
+  function renderPreview(lang) {
     // Only local editorial data is used here. URL parameters select existing rows.
     document.getElementById('newsStack').innerHTML = NEWS.slice(0, 3).map(item => `
       <article>
@@ -647,37 +661,59 @@ document.addEventListener('DOMContentLoaded', () => {
           <h3>${newsHeadline(item, lang)}</h3>
         </a>
       </article>`).join('');
+  }
 
-
-    newsList.innerHTML = years.map(year => `
+  function renderArchive(lang) {
+    if (archiveLang === lang) return;
+    if (!byYear.size) {
+      for (const item of NEWS) {
+        const year = item.date.slice(0, 4);
+        if (!byYear.has(year)) {
+          byYear.set(year, []);
+          newsYear.add(new Option(year, year));
+        }
+        byYear.get(year).push(item);
+      }
+    }
+    archiveLang = lang;
+    // The rows and their kinds are stable across changes to type and year.
+    newsList.innerHTML = Array.from(byYear, ([year, items]) => `
       <section class="news-year-group" data-year="${year}" aria-labelledby="year-${year}">
         <h2 id="year-${year}">${year}</h2>
         <div class="news-entries">
-          ${NEWS.filter(item => item.date.startsWith(year)).map(item => newsEntry(item, lang)).join('')}
+          ${items.map(item => newsEntry(item, lang)).join('')}
         </div>
       </section>`).join('');
+    newsGroups = Array.from(newsList.children, group => ({
+      group, rows: Array.from(group.querySelectorAll('article'), row => ({
+        row, kinds: row.dataset.kind.split(' ')
+      }))
+    }));
+    newsFilter = null;
   }
 
   function applyNewsFilter(params) {
     const requestedType = params.get('type');
     const type = newsTypes.some(btn => btn.dataset.newsType === requestedType) ? requestedType : 'all';
-    const year = years.includes(params.get('year')) ? params.get('year') : 'all';
-    newsTypes.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.newsType === type));
-    newsYear.value = year;
-
+    const year = byYear.has(params.get('year')) ? params.get('year') : 'all';
+    if (newsFilter?.type === type && newsFilter.year === year) return;
+    newsFilter = {type, year};
+    newsTypes.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.newsType === type));
+    if (newsYear.value !== year) newsYear.value = year;
     let count = 0;
-    newsList.querySelectorAll('.news-year-group').forEach(group => {
+    for (const {group, rows} of newsGroups) {
       const inYear = year === 'all' || year === group.dataset.year;
       let visible = 0;
-      group.querySelectorAll('article').forEach(row => {
-        row.hidden = !inYear || (type !== 'all' && !row.dataset.kind.split(' ').includes(type));
-        if (!row.hidden) visible++;
-      });
-      group.hidden = !visible;
+      for (const {row, kinds} of rows) {
+        const show = inYear && (type === 'all' || kinds.includes(type));
+        if (row.hidden === show) row.hidden = !show;
+        if (show) visible++;
+      }
+      if (group.hidden !== (visible === 0)) group.hidden = visible === 0;
       count += visible;
-    });
-    document.getElementById('newsEmpty').hidden = count > 0;
-    document.getElementById('newsCount').textContent = document.documentElement.lang === 'en'
+    }
+    if (newsEmpty.hidden !== (count > 0)) newsEmpty.hidden = count > 0;
+    newsCount.textContent = archiveLang === 'en'
       ? `${count} news ${count === 1 ? 'item' : 'items'}` : `共 ${count} 条新闻`;
   }
 
@@ -731,8 +767,9 @@ document.addEventListener('DOMContentLoaded', () => {
     );
     const paused = document.hidden || reducedMotion.matches || !research.classList.contains('in-view') ||
       inspecting || reading || shownTopic !== selectedTopic || !figures[selectedTopic].naturalWidth;
-    if (paused) rotation.pause();
-    else rotation.play();
+    if (paused) {
+      if (rotation.playState !== 'paused') rotation.pause();
+    } else if (rotation.playState !== 'running') rotation.play();
   }
 
   for (const area of [research.querySelector('[role="tablist"]'), researchPanel]) {
@@ -756,11 +793,13 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Never replace a working slide with a broken image or a stale decode.
+  let decodeVersion = 0;
   async function showFigure(index) {
     const image = figures[index];
-    if (!image.naturalWidth) return;
+    if (index !== selectedTopic || !image.naturalWidth) return;
+    const version = ++decodeVersion;
     try { await image.decode?.(); } catch { if (!image.naturalWidth) return; }
-    if (index !== selectedTopic) return;
+    if (index !== selectedTopic || version !== decodeVersion) return;
     const tab = tabs[index];
     const link = tab.nextElementSibling;
     researchPanel.setAttribute('aria-labelledby', tab.id);
@@ -797,6 +836,7 @@ document.addEventListener('DOMContentLoaded', () => {
       rotation.currentTime = 0;
       rotation.effect.target = timers[index];
     }
+    decodeVersion++;
     const previous = tabs[selectedTopic];
     const tab = tabs[index];
     selectedTopic = index;
@@ -851,20 +891,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let activeCover;
   let pendingCover;
   let coverBottom;
-  function sizeCover() {
-    const image = activeCover.querySelector('img');
-    photos?.size(image, image.clientWidth, image.clientHeight);
-  }
-
-  function showCover(page, sectionLink = false) {
+  function showCover(page, sectionLink) {
     const hero = page.querySelector('.page-hero');
-    if (activeCover !== hero) {
-      headerSizes?.disconnect();
-      activeCover = hero;
-      headerSizes?.observe(navbar);
-      headerSizes?.observe(hero);
-      headerSizes?.observe(hero.querySelector('.hero-copy'));
+    if (activeCover && headerSizes) {
+      headerSizes.unobserve(activeCover);
+      headerSizes.unobserve(activeCover.querySelector('.hero-copy'));
     }
+    activeCover = hero;
+    headerSizes?.observe(hero);
+    headerSizes?.observe(hero.querySelector('.hero-copy'));
     const name = page.dataset.page;
     const holder = hero.querySelector('.campus-photo');
     // A cached pre-preload HTML document may still request the current script.
@@ -886,68 +921,78 @@ document.addEventListener('DOMContentLoaded', () => {
       holder.append(image);
       if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
     }
-    sizeCover();
-    // Deep links skip an offscreen cover. The normal scroll handler loads it
-    // when the reader returns to the top, even without observer callbacks.
-    pendingCover = sectionLink && !image.hasAttribute('src') ? name : null;
-    if (!pendingCover) photos.load(name, 'high');
+    // Wait for the first layout read to use the actual cropped size, even on deep links.
+    pendingCover = sectionLink && image.hasAttribute('src') ? null : name;
   }
 
-  // Measure the heading after size changes, never read element geometry during scrolling.
-  let headerBoundary = 0;
-  const headerSizes = window.ResizeObserver && new ResizeObserver(updateHeader);
-  function updateHeader() {
-    if (pendingCover) coverBottom = activeCover.offsetTop + activeCover.offsetHeight - 60;
-    headerBoundary = activeCover.offsetTop + activeCover.querySelector('.hero-copy').offsetTop - navbar.offsetHeight - 40;
-    syncHeader();
-  }
-  function syncHeader() {
-    if (pendingCover && window.scrollY < coverBottom) {
-      photos.load(pendingCover, 'high');
-      pendingCover = null;
-    }
-    navbar.classList.toggle('over-campus', window.scrollY < headerBoundary);
-  }
-  window.addEventListener('scroll', syncHeader, {passive: true});
-  window.addEventListener('resize', () => {
-    sizeCover();
-    updateHeader();
-  });
-
-  // The floating thumb never reserves space. Native wheel, touch and keyboard scrolling stay intact.
+  // Measure geometry on navigation and resize. Ordinary scroll frames only read scrollY.
   const thumb = document.createElement('div');
   thumb.className = 'page-thumb';
   thumb.setAttribute('aria-hidden', 'true');
   document.body.append(thumb);
   document.documentElement.classList.add('has-page-thumb');
   let scrollRange = 0, thumbScale = 0, hideTimer, drag;
+  let headerBoundary = 0, frame = 0, layoutDirty = false, scrolled = false;
+  const headerSizes = window.ResizeObserver && new ResizeObserver(scheduleLayout);
+  headerSizes?.observe(document.body);
+  headerSizes?.observe(navbar);
 
-  function placeThumb() {
-    const y = Math.max(0, Math.min(scrollRange, window.scrollY)) * thumbScale;
-    thumb.style.transform = 'translateY(' + y + 'px)';
-  }
-  function measureThumb() {
+  function measureLayout() {
+    layoutDirty = false;
     const root = document.documentElement;
+    const image = activeCover.querySelector('img');
+    const width = image.clientWidth, height = image.clientHeight;
+    const top = activeCover.offsetTop;
+    coverBottom = top + activeCover.offsetHeight - 60;
+    headerBoundary = top + activeCover.querySelector('.hero-copy').offsetTop - navbar.offsetHeight - 40;
     const track = Math.max(0, root.clientHeight - 8);
-    const height = Math.max(32, track * root.clientHeight / root.scrollHeight);
-    scrollRange = root.scrollHeight - root.clientHeight;
-    thumbScale = scrollRange > 0 && height < track ? (track - height) / scrollRange : 0;
-    thumb.hidden = !thumbScale;
-    thumb.style.height = height + 'px';
-    placeThumb();
+    const total = root.scrollHeight;
+    const length = Math.max(32, track * root.clientHeight / total);
+    scrollRange = Math.max(0, total - root.clientHeight);
+    thumbScale = scrollRange && length < track ? (track - length) / scrollRange : 0;
+    const y = window.scrollY;
+    photos?.size(image, width, height);
+    if (thumb.hidden !== !thumbScale) thumb.hidden = !thumbScale;
+    if (Math.abs(parseFloat(thumb.style.height || '0') - length) > .01) thumb.style.height = length + 'px';
+    syncScroll(y);
   }
+
+  function syncScroll(y) {
+    if (pendingCover && y < coverBottom) {
+      photos.load(pendingCover, 'high');
+      pendingCover = null;
+    }
+    navbar.classList.toggle('over-campus', y < headerBoundary);
+    if (thumbScale && !navLinks.classList.contains('mobile-open')) {
+      const offset = Math.max(0, Math.min(scrollRange, y)) * thumbScale;
+      thumb.style.transform = 'translateY(' + offset + 'px)';
+      if (scrolled) showThumb();
+    }
+    scrolled = false;
+  }
+
   function showThumb() {
     clearTimeout(hideTimer);
     if (!thumb.classList.contains('scrolling')) thumb.classList.add('scrolling');
     if (!drag) hideTimer = setTimeout(() => thumb.classList.remove('scrolling'), 650);
   }
-  if (window.ResizeObserver) new ResizeObserver(measureThumb).observe(document.body);
-  else window.addEventListener('load', measureThumb);
-  window.addEventListener('resize', measureThumb);
+
+  function renderFrame() {
+    frame = 0;
+    if (layoutDirty) measureLayout();
+    else if (scrolled) syncScroll(window.scrollY);
+  }
+
+  function scheduleLayout() {
+    layoutDirty = true;
+    if (!frame) frame = requestAnimationFrame(renderFrame);
+  }
+
+  if (!headerSizes) window.addEventListener('load', scheduleLayout);
+  window.addEventListener('resize', scheduleLayout);
   window.addEventListener('scroll', () => {
-    if (!thumbScale || navLinks.classList.contains('mobile-open')) return;
-    placeThumb();
-    showThumb();
+    scrolled = true;
+    if (!frame) frame = requestAnimationFrame(renderFrame);
   }, {passive: true});
 
   thumb.addEventListener('pointerdown', event => {
@@ -968,46 +1013,63 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ---------- Page switching ----------
-  // Primary links name a page. Secondary links point at an element inside it.
+  // Resolve generated news anchors before looking them up in the document.
+  let activePage = document.querySelector('.page.active');
   let highlightTimer;
   function switchPage(hash, moveFocus = true) {
-    if (viewer.open) viewer.close();
-    clearFileNotice();
     const [id, query] = (hash.slice(1) || 'home').split('?');
+    if (/^(news-|title-|year-)/.test(id)) translate(newsPage);
     const target = document.getElementById(id);
     const page = target?.closest('.page') || document.getElementById('page-' + id);
-    if (!page) return;
-
+    if (!page) {
+      if (!activeCover) switchPage('#home', false);
+      return;
+    }
+    const name = page.dataset.page;
+    const section = target && !target.dataset.filter;
+    if (viewer.open) viewer.close();
+    clearFileNotice();
     closeNavigation();
-    pages.forEach(p => p.classList.toggle('active', p === page));
-    pageLinks.forEach(link => {
-      if (link.dataset.nav === page.dataset.page) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
+    translate(page);
+    if (page === newsPage) applyNewsFilter(new URLSearchParams(query));
+    if (page === resultsPage) selectFilter(target?.dataset.filter || 'paper');
 
-    showCover(page, Boolean(target && !target.dataset.filter));
+    if (page !== activePage || !activeCover) {
+      if (page !== activePage) {
+        if (activePage.dataset.page === 'home') {
+          cancelTopicHover();
+          research.classList.remove('in-view');
+          updateRotation();
+        }
+        activePage.classList.remove('active');
+        page.classList.add('active');
+        activePage = page;
+      }
+      for (const link of pageLinks) {
+        if (link.dataset.nav !== name) link.removeAttribute('aria-current');
+        else if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
+      }
+      updateTitle();
+      showCover(page, section);
+    }
     for (const image of missingImages.keys()) {
       if (page.contains(image)) retryImage(image);
     }
-    updateTitle();
-    if (page.dataset.page === 'news') applyNewsFilter(new URLSearchParams(query));
-    if (page.dataset.page === 'results') selectFilter(target?.dataset.filter || 'paper');
 
-    const destination = target || page.querySelector('h1');
-    if (moveFocus) {
-      if (!destination.matches('button')) destination.tabIndex = -1;
-      destination.focus({preventScroll: true});
-    }
     clearTimeout(highlightTimer);
     document.querySelector('.nav-arrival')?.classList.remove('nav-arrival');
-    if (target && !target.dataset.filter) {
-      target.scrollIntoView({block: 'start'});
+    if (section) {
       target.classList.add('nav-arrival');
       highlightTimer = setTimeout(() => target.classList.remove('nav-arrival'), 1800);
-    } else {
-      window.scrollTo({top: 0});
     }
-    updateHeader();
+    const destination = target || page.querySelector('h1');
+    if (moveFocus) {
+      if (!destination.matches('button') && !destination.hasAttribute('tabindex')) destination.tabIndex = -1;
+      destination.focus({preventScroll: true});
+    }
+    if (section) target.scrollIntoView({block: 'start'});
+    else if (window.scrollY) window.scrollTo({top: 0});
+    measureLayout();
   }
 
   document.addEventListener('click', event => {
@@ -1034,59 +1096,97 @@ document.addEventListener('DOMContentLoaded', () => {
   if (yearEl) yearEl.textContent = new Date().getFullYear();
 
   // ---------- i18n (CN / EN) ----------
-  const langSwitch = document.getElementById('langSwitch');
-  const langBtns = langSwitch ? langSwitch.querySelectorAll('[data-lang-opt]') : [];
+  // Each section remembers its original Chinese copy and the last language it displayed.
+  const translations = new WeakMap();
+  const langBtns = document.querySelectorAll('[data-lang-opt]');
+  const shared = [navbar, footerLinks.closest('footer'), viewer];
   const ZH_TITLE = document.title;
-  const joinLinks = document.querySelectorAll('#join-contact a[href^="mailto:"]');
-  const translatedImages = document.querySelectorAll('[data-alt-en]');
-  translatedImages.forEach(image => { image.dataset.altZh = image.alt; });
+  let language;
+
+  function translate(root) {
+    let copy = translations.get(root);
+    if (!copy) {
+      // The project and award lists are independent panels, translated when selected.
+      const labels = root === resultsPage
+        ? '[data-i18n]:not([data-results-kind="project"] *, [data-results-kind="award"] *)'
+        : '[data-i18n]';
+      copy = {
+        labels: Array.from(root.querySelectorAll(labels), el => {
+          const zh = el.textContent;
+          return {el, zh, en: I18N.en[el.dataset.i18n] ?? zh};
+        }),
+        images: Array.from(root.querySelectorAll('[data-alt-en]'), el => (
+          {el, zh: el.alt, en: el.dataset.altEn}
+        )),
+        papers: Array.from(root.querySelectorAll('.paper-link[href^="assets/reader/"]:not(.news-paper)'), link => (
+          {link, id: link.closest('[data-paper]').dataset.paper}
+        ))
+      };
+      translations.set(root, copy);
+    }
+    if (copy.language === language) return;
+    for (const item of copy.labels) {
+      const text = item[language];
+      if (item.el.textContent !== text) item.el.textContent = text;
+    }
+    for (const item of copy.images) {
+      if (item.el.alt !== item[language]) item.el.alt = item[language];
+    }
+    for (const {link, id} of copy.papers) {
+      const href = readerHref(id, language);
+      if (link.getAttribute('href') !== href) link.href = href;
+    }
+    if (root.dataset.page === 'join') {
+      const subject = language === 'en' ? 'Joining the LUCK Research Group' : '申请加入 LUCK 研究组';
+      for (const link of root.querySelectorAll('#join-contact a[href^="mailto:"]')) {
+        link.href = link.href.split('?')[0] + '?subject=' + encodeURIComponent(subject);
+      }
+    }
+    if (root === resultsPage) {
+      for (const group of resultGroups) {
+        if (!group.hidden && group.dataset.resultsKind !== 'paper') translate(group);
+      }
+    }
+    if (root.dataset.page === 'home') renderPreview(language);
+    if (root.dataset.page === 'news') renderArchive(language);
+    copy.language = language;
+  }
 
   function updateTitle() {
-    const siteTitle = document.documentElement.lang === 'en' ? I18N.en['doc.title'] : ZH_TITLE;
-    const heading = document.querySelector('.page.active:not(#page-home) h1');
-    document.title = heading ? heading.textContent + ' | ' + siteTitle : siteTitle;
+    const site = language === 'en' ? I18N.en['doc.title'] : ZH_TITLE;
+    const title = activePage.dataset.page === 'home' ? site : activePage.querySelector('h1').textContent + ' | ' + site;
+    if (document.title !== title) document.title = title;
   }
 
   function applyLang(lang) {
-    document.documentElement.setAttribute('data-lang', lang);
-    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      if (!el.hasAttribute('data-i18n-orig')) el.dataset.i18nOrig = el.textContent;
-      el.textContent = lang === 'en' ? I18N.en[el.dataset.i18n] ?? el.dataset.i18nOrig : el.dataset.i18nOrig;
-    });
-    translatedImages.forEach(image => {
-      image.alt = lang === 'en' ? image.dataset.altEn : image.dataset.altZh;
-    });
-    const subject = lang === 'en' ? 'Joining the LUCK Research Group' : '申请加入 LUCK 研究组';
-    joinLinks.forEach(link => { link.href = link.href.split('?')[0] + '?subject=' + encodeURIComponent(subject); });
-    renderNews(lang);
-    paperLinks.forEach(link => {
-      link.href = readerHref(link.closest('[data-paper]').dataset.paper, lang);
-    });
-    if (document.getElementById('page-news').classList.contains('active')) {
-      applyNewsFilter(new URLSearchParams(location.hash.split('?')[1]));
-    }
-    updateTitle();
-    langBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.langOpt === lang));
+    if (language === lang) return;
+    const first = !language;
+    language = lang;
+    const root = document.documentElement;
+    root.dataset.lang = lang;
+    root.lang = lang === 'en' ? 'en' : 'zh-CN';
+    shared.forEach(translate);
+    langBtns.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.langOpt === lang));
     navLinks.setAttribute('aria-label', lang === 'en' ? 'Main navigation' : '主导航');
     footerLinks.setAttribute('aria-label', lang === 'en' ? 'Footer navigation' : '页脚导航');
+    if (first) return;
+    translate(activePage);
+    if (activePage.dataset.page === 'news') applyNewsFilter(new URLSearchParams(location.hash.split('?')[1]));
+    updateTitle();
     if (navLinks.classList.contains('mobile-open')) updateToggleLabel();
     else closeNavigation();
-    if (activeCover) updateHeader();
-    document.documentElement.classList.remove('i18n-boot');
+    scheduleLayout();
   }
 
-  langBtns.forEach(b => b.addEventListener('click', () => {
-    const lang = b.getAttribute('data-lang-opt');
+  langBtns.forEach(btn => btn.addEventListener('click', () => {
+    const lang = btn.dataset.langOpt;
+    if (language === lang) return;
     try { localStorage.setItem('luck-lang', lang); } catch (e) {}
     applyLang(lang);
   }));
 
-  // Default EN; early choice was set by the inline script in <head>
-  applyLang(document.documentElement.getAttribute('data-lang') || 'en');
-
-  if (location.hash) switchPage(location.hash, false);
-  if (!activeCover) showCover(document.querySelector('.page.active'));
-  updateHeader();
+  applyLang(document.documentElement.dataset.lang || 'en');
+  switchPage(location.hash, false);
+  document.documentElement.classList.remove('i18n-boot');
   if (typeof showStaticPage === 'function') window.removeEventListener('hashchange', showStaticPage);
 });
