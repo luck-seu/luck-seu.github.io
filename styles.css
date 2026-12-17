@@ -65,7 +65,6 @@ body{
 main{flex:1;min-width:0}
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%;height:auto}
-img[data-src]{visibility:hidden}
 button{font:inherit;cursor:pointer}
 ul{margin:0;padding:0;list-style:none}
 h1,h2,h3,h4,p,figure,dl,dd{margin:0}
@@ -523,6 +522,7 @@ html:lang(en) .page-hero h1{letter-spacing:-.048em}
   padding:0 clamp(18px,2vw,28px);pointer-events:none;opacity:0;transition:opacity .21s ease-in;
 }
 .research-slide.is-current{opacity:1;transition:opacity .24s ease-out}
+html:is(.i18n-boot,.cover-first) .research-slide img[loading="lazy"]{display:none}
 .research-slide img{
   width:100%;height:100%;min-height:0;object-fit:contain;padding-block:clamp(16px,1.8vw,26px);
 }

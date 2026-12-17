@@ -232,6 +232,15 @@ const NEWS = [
 
 document.addEventListener('DOMContentLoaded', () => {
 
+  // Upgrade a cached copy of the previous markup. New pages always have real
+  // src/srcset attributes, so discovery and lazy loading work without our JS.
+  for (const image of document.querySelectorAll('img[data-src]')) {
+    image.srcset = image.dataset.srcset;
+    image.src = image.dataset.src;
+    delete image.dataset.srcset;
+    delete image.dataset.src;
+  }
+
   // ---------- DOM refs ----------
   const navbar = document.getElementById('navbar');
   const navToggle = document.getElementById('navToggle');
@@ -262,7 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const current = activeCover?.querySelector('img');
     if (!current || (current.hasAttribute('src') && !current.naturalWidth) ||
         (warming && !warming.complete) || link.getAttribute('aria-current') === 'page') return;
-    warming = campusPhotos.prime(link.dataset.nav, 'low');
+    warming = photos?.prime(link.dataset.nav, 'low');
   }
   function anticipate(link) {
     clearTimeout(intentTimer);
@@ -376,7 +385,6 @@ document.addEventListener('DOMContentLoaded', () => {
     resultGroups.forEach(group => { group.hidden = group.dataset.resultsKind !== filter; });
     clearFileNotice();
   }
-  selectFilter('paper');
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       selectFilter(btn.dataset.filter);
@@ -391,14 +399,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // A small per-directory bundle is fetched only if both image requests fail.
   const backupLists = new Map();
   const missingImages = new Map();
+  const candidates = new WeakMap();
+  const retried = new WeakSet();
   function retryImage(image) {
     const source = missingImages.get(image);
     if (!source || !navigator.onLine) return;
     missingImages.delete(image);
+    if (candidates.has(image)) image.srcset = candidates.get(image);
     image.src = source;
   }
   function recoverImage(image) {
     if (image.srcset) {
+      candidates.set(image, image.srcset);
       image.removeAttribute('srcset');
       return;
     }
@@ -416,14 +428,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     backupLists.get(folder).then(list => {
       const thumbnail = list?.[source.slice(folder.length)];
-      if (thumbnail && missingImages.get(image) === source) image.src = thumbnail;
+      if (missingImages.get(image) !== source) return;
+      if (thumbnail) image.src = thumbnail;
+      else if (!retried.has(image)) {
+        // A brief outage can also affect the backup. Retry once without a reload.
+        retried.add(image);
+        setTimeout(() => retryImage(image), 1500);
+      }
     });
   }
   document.addEventListener('error', event => {
     if (event.target instanceof HTMLImageElement && event.target !== viewerImage) recoverImage(event.target);
   }, true);
-  window.addEventListener('online', () => {
+  function retryMissing() {
     for (const image of missingImages.keys()) retryImage(image);
+  }
+  window.addEventListener('online', retryMissing);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) retryMissing();
   });
 
   // The logo may have failed before the deferred script started.
@@ -431,65 +453,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
   }
 
-  // Keep the image's intrinsic dimensions in the document, but avoid the browser's
-  // large native lazy-load margin competing with the current page's cover.
-  function requestImage(image, priority = 'auto') {
-    image.fetchPriority = priority;
-    if (!image.dataset.src) return;
-    const {src, srcset} = image.dataset;
-    delete image.dataset.src;
-    delete image.dataset.srcset;
-    if (window.IntersectionObserver || priority === 'high') image.loading = 'eager';
-    image.srcset = srcset;
-    image.src = src;
+  function prioritize(image) {
+    image.fetchPriority = 'high';
+    image.loading = 'eager';
   }
-
-  function observeImages() {
-    const content = document.querySelectorAll('.research-image img, .paper-figure img, #photoTrack img');
-    if (!window.IntersectionObserver) {
-      for (const image of content) requestImage(image);
-      figures.forEach(image => requestImage(image, 'low'));
-      return;
-    }
-
-    // The slides overlap. Request the selected one before its two neighbours.
-    const nearbyResearch = new IntersectionObserver(([entry], observer) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      const current = figures[selectedTopic];
-      const prepareOthers = () => {
-        for (const image of figures) {
-          if (image.dataset.src) requestImage(image, 'low');
-        }
-      };
-      requestImage(current, 'high');
-      if (current.complete) prepareOthers();
-      else current.addEventListener('load', prepareOthers, {once: true});
-    }, {rootMargin: '140px 0px'});
-    nearbyResearch.observe(research);
-
-    // A fast scroll can bring an in-flight low-priority request into view.
-    const visible = new IntersectionObserver((entries, observer) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        if (!entry.target.complete) entry.target.fetchPriority = 'high';
-        observer.unobserve(entry.target);
-      }
-    });
-    const nearby = new IntersectionObserver((entries, observer) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        const image = entry.target;
-        const rect = entry.boundingClientRect;
-        const inView = rect.top < innerHeight && rect.bottom > 0;
-        requestImage(image, inView ? 'auto' : 'low');
-        if (!inView) visible.observe(image);
-        observer.unobserve(image);
-      }
-    }, {rootMargin: innerHeight + 'px 0px'});
-    for (const image of content) nearby.observe(image);
-  }
-
 
   // Keep the working preview visible while the full-size figure downloads.
   document.querySelectorAll('.figure-zoom').forEach(link => {
@@ -497,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const image = link.closest('.paper').querySelector('.paper-figure img');
-      requestImage(image, 'high');
+      prioritize(image);
       const label = document.documentElement.lang === 'en' ? 'Fig.' : '图';
       document.getElementById('figureCaption').textContent = label + ' ' + link.dataset.figure + ' · ' + image.alt;
       document.getElementById('figureSource').href = link.dataset.source;
@@ -820,7 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function selectTopic(index) {
     cancelTopicHover();
     const image = figures[index];
-    requestImage(image, 'high');
+    prioritize(image);
     if (index === selectedTopic) {
       retryImage(image);
       return;
@@ -880,16 +847,17 @@ document.addEventListener('DOMContentLoaded', () => {
     researchObserver.observe(research);
   }
 
+  const photos = typeof campusPhotos === 'undefined' ? null : campusPhotos;
   let activeCover;
-  let coverObserver;
+  let pendingCover;
+  let coverBottom;
   function sizeCover() {
     const image = activeCover.querySelector('img');
-    campusPhotos.size(image, image.clientWidth, image.clientHeight);
+    photos?.size(image, image.clientWidth, image.clientHeight);
   }
 
   function showCover(page, sectionLink = false) {
     const hero = page.querySelector('.page-hero');
-    coverObserver?.disconnect();
     if (activeCover !== hero) {
       headerSizes?.disconnect();
       activeCover = hero;
@@ -898,35 +866,46 @@ document.addEventListener('DOMContentLoaded', () => {
       headerSizes?.observe(hero.querySelector('.hero-copy'));
     }
     const name = page.dataset.page;
-    const image = campusPhotos.get(name);
+    const holder = hero.querySelector('.campus-photo');
+    // A cached pre-preload HTML document may still request the current script.
+    if (!photos) {
+      if (!holder.firstElementChild) {
+        const file = {home:'gate-1440', news:'dome-3840', directions:'aerial-3840',
+          results:'portico-1536', members:'reflection-3840', join:'winter-1536'}[name];
+        const legacy = new Image();
+        legacy.alt = '';
+        legacy.className = 'ready';
+        legacy.srcset = 'assets/campus/' + file + '.webp';
+        legacy.src = 'assets/campus/' + file.split('-')[0] + '-fallback.jpg';
+        holder.append(legacy);
+      }
+      return;
+    }
+    const image = photos.get(name);
     if (!image.isConnected) {
-      hero.querySelector('.campus-photo').append(image);
-      // An early request can fail before the document's error handler is installed.
+      holder.append(image);
       if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
     }
     sizeCover();
-    const load = () => campusPhotos.load(name, 'high');
-    // Keep a deep link focused on its content until the header scrolls into view.
-    if (sectionLink && !image.hasAttribute('src') && window.IntersectionObserver) {
-      coverObserver = new IntersectionObserver(([entry], observer) => {
-        if (!entry.isIntersecting || activeCover !== hero) return;
-        observer.disconnect();
-        load();
-      }, {rootMargin: '-60px 0px 0px'});
-      coverObserver.observe(hero);
-    } else {
-      load();
-    }
+    // Deep links skip an offscreen cover. The normal scroll handler loads it
+    // when the reader returns to the top, even without observer callbacks.
+    pendingCover = sectionLink && !image.hasAttribute('src') ? name : null;
+    if (!pendingCover) photos.load(name, 'high');
   }
 
   // Measure the heading after size changes, never read element geometry during scrolling.
   let headerBoundary = 0;
   const headerSizes = window.ResizeObserver && new ResizeObserver(updateHeader);
   function updateHeader() {
+    if (pendingCover) coverBottom = activeCover.offsetTop + activeCover.offsetHeight - 60;
     headerBoundary = activeCover.offsetTop + activeCover.querySelector('.hero-copy').offsetTop - navbar.offsetHeight - 40;
     syncHeader();
   }
   function syncHeader() {
+    if (pendingCover && window.scrollY < coverBottom) {
+      photos.load(pendingCover, 'high');
+      pendingCover = null;
+    }
     navbar.classList.toggle('over-campus', window.scrollY < headerBoundary);
   }
   window.addEventListener('scroll', syncHeader, {passive: true});
@@ -1108,6 +1087,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (location.hash) switchPage(location.hash, false);
   if (!activeCover) showCover(document.querySelector('.page.active'));
-  observeImages();
   updateHeader();
+  if (typeof showStaticPage === 'function') window.removeEventListener('hashchange', showStaticPage);
 });
