@@ -962,7 +962,13 @@ html:has(.paper-viewer[open]){overflow:hidden}
 .advisor-info,.member-list{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:20px;
 }
-.advisor-info{align-items:baseline}
+.advisor-info{align-items:center}
+/* Share the first row with the section heading, even when a role wraps. */
+@media(min-width:681px){
+  #members-advisor{row-gap:0}
+  #members-advisor > h2{align-self:center}
+  .advisor-info{grid-column:2;grid-row:1/span 2;grid-template-rows:subgrid}
+}
 .advisor-role,.advisor-affiliation{grid-column:2/-2}
 .advisor-info h3{font-size:clamp(27px,2.45vw,33px);line-height:1.18}
 .advisor-role{
@@ -977,7 +983,7 @@ html:has(.paper-viewer[open]){overflow:hidden}
 }
 .advisor-links{
   grid-column:-2/-1;grid-row:1/span 2;align-self:stretch;
-  display:grid;grid-template-rows:subgrid;align-items:baseline;justify-items:start;
+  display:grid;grid-template-rows:subgrid;align-items:center;justify-items:start;
   font-size:15px;white-space:nowrap;
 }
 .advisor-links a{display:inline-flex;align-items:center;min-height:36px;color:#000}
