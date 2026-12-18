@@ -640,7 +640,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function newsHeadline(item) {
-    const celebration = newsEmoji(item.award ? '🎆' : '🎉');
+    const celebration = newsEmoji('🎉');
     const detail = item.award ? '🏆' : formatEmoji[item.format];
     const suffix = detail ? `&nbsp;${newsEmoji(detail)}` : '';
     return `${celebration}&nbsp;Congratulations to ${newsMessage(item)}${suffix}`;
