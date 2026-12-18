@@ -141,7 +141,7 @@ const I18N = {
   }
 };
 
-// Dates reflect the month of the announcement, not the date of the conference.
+// Use the announcement month when known. Year-only awards follow the dated news for that year.
 // For announcements in the same month, keep the editorial order below.
 // News copy is always in English. Navigation, filters and the PDF reader follow the site language.
 const NEWS = [
@@ -191,7 +191,10 @@ const NEWS = [
   {
     id: 'im-poi', date: '2025-10', type: 'paper', venue: 'ACM MM 2025',
     author: 'Siyuan Huang', rank: 'A',
-    award: {label: 'Outstanding Paper', name: 'Outstanding Paper award in the Engagement theme'},
+    award: {
+      label: 'Outstanding Paper', name: 'Outstanding Paper award in the Engagement Theme',
+      url: 'https://acmmm2025.org/awards/'
+    },
     subject: 'IM-POI',
     title: 'IM-POI: Bridging ID and Multi-modal Gaps in Next POI Recommendation'
   },
@@ -221,12 +224,30 @@ const NEWS = [
     title: 'GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model'
   },
   {
+    id: 'kdd-reviewer-2025', date: '2025-02', type: 'award', venue: 'KDD 2025',
+    reviewer: 'Jiahui Jin', award: {name: 'Outstanding Reviewer'},
+    reference: 'ACM SIGKDD',
+    url: 'https://kdd.org/kdd2025/research-track-program-committee/'
+  },
+  {
+    id: 'challenge-cup-2025', date: '2025', type: 'award', venue: '2025 Challenge Cup',
+    advisor: 'Jiahui Jin', award: {name: 'the Grand Prize', label: 'Grand Prize'},
+    reference: '“Jiebang Guashuai” competition',
+    url: 'https://jujuhoo.github.io/awards/'
+  },
+  {
     id: 'besc', date: '2024-11', type: 'award', venue: 'BESC 2024',
     author: 'Haojia Zhu',
     award: {name: 'Best Student Paper Award'},
     subject: 'Their paper on urban traffic simulation',
     title: 'Accelerating Distributed Urban Traffic Simulation via Enhanced Stale Synchronous Parallelism',
     url: 'https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10780495'
+  },
+  {
+    id: 'challenge-cup-2024', date: '2024', type: 'award', venue: '2024 Challenge Cup',
+    advisor: 'Jiahui Jin', award: {name: 'first prize', label: 'First Prize'},
+    reference: '“Jiebang Guashuai” competition',
+    url: 'https://jujuhoo.github.io/awards/'
   }
 ].sort((a, b) => b.date.localeCompare(a.date));
 
@@ -601,9 +622,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let newsGroups, newsFilter;
 
   // Presentation format and awards are independent of the announcement category.
-  function paperBadge(item) {
+  function newsBadge(item) {
     if (item.award) {
-      return `<span class="paper-badge">${item.award.label || item.award.name}</span>`;
+      const label = item.award.label || item.award.name;
+      if (item.award.url) {
+        return `<a class="paper-badge" href="${item.award.url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+      }
+      return `<span class="paper-badge">${label}</span>`;
     }
     if (!item.format) return '';
     const style = item.format === 'Oral' ? 'oral' : 'format';
@@ -613,7 +638,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function newsHeadline(item) {
     const emoji = item.award ? '🏆' : (formatEmoji[item.format] || '🎉');
     const venue = `<span class="news-venue">${item.venue}</span>`;
-    const lead = `Congratulations to <strong>${item.author}</strong> and coauthors!&nbsp;<span class="news-emoji" aria-hidden="true">${emoji}</span> ${item.subject}`;
+    const icon = `<span class="news-emoji" aria-hidden="true">${emoji}</span>`;
+    if (item.reviewer) {
+      return `Congratulations to <strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February cycle of ${venue}!&nbsp;${icon}`;
+    }
+    if (item.advisor) {
+      return `Congratulations to the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!&nbsp;${icon}`;
+    }
+    const lead = `Congratulations to <strong>${item.author}</strong> and coauthors!&nbsp;${icon} ${item.subject}`;
     if (item.award) return `${lead} won the ${item.award.name} at ${venue}.`;
     if (item.format === 'Oral') return `${lead} was selected for an oral presentation at ${venue}.`;
     if (item.track === 'Main Conference') return `${lead} was accepted to the ${venue} main conference.`;
@@ -621,19 +653,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function newsEntry(item) {
-    const monthName = shortMonths[Number(item.date.slice(5)) - 1];
+    const month = item.date.split('-')[1];
+    const date = month ? `<time datetime="${item.date}">${shortMonths[Number(month) - 1]}</time>` : '';
     // An award-winning paper belongs to both filters but has one permanent anchor.
     const kinds = item.type === 'paper' && item.award ? 'paper award' : item.type;
     const rank = item.rank ? `<span lang="en">CCF-${item.rank}</span>` : '';
-    const badge = paperBadge(item);
+    const badge = newsBadge(item);
+    // Only publications have a paper ID or a PDF reader link.
+    const paper = item.title ? ` data-paper="${item.id}"` : '';
+    const linkClass = item.title ? 'news-paper paper-link' : 'news-source';
 
     return `
-      <article class="news-entry" data-paper="${item.id}" id="news-${item.id}" data-kind="${kinds}" aria-labelledby="title-${item.id}">
-        <time datetime="${item.date}">${monthName}</time>
+      <article class="news-entry"${paper} id="news-${item.id}" data-kind="${kinds}" aria-labelledby="title-${item.id}">
+        ${date}
         <div class="news-copy">
           <h3 id="title-${item.id}">${newsHeadline(item)}</h3>
           <p class="news-reference">
-            <a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title}</span></a>
+            <a class="${linkClass}" href="${item.url || readerHref(item.id, language)}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title || item.reference}</span></a>
             ${rank || badge ? `<span class="news-meta">${rank}${badge}</span>` : ''}
           </p>
         </div>
