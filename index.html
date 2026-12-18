@@ -11,19 +11,20 @@
     // The same Image is adopted by the header, including when navigation was anticipated.
     const campusPhotos = (() => {
       const wide = [1280, 1920, 2880, 3840];
+      const photo = [960, 1440, 1920, 2880, 3840];
       const sources = {
         home: ['gate', [800, 1440], 1082],
         news: ['dome', wide, 1200],
         directions: ['aerial', wide, 1200],
         results: ['portico', [768, 1152, 1536], 1024],
-        members: ['landmark', [800], 533],
-        join: ['avenue', [534], 800]
+        members: ['arch', photo, 4160, 6240],
+        join: ['motto', photo, 3034, 5383]
       };
       const images = new Map();
       function get(page) {
         if (!images.has(page)) {
-          const [, widths, height] = sources[page];
-          const image = new Image(widths[widths.length - 1], height);
+          const [, widths, height, originalWidth] = sources[page];
+          const image = new Image(originalWidth || widths.at(-1), height);
           image.alt = '';
           image.decoding = 'async';
           image.addEventListener('load', () => {
@@ -40,7 +41,7 @@
       // Include the cropped part of each panorama, using the same DPR cap as the layout.
       function size(image, width, height) {
         const ratio = image.getAttribute('width') / image.getAttribute('height');
-        const limit = width <= 680 ? 1920 / (devicePixelRatio || 1) : Infinity;
+        const limit = width <= 680 ? Math.floor(1920 / (devicePixelRatio || 1)) : Infinity;
         const sizes = Math.ceil(Math.min(Math.max(width, height * ratio), limit)) + 'px';
         if (image.sizes !== sizes) image.sizes = sizes;
       }
@@ -48,9 +49,11 @@
         const image = get(page);
         image.fetchPriority = priority;
         if (image.hasAttribute('src')) return;
-        const [file, widths] = sources[page];
+        const [file, widths,, originalWidth] = sources[page];
         const base = 'assets/campus/' + file + '-';
-        image.srcset = widths.map(w => base + w + '.webp ' + w + 'w').join(', ');
+        const candidates = widths.map(w => base + w + '.webp ' + w + 'w');
+        if (originalWidth) candidates.push(base + originalWidth + '.jpg ' + originalWidth + 'w');
+        image.srcset = candidates.join(', ');
         image.src = base + 'fallback.jpg';
       }
 
@@ -64,10 +67,6 @@
         }
         if (!w || !h) return;
         const widths = sources[page][1];
-        if (widths.length === 1) {
-          load(page, priority);
-          return image;
-        }
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
         let height = clamp(320, Math.min(.64 * h, .43 * h + .15 * w), 768);
         if (w <= 680) height = clamp(268, Math.min(.53 * h, 1.06 * w), 480);
@@ -100,8 +99,8 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-59">
-  <script src="script.js?v=20261218-59" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-61">
+  <script src="script.js?v=20261218-61" defer></script>
 </head>
 <body>
 

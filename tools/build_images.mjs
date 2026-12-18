@@ -33,10 +33,11 @@ try {
         return url;
       }
       return [resize(width, output.endsWith('.jpg') ? 'jpeg' : 'webp', quality),
-              resize(backupWidth, 'jpeg', .59)];
+              backupWidth && resize(backupWidth, 'jpeg', .59)];
     }, {input, output, width, quality, backupWidth});
 
     writeFileSync(join(root, output), Buffer.from(preview.split(',')[1], 'base64'));
+    if (!backup) return;
     const key = source.startsWith('campus/') ? output : source;
     (backups[dirname(key)] ??= {})[basename(key)] = backup;
   }
@@ -53,6 +54,15 @@ try {
                       'landmark-800', 'avenue-534']) {
     const [name, width] = file.split('-');
     await encode('campus/' + file + '.webp', 'campus/' + name + '-fallback.jpg', width === '3840' ? 1400 : 900, .74, 420);
+  }
+  // Derive each cover directly from the original. Only the JPEG fallback needs a backup.
+  for (const file of ['arch-6240.jpg', 'motto-5383.jpg']) {
+    const source = 'campus/' + file;
+    const base = 'campus/' + file.split('-')[0] + '-';
+    for (const width of [960, 1440, 1920, 2880, 3840]) {
+      await encode(source, base + width + '.webp', width, .93);
+    }
+    await encode(source, base + 'fallback.jpg', 1440, .87, 420);
   }
   for (const file of ['1.jpg', '2.jpg', '3.jpg', '4.jpg', '5.png']) {
     await encode('tuanjian/' + file, 'tuanjian/' + file[0] + '-preview.webp', 960, .86, 320);

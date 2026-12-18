@@ -341,11 +341,11 @@ html:lang(en) .page-hero h1{letter-spacing:-.048em}
 #page-news .page-hero{--focal:50% 28%;--shade:.51}
 #page-directions .page-hero{--focal:48% 50%;--shade:.47}
 #page-results .page-hero{--focal:62% 16%;--shade:.58}
-#page-members .page-hero{--focal:50% 72%;--shade:.78}
-#page-join .page-hero{--focal:50% 63%;--shade:.68}
-/* The portrait crop has room for the fountain and the sign below the portico. */
-@media(orientation:portrait){
-  #page-join .page-hero{--focal:50% 83%}
+#page-members .page-hero{--focal:81% 61%;--shade:.38}
+#page-join .page-hero{--focal:36% 63%;--shade:.57}
+/* Keep the engraved motto above the lower edge of shallow banners. */
+@media(min-aspect-ratio:2/1),(min-width:2160px){
+  #page-join .page-hero{--focal:36% 68%}
 }
 .interior > .container{padding-top:clamp(36px,4.4vw,68px)}
 .interior > .container:has(> .news-toolbar,> .filter-bar){padding-top:clamp(14px,2vw,30px)}
@@ -368,7 +368,6 @@ html:lang(en) .page-hero h1{letter-spacing:-.048em}
   .interior{--hero-height:clamp(232px,68svh,320px)}
   .page-hero{padding-block:94px 30px}
   .page-hero h1{font-size:36px}
-  #page-members .page-hero{--focal:50% 76%}
 }
 @media(prefers-reduced-motion:no-preference){
   .page.active .hero-copy{animation:hero-arrival .55s cubic-bezier(.22,1,.36,1) both}
@@ -650,14 +649,11 @@ html.i18n-boot .research-slide img[loading="lazy"],
   color:var(--muted);font-size:14px;line-height:1.5;font-weight:500;font-variant-numeric:tabular-nums;
 }
 .news-preview-link h3,.news-entry h3{
-  font-weight:450;line-height:1.55;letter-spacing:-.012em;text-wrap:balance;container-type:inline-size;
+  font-weight:450;line-height:1.55;letter-spacing:-.012em;
 }
 .news-preview-link h3{font-size:clamp(16px,1.32vw,19px)}
-/* Prefer a break between the two sentences when there is room for each. */
-@container (min-width:36em){
-  .news-outcome{display:inline-block;max-width:100%;vertical-align:top}
-}
 .news-preview-link strong,.news-entry strong,.news-venue{font-weight:650;white-space:nowrap}
+.news-term{white-space:nowrap}
 .news-venue{color:var(--brand)}
 .news-preview-link::after{color:var(--brand);font-size:20px;transform:rotate(45deg)}
 .news-preview-link:is(:hover,:focus-visible) h3,.news-entry a:is(:hover,:focus-visible){color:var(--brand)}

@@ -147,19 +147,19 @@ const NEWS = [
   {
     id: 'tool-use', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
     author: 'Hanchen Qiu',
-    subject: 'Their\u00a0work on agent\u00a0tool\u00a0use',
+    subject: 'Their work on agent tool use',
     title: 'Optimizing Agent Tool-Use via Trajectory-based Insight Evolution'
   },
   {
     id: 'knowledge-conflict', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
     author: 'Yi Hong',
-    subject: 'Their\u00a0paper on knowledge\u00a0conflict\u00a0detection',
+    subject: 'Their paper on knowledge conflict detection',
     title: 'Effective Knowledge Conflict Detection via Joint Agentic Optimization'
   },
   {
     id: 'aggregation', date: '2026-09', type: 'paper', venue: 'EMNLP 2026',
     author: 'Haojia Zhu', track: 'Main Conference',
-    subject: 'Their\u00a0AGGBench\u00a0paper',
+    subject: 'Their AGGBench paper',
     title: 'Benchmarking Aggregation Queries over Unstructured Text'
   },
   {
@@ -653,19 +653,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (item.advisor) {
       return `${intro} the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!${suffix}`;
     }
-    let outcome = `was accepted at&nbsp;${venue}.`;
-    if (item.award) outcome = `won the ${item.award.name} at&nbsp;${venue}.`;
-    else if (item.format === 'Oral') outcome = `was selected for an oral presentation at&nbsp;${venue}.`;
-    else if (item.track === 'Main Conference') outcome = `was accepted to&nbsp;the ${venue}&nbsp;main&nbsp;conference.`;
+    let outcome = `was accepted at ${venue}.`;
+    if (item.award) outcome = `won the ${item.award.name} at ${venue}.`;
+    else if (item.format === 'Oral') outcome = `was selected for an oral presentation at ${venue}.`;
+    else if (item.track === 'Main Conference') outcome = `was accepted to the ${venue} main&nbsp;conference.`;
 
-    let sentence = `${item.subject} ${outcome}`;
+    // Keep hyphenated names like IM-POI and GER-LLM intact without grouping the whole phrase.
+    const subject = item.subject.replace(/\b\w+(?:-\w+)+\b/g, '<span class="news-term">$&</span>');
+    let sentence = `${subject} ${outcome}`;
     // Home previews already link to the archive. Keep separate paper and award destinations.
     if (inArchive && item.type === 'paper') {
       const awardUrl = item.award?.url;
-      sentence = `<a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${awardUrl ? item.subject : sentence}</a>`;
+      sentence = `<a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${awardUrl ? subject : sentence}</a>`;
       if (awardUrl) sentence += `<a class="news-source" href="${awardUrl}" target="_blank" rel="noopener noreferrer"> ${outcome}</a>`;
     }
-    return `${intro} <strong>${item.author}</strong> and&nbsp;coauthors! <span class="news-outcome">${sentence}${suffix}</span>`;
+    return `${intro} <strong>${item.author}</strong> and coauthors! <span class="news-outcome">${sentence}${suffix}</span>`;
   }
 
   function newsEntry(item) {
@@ -993,7 +995,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!photos) {
       if (!holder.firstElementChild) {
         const file = {home:'gate-1440', news:'dome-3840', directions:'aerial-3840',
-          results:'portico-1536', members:'landmark-800', join:'avenue-534'}[name];
+          results:'portico-1536', members:'arch-1920', join:'motto-1920'}[name];
         const legacy = new Image();
         legacy.alt = '';
         legacy.className = 'ready';
