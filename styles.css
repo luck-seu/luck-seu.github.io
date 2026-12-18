@@ -386,9 +386,9 @@ html:lang(en) .page-hero h1{letter-spacing:-.048em}
    anchor the photo at its top and trim up to 3% of the lawn instead. */
 #page-directions .page-hero{--focal:81% min(51%,61% + 52px);--shade:.38}
 #page-directions .campus-photo img{height:clamp(100%,200% - 100vw * 2 / 3,103%)}
-/* Keep the photo width in sync with the 109% used by campusPhotos.prime(). */
-#page-results .page-hero{--focal:68% 24%;--shade:.69}
-#page-results .campus-photo{right:-9%}
+/* Keep the photo width in sync with the 111% used by campusPhotos.prime(). */
+#page-results .page-hero{--focal:67% 24%;--shade:.69}
+#page-results .campus-photo{right:-11%}
 #page-members .page-hero{--focal:36% 63%;--shade:.57}
 /* Keep the engraved motto above the lower edge of shallow banners. */
 @media(min-aspect-ratio:2/1),(min-width:2160px){
@@ -698,7 +698,7 @@ html.i18n-boot .research-slide img[loading="lazy"],
   display:grid;grid-template-columns:clamp(76px,7vw,96px) minmax(0,1fr) 24px;align-items:center;gap:clamp(14px,1.3vw,20px);
   padding:24px 6px 24px 0;border-bottom:1px solid var(--line);
 }
-.news-preview-link time,.news-entry time,.news-meta{
+.news-preview-link time,.news-entry time{
   color:var(--muted);font-size:14px;line-height:1.5;font-weight:500;font-variant-numeric:tabular-nums;
 }
 .news-preview-link h3,.news-entry h3{
@@ -759,16 +759,7 @@ html.i18n-boot .research-slide img[loading="lazy"],
 .news-outcome a{
   text-decoration:underline 1px rgb(0 43 114 / .28);text-underline-offset:.18em;
 }
-.news-reference{margin-top:7px;font-size:15px;line-height:1.75;white-space:nowrap}
-.news-meta{
-  display:inline-flex;align-items:center;gap:8px;margin-left:6px;vertical-align:middle;
-  font-size:13px;
-}
-.news-reference > a{color:var(--body)}
-.news-reference > a > [lang="en"]{white-space:normal;text-wrap:pretty}
-/* Keep the last word, external link arrow and labels together. */
-.news-reference > a > [lang="en"]::after{content:"\2060";white-space:nowrap}
-.news-reference > a::after{display:inline-block;vertical-align:-.23em;margin-left:3px;color:var(--brand)}
+.news-reference{display:flex;margin-top:7px}
 .news-entry.nav-arrival:not(:focus-visible){outline:0;box-shadow:-3px 0 var(--brand);background:var(--paper-inset)}
 #home-news.nav-arrival:not(:focus-visible){outline:0;color:var(--accent)}
 .news-empty{text-align:center;padding:80px 0;color:var(--muted)}
@@ -789,29 +780,16 @@ html.i18n-boot .research-slide img[loading="lazy"],
   .news-entry{grid-template-columns:minmax(0,1fr);gap:6px;padding:22px 0}
   .news-entry time,.news-preview-link time{padding-top:0;font-size:13px}
   .news-entry h3{font-size:18px}
-  .news-reference{margin-top:6px;font-size:14px;line-height:1.8}
-  .news-meta{gap:6px;margin-left:4px;font-size:12px}
-  .news-meta .paper-badge{font-size:11px;padding:2px 6px}
+  .news-reference{margin-top:6px}
+  .news-reference .paper-badge{font-size:11px;padding-inline:6px}
   .news-preview-heading{padding-bottom:14px}
   .news-preview-link{grid-template-columns:1fr 22px;gap:6px 12px;padding-block:18px}
   .news-preview-link::after{grid-area:1/2;font-size:17px}
   .news-preview-link h3{grid-column:1/-1;font-size:16px}
 }
-@media(max-width:470px){
-  .news-reference{white-space:normal;text-wrap:balance}
-  .news-reference > a > [lang="en"]{text-wrap:balance}
-  .news-meta{margin-left:0;gap:4px}
-}
 @media(max-width:374px){
   .filter-options{gap:12px}
   .filter-options button,.news-year-picker select,.news-preview-heading .news-link{font-size:13px}
-}
-
-@media(max-width:359px){
-  .news-meta{font-size:11px}
-  .news-meta .paper-badge{padding-inline:4px}
-  .news-meta .paper-badge::before{display:none}
-  .news-reference > a::after{width:1em;margin-left:1px}
 }
 
 /* Research */

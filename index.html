@@ -117,7 +117,7 @@
         // defer ambiguous candidates to the measured layout.
         if (matchMedia('(forced-colors:active)').matches ||
             (!matchMedia('(height:100svh)').matches && w * devicePixelRatio <= widths[widths.length - 2])) return;
-        const width = page === 'results' ? Math.round(w * 1.09) : w;
+        const width = page === 'results' ? Math.round(w * 1.11) : w;
         size(image, width, Math.round(height));
         load(page, priority);
         return image;
@@ -162,8 +162,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-80">
-  <script src="script.js?v=20261218-73" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-83">
+  <script src="script.js?v=20261218-83" defer></script>
 </head>
 <body>
 

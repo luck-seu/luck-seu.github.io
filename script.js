@@ -138,6 +138,10 @@ const I18N = {
 // News copy is always in English. Navigation, filters and the PDF reader follow the site language.
 const NEWS = [
   {
+    id: 'bai-sigmod-2026-12', date: '2026-12', type: 'paper', venue: 'SIGMOD',
+    author: 'Wenchao Bai'
+  },
+  {
     id: 'tool-use', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
     author: 'Hanchen Qiu',
     subject: 'Their work on agent tool use',
@@ -218,13 +222,11 @@ const NEWS = [
   {
     id: 'kdd-reviewer-2025', date: '2025-02', type: 'award', venue: 'KDD 2025',
     reviewer: 'Jiahui Jin', award: {name: 'Outstanding Reviewer'},
-    reference: 'ACM SIGKDD',
     url: 'https://kdd.org/kdd2025/research-track-program-committee/'
   },
   {
     id: 'challenge-cup-2025', date: '2025', type: 'award', venue: '2025 Challenge Cup',
     advisor: 'Jiahui Jin', award: {name: 'the Grand Prize', label: 'Grand Prize'},
-    reference: '“Jiebang Guashuai” competition',
     url: 'https://jujuhoo.github.io/awards/'
   },
   {
@@ -232,13 +234,11 @@ const NEWS = [
     author: 'Haojia Zhu',
     award: {name: 'Best Student Paper Award'},
     subject: 'Their paper on urban traffic simulation',
-    title: 'Accelerating Distributed Urban Traffic Simulation via Enhanced Stale Synchronous Parallelism',
     url: 'https://ieeexplore.ieee.org/stamp/stamp.jsp?tp=&arnumber=10780495'
   },
   {
     id: 'challenge-cup-2024', date: '2024', type: 'award', venue: '2024 Challenge Cup',
     advisor: 'Jiahui Jin', award: {name: 'first prize', label: 'First Prize'},
-    reference: '“Jiebang Guashuai” competition',
     url: 'https://jujuhoo.github.io/awards/'
   }
 ].sort((a, b) => b.date.localeCompare(a.date));
@@ -689,6 +689,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (item.advisor) {
       return `${intro} the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!${suffix}`;
     }
+    // An acceptance can be announced before the paper has a public title or PDF.
+    if (item.type === 'paper' && !item.title) {
+      return `${intro} <strong>${item.author}</strong> on having a paper accepted at ${venue}!`;
+    }
     let outcome = `was accepted at ${venue}.`;
     if (item.award) outcome = `won the ${item.award.name} at ${venue}.`;
     else if (item.format === 'Oral') outcome = `was selected for an oral presentation at ${venue}.`;
@@ -714,8 +718,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const paper = item.title ? ` data-paper="${item.id}"` : '';
     const reference = item.type === 'award' ? `
           <p class="news-reference">
-            <a class="${item.title ? 'news-paper paper-link' : 'news-source'}" href="${item.url}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title || item.reference}</span></a>
-            <span class="news-meta"><span class="paper-badge">${item.award.label || item.award.name}</span></span>
+            <a class="news-source paper-badge" href="${item.url}" target="_blank" rel="noopener noreferrer">${item.award.label || item.award.name}</a>
           </p>` : '';
 
     return `
