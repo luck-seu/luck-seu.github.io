@@ -147,52 +147,52 @@ const I18N = {
 const NEWS = [
   {
     id: 'tool-use', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
-    author: 'Hanchen Qiu', rank: 'A',
-    subject: 'Their work on agent tool use',
+    author: 'Hanchen Qiu',
+    subject: 'Their\u00a0work on agent\u00a0tool\u00a0use',
     title: 'Optimizing Agent Tool-Use via Trajectory-based Insight Evolution'
   },
   {
     id: 'knowledge-conflict', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
-    author: 'Yi Hong', rank: 'A',
-    subject: 'Their paper on knowledge conflict detection',
+    author: 'Yi Hong',
+    subject: 'Their\u00a0paper on knowledge\u00a0conflict\u00a0detection',
     title: 'Effective Knowledge Conflict Detection via Joint Agentic Optimization'
   },
   {
     id: 'aggregation', date: '2026-09', type: 'paper', venue: 'EMNLP 2026',
-    author: 'Haojia Zhu', track: 'Main Conference', rank: 'B',
-    subject: 'Their AGGBench paper',
+    author: 'Haojia Zhu', track: 'Main Conference',
+    subject: 'Their\u00a0AGGBench\u00a0paper',
     title: 'Benchmarking Aggregation Queries over Unstructured Text'
   },
   {
     id: 'space', date: '2026-07', type: 'paper', venue: 'RecSys 2026',
-    author: 'Anran Zhang', rank: 'B',
+    author: 'Anran Zhang',
     subject: 'Their paper on fairness in place recommendations',
     title: 'Give the Long-tail More SPACE: Promoting Provider Fairness in Next POI Recommendation'
   },
   {
     id: 'casugc', date: '2026-06', type: 'paper', venue: 'IJCAI 2026',
-    author: 'Yifan Meng', rank: 'B',
+    author: 'Yifan Meng',
     subject: 'Their CasUGC paper on popularity prediction',
     title: 'CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction'
   },
   {
     id: 'spatial-dynamics', date: '2026-05', type: 'paper', venue: 'KDD 2026',
-    author: 'Xigang Sun', rank: 'A',
+    author: 'Xigang Sun',
     subject: 'Their FCoSD paper on long-term forecasting',
     title: 'Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting',
     url: 'https://dl.acm.org/doi/epdf/10.1145/3770855.3817629'
   },
   {
     id: 'llm-pricing', date: '2026-02', type: 'paper', venue: 'AAAI 2026',
-    author: 'Zhendong Guo', format: 'Oral', rank: 'A',
+    author: 'Zhendong Guo', format: 'Oral',
     subject: 'Their paper on pricing LLM services',
     title: 'Pricing Online LLM Services with Data-Calibrated Stackelberg Routing Game'
   },
   {
     id: 'im-poi', date: '2025-10', type: 'paper', venue: 'ACM MM 2025',
-    author: 'Siyuan Huang', rank: 'A',
+    author: 'Siyuan Huang',
     award: {
-      label: 'Outstanding Paper', name: 'Outstanding Paper award in the Engagement Theme',
+      name: 'Outstanding Paper award in the Engagement Theme',
       url: 'https://acmmm2025.org/awards/'
     },
     subject: 'IM-POI',
@@ -200,26 +200,26 @@ const NEWS = [
   },
   {
     id: 'riding-the-wave', date: '2025-08', type: 'paper', venue: 'IJCAI 2025',
-    author: 'Xigang Sun', rank: 'A',
+    author: 'Xigang Sun',
     subject: 'Their work on highway traffic forecasting',
     title: 'Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios'
   },
   {
     id: 'graph-cleaning', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
-    author: 'Wenchao Bai', rank: 'A',
+    author: 'Wenchao Bai',
     subject: 'Their paper on graph cleaning with GPUs',
     title: 'Rule-Based Graph Cleaning with GPUs on a Single Machine'
   },
   {
     id: 'miniclean', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
-    author: 'Wenchao Bai', format: 'Demo', rank: 'A',
+    author: 'Wenchao Bai', format: 'Demo',
     subject: 'Their MiniClean demo',
     title: 'MiniClean: A Single-Machine System for Cleaning Big Graphs',
     url: 'https://dl.acm.org/doi/epdf/10.1145/3722212.3725115'
   },
   {
     id: 'ger-llm', date: '2025-05', type: 'paper', venue: 'EMNLP 2025',
-    author: 'Haojia Zhu', rank: 'B',
+    author: 'Haojia Zhu',
     subject: 'Their GER-LLM paper on geospatial entity resolution',
     title: 'GER-LLM: Efficient and Effective Geospatial Entity Resolution with Large Language Model'
   },
@@ -642,44 +642,33 @@ document.addEventListener('DOMContentLoaded', () => {
   const formatEmoji = {Oral: '🎤', Demo: '💻'};
   let newsGroups, newsFilter;
 
-  // Presentation format and awards are independent of the announcement category.
-  function newsBadge(item) {
-    if (item.award) {
-      const label = item.award.label || item.award.name;
-      if (item.award.url) {
-        return `<a class="paper-badge" href="${item.award.url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-      }
-      return `<span class="paper-badge">${label}</span>`;
-    }
-    if (!item.format) return '';
-    const style = item.format === 'Oral' ? 'oral' : 'format';
-    return `<span class="paper-badge paper-badge--${style}">${item.format}</span>`;
-  }
-
   function newsEmoji(symbol) {
     return `<span class="news-emoji" aria-hidden="true">${symbol}</span>`;
   }
 
-  function newsHeadline(item) {
-    const celebration = newsEmoji('🎉');
+  function newsHeadline(item, inArchive = false) {
+    const intro = `${newsEmoji('🎉')}&nbsp;Congratulations to`;
     const detail = item.award ? '🏆' : formatEmoji[item.format];
     const suffix = detail ? `&nbsp;${newsEmoji(detail)}` : '';
-    return `${celebration}&nbsp;Congratulations to ${newsMessage(item)}${suffix}`;
-  }
-
-  function newsMessage(item) {
     const venue = `<span class="news-venue">${item.venue}</span>`;
     if (item.reviewer) {
-      return `<strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February cycle of ${venue}!`;
+      return `${intro} <strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February cycle of ${venue}!${suffix}`;
     }
     if (item.advisor) {
-      return `the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!`;
+      return `${intro} the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!${suffix}`;
     }
-    const lead = `<strong>${item.author}</strong> and coauthors! ${item.subject}`;
-    if (item.award) return `${lead} won the ${item.award.name} at ${venue}.`;
-    if (item.format === 'Oral') return `${lead} was selected for an oral presentation at ${venue}.`;
-    if (item.track === 'Main Conference') return `${lead} was accepted to the ${venue} main conference.`;
-    return `${lead} was accepted at ${venue}.`;
+    // Home previews are already links. Only the archive links the paper and award text.
+    const subject = inArchive && item.type === 'paper'
+      ? `<a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${item.subject}</a>`
+      : item.subject;
+    const award = inArchive && item.award?.url
+      ? `<a class="news-source" href="${item.award.url}" target="_blank" rel="noopener noreferrer">${item.award.name}</a>`
+      : item.award?.name;
+    let outcome = `was accepted at&nbsp;${venue}.`;
+    if (item.award) outcome = `won the ${award} at&nbsp;${venue}.`;
+    else if (item.format === 'Oral') outcome = `was selected for an oral presentation at&nbsp;${venue}.`;
+    else if (item.track === 'Main Conference') outcome = `was accepted to&nbsp;the ${venue}&nbsp;main&nbsp;conference.`;
+    return `${intro} <strong>${item.author}</strong> and&nbsp;coauthors! <span class="news-outcome">${subject} ${outcome}${suffix}</span>`;
   }
 
   function newsEntry(item) {
@@ -687,21 +676,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const date = month ? `<time datetime="${item.date}">${shortMonths[Number(month) - 1]}</time>` : '';
     // An award-winning paper belongs to both filters but has one permanent anchor.
     const kinds = item.type === 'paper' && item.award ? 'paper award' : item.type;
-    const rank = item.rank ? `<span lang="en">CCF-${item.rank}</span>` : '';
-    const badge = newsBadge(item);
-    // Only publications have a paper ID or a PDF reader link.
     const paper = item.title ? ` data-paper="${item.id}"` : '';
-    const linkClass = item.title ? 'news-paper paper-link' : 'news-source';
+    const reference = item.type === 'award' ? `
+          <p class="news-reference">
+            <a class="${item.title ? 'news-paper paper-link' : 'news-source'}" href="${item.url}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title || item.reference}</span></a>
+            <span class="news-meta"><span class="paper-badge">${item.award.label || item.award.name}</span></span>
+          </p>` : '';
 
     return `
       <article class="news-entry"${paper} id="news-${item.id}" data-kind="${kinds}" aria-labelledby="title-${item.id}">
         ${date}
         <div class="news-copy">
-          <h3 id="title-${item.id}">${newsHeadline(item)}</h3>
-          <p class="news-reference">
-            <a class="${linkClass}" href="${item.url || readerHref(item.id, language)}" target="_blank" rel="noopener noreferrer"><span lang="en">${item.title || item.reference}</span></a>
-            ${rank || badge ? `<span class="news-meta">${rank}${badge}</span>` : ''}
-          </p>
+          <h3 id="title-${item.id}">${newsHeadline(item, true)}</h3>${reference}
         </div>
       </article>`;
   }

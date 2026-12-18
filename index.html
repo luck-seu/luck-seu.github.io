@@ -64,9 +64,9 @@
         }
         if (!w || !h) return;
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
-        let height = clamp(300, Math.min(.58 * h, .39 * h + .14 * w), 700);
-        if (w <= 680) height = clamp(248, Math.min(.48 * h, .96 * w), 440);
-        if (w > h && h <= 500) height = clamp(220, .64 * h, 300);
+        let height = clamp(320, Math.min(.64 * h, .43 * h + .15 * w), 768);
+        if (w <= 680) height = clamp(268, Math.min(.53 * h, 1.06 * w), 480);
+        if (w > h && h <= 500) height = clamp(232, .68 * h, 320);
         if (page === 'join' && w > h) height *= 1.8;
         if (page === 'home') {
           height = Math.max(380, h);
@@ -97,8 +97,8 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-47">
-  <script src="script.js?v=20261218-46" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-54">
+  <script src="script.js?v=20261218-52" defer></script>
 </head>
 <body>
 
