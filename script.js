@@ -657,18 +657,19 @@ document.addEventListener('DOMContentLoaded', () => {
     if (item.advisor) {
       return `${intro} the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!${suffix}`;
     }
-    // Home previews are already links. Only the archive links the paper and award text.
-    const subject = inArchive && item.type === 'paper'
-      ? `<a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${item.subject}</a>`
-      : item.subject;
-    const award = inArchive && item.award?.url
-      ? `<a class="news-source" href="${item.award.url}" target="_blank" rel="noopener noreferrer">${item.award.name}</a>`
-      : item.award?.name;
     let outcome = `was accepted at&nbsp;${venue}.`;
-    if (item.award) outcome = `won the ${award} at&nbsp;${venue}.`;
+    if (item.award) outcome = `won the ${item.award.name} at&nbsp;${venue}.`;
     else if (item.format === 'Oral') outcome = `was selected for an oral presentation at&nbsp;${venue}.`;
     else if (item.track === 'Main Conference') outcome = `was accepted to&nbsp;the ${venue}&nbsp;main&nbsp;conference.`;
-    return `${intro} <strong>${item.author}</strong> and&nbsp;coauthors! <span class="news-outcome">${subject} ${outcome}${suffix}</span>`;
+
+    let sentence = `${item.subject} ${outcome}`;
+    // Home previews already link to the archive. Keep separate paper and award destinations.
+    if (inArchive && item.type === 'paper') {
+      const awardUrl = item.award?.url;
+      sentence = `<a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${awardUrl ? item.subject : sentence}</a>`;
+      if (awardUrl) sentence += `<a class="news-source" href="${awardUrl}" target="_blank" rel="noopener noreferrer"> ${outcome}</a>`;
+    }
+    return `${intro} <strong>${item.author}</strong> and&nbsp;coauthors! <span class="news-outcome">${sentence}${suffix}</span>`;
   }
 
   function newsEntry(item) {

@@ -218,20 +218,21 @@ function setOptions(show) {
   $('options').setAttribute('aria-expanded', String(show));
 }
 
-function setFullscreen(active) {
-  reader.classList.toggle('expanded', active);
-  label('fullscreen', active ? t('退出全屏', 'Exit fullscreen') : labels.fullscreen);
+// The reader already fills the window. Only offer native fullscreen when available.
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement === reader) await document.exitFullscreen();
+    else await reader.requestFullscreen();
+  } catch {
+    // Embedded browsers may expose the API but disallow entering fullscreen.
+    if (!document.fullscreenElement) $('fullscreen').hidden = true;
+  }
 }
-
-function toggleFullscreen() {
-  if (document.fullscreenElement) return document.exitFullscreen();
-  if (reader.classList.contains('expanded')) return setFullscreen(false);
-  // Some mobile and embedded browsers only support a window-filling view.
-  if (!document.fullscreenEnabled) return setFullscreen(true);
-  reader.requestFullscreen().catch(() => setFullscreen(true));
-}
+$('fullscreen').hidden = !document.fullscreenEnabled || !reader.requestFullscreen;
 $('fullscreen').onclick = toggleFullscreen;
-document.addEventListener('fullscreenchange', () => setFullscreen(document.fullscreenElement === reader));
+document.addEventListener('fullscreenchange', () => {
+  label('fullscreen', document.fullscreenElement === reader ? t('退出全屏', 'Exit fullscreen') : labels.fullscreen);
+});
 
 function setupToolbar(viewer, bus) {
   function syncPage(number) {
@@ -353,7 +354,7 @@ function setupSearch(bus, FindState) {
         setOptions(false);
         $('options').focus();
       } else if (!bar.hidden) show(false);
-      else if (reader.classList.contains('expanded')) toggleFullscreen();
+      else if (document.fullscreenElement === reader) toggleFullscreen();
       else if (!sidebar.hidden) $('thumbnails').click();
     }
   });
