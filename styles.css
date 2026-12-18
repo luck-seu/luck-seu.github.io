@@ -341,11 +341,11 @@ html:lang(en) .page-hero h1{letter-spacing:-.048em}
 #page-news .page-hero{--focal:50% 28%;--shade:.51}
 #page-directions .page-hero{--focal:48% 50%;--shade:.47}
 #page-results .page-hero{--focal:62% 16%;--shade:.58}
-#page-members .page-hero{--focal:43% 50%;--shade:.48}
-#page-join .page-hero{--focal:30% 2%;--shade:.80}
-/* The sign starts 57% down the winter photo. Keep it below the landscape crop. */
-@media(orientation:landscape){
-  #page-join .campus-photo img{height:180%}
+#page-members .page-hero{--focal:50% 72%;--shade:.78}
+#page-join .page-hero{--focal:50% 63%;--shade:.68}
+/* The portrait crop has room for the fountain and the sign below the portico. */
+@media(orientation:portrait){
+  #page-join .page-hero{--focal:50% 83%}
 }
 .interior > .container{padding-top:clamp(36px,4.4vw,68px)}
 .interior > .container:has(> .news-toolbar,> .filter-bar){padding-top:clamp(14px,2vw,30px)}
@@ -368,6 +368,7 @@ html:lang(en) .page-hero h1{letter-spacing:-.048em}
   .interior{--hero-height:clamp(232px,68svh,320px)}
   .page-hero{padding-block:94px 30px}
   .page-hero h1{font-size:36px}
+  #page-members .page-hero{--focal:50% 76%}
 }
 @media(prefers-reduced-motion:no-preference){
   .page.active .hero-copy{animation:hero-arrival .55s cubic-bezier(.22,1,.36,1) both}
@@ -929,12 +930,11 @@ html.i18n-boot .research-slide img[loading="lazy"],
 html:has(.paper-viewer[open]){overflow:hidden}
 .paper-viewer{
   border:0;color:var(--ink);background:var(--paper);margin:auto;
-  max-width:94vw;max-height:94dvh;padding:10px clamp(14px,2vw,32px) 16px;
+  max-width:94vw;max-height:94dvh;padding:4px clamp(14px,2vw,32px) 12px;
 }
 .paper-viewer:not([open]){display:none}
 .paper-viewer::backdrop{background:rgba(26,25,22,.76)}
-.paper-viewer form,.viewer-links{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.paper-viewer form{font-size:15px;font-weight:550;line-height:1.45}
+.paper-viewer form,.viewer-links{display:flex;justify-content:flex-end}
 .paper-viewer button{
   flex:none;width:44px;height:44px;border:0;margin-right:-10px;
   color:inherit;background:transparent;display:grid;place-items:center;
@@ -944,12 +944,11 @@ html:has(.paper-viewer[open]){overflow:hidden}
 }
 .paper-viewer button::after{transform:rotate(-45deg)}
 .paper-viewer button:hover{color:var(--accent)}
-.paper-viewer img{margin:14px auto 18px;max-width:100%;max-height:calc(94dvh - 162px);object-fit:contain}
+.paper-viewer img{margin:0 auto 8px;max-width:100%;max-height:calc(94dvh - 104px);object-fit:contain}
 .viewer-links{font-size:14px}
 .viewer-links a{min-height:36px}
 @media(max-width:540px){
-  .paper-viewer form,.viewer-links{font-size:13px}
-  .paper-viewer img{max-height:calc(94dvh - 200px)}
+  .viewer-links{font-size:13px}
 }
 
 /* Members */

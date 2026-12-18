@@ -16,8 +16,8 @@
         news: ['dome', wide, 1200],
         directions: ['aerial', wide, 1200],
         results: ['portico', [768, 1152, 1536], 1024],
-        members: ['reflection', wide, 1194],
-        join: ['winter', [768, 1152, 1536], 1024]
+        members: ['landmark', [800], 533],
+        join: ['avenue', [534], 800]
       };
       const images = new Map();
       function get(page) {
@@ -63,18 +63,21 @@
           return image;
         }
         if (!w || !h) return;
+        const widths = sources[page][1];
+        if (widths.length === 1) {
+          load(page, priority);
+          return image;
+        }
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
         let height = clamp(320, Math.min(.64 * h, .43 * h + .15 * w), 768);
         if (w <= 680) height = clamp(268, Math.min(.53 * h, 1.06 * w), 480);
         if (w > h && h <= 500) height = clamp(232, .68 * h, 320);
-        if (page === 'join' && w > h) height *= 1.8;
         if (page === 'home') {
           height = Math.max(380, h);
           if (w <= .75 * h) height = Math.min(height, 1.35 * w);
         }
         // If browser chrome changes the small viewport or a gutter is reserved,
         // defer ambiguous candidates to the measured layout.
-        const widths = sources[page][1];
         if (matchMedia('(forced-colors:active)').matches ||
             (!matchMedia('(height:100svh)').matches && w * devicePixelRatio <= widths[widths.length - 2])) return;
         size(image, w, Math.round(height));
@@ -97,8 +100,8 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-55">
-  <script src="script.js?v=20261218-56" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-59">
+  <script src="script.js?v=20261218-59" defer></script>
 </head>
 <body>
 
@@ -578,8 +581,7 @@
                     <p>Yi Hong, Wenchao Bai, Jiaqi Jiang, Siyuan Huang, <span class="advisor-name">Jiahui Jin</span>*</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/conflict.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-knowledge-conflict"
-                   data-figure="2" data-source="https://lacuna.tiptreesystems.com/pdf/art_dfaf9757536e7d738e31482f5a8e7aa2#page=4">
+                <a class="figure-zoom" href="assets/papers/conflict.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-knowledge-conflict">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -599,8 +601,7 @@
                     <p>Hanchen Qiu, Haojia Zhu, Yifan Meng, <span class="advisor-name">Jiahui Jin</span>*</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/optool.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-tool-use"
-                   data-figure="1" data-source="https://lacuna.tiptreesystems.com/pdf/art_af43953afd3efaf23f9975a293e7c420#page=2">
+                <a class="figure-zoom" href="assets/papers/optool.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-tool-use">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -620,8 +621,7 @@
                     <p>Zhendong Guo, Wenchao Bai, <span class="advisor-name">Jiahui Jin</span>*</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/pricing.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-llm-pricing"
-                   data-figure="1" data-source="https://arxiv.org/pdf/2511.09062#page=1">
+                <a class="figure-zoom" href="assets/papers/pricing.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-llm-pricing">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -641,8 +641,7 @@
                     <p>Haojia Zhu, <span class="advisor-name">Jiahui Jin</span>*, Haoyu Li, Qinyuan Xu, Yuxi Liu, Zihan Zhou, Hanchen Qiu, Jiaoyan Chen, Jinghui Zhang</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/aggbench.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-aggregation"
-                   data-figure="2" data-source="https://aclanthology.org/2026.emnlp-main.1026.pdf#page=4">
+                <a class="figure-zoom" href="assets/papers/aggbench.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-aggregation">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -662,8 +661,7 @@
                     <p>Xigang Sun, Haoyu Chen, <span class="advisor-name">Jiahui Jin</span>*, Xiangguo Sun</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/fcosd.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-spatial-dynamics"
-                   data-figure="2" data-source="https://dl.acm.org/doi/epdf/10.1145/3770855.3817629#page=4">
+                <a class="figure-zoom" href="assets/papers/fcosd.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-spatial-dynamics">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -683,8 +681,7 @@
                     <p>Yifan Meng, Xigang Sun, Anran Zhang, Jiaqi Jiang, <span class="advisor-name">Jiahui Jin</span>*</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/casugc.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-casugc"
-                   data-figure="2" data-source="https://www.ijcai.org/proceedings/2026/0626.pdf#page=3">
+                <a class="figure-zoom" href="assets/papers/casugc.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-casugc">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -709,8 +706,7 @@
                     <p><span class="advisor-name">Jiahui Jin</span>*, Yifan Song, Dong Kan, Haojia Zhu, Xiangguo Sun, Zhicheng Li, Xigang Sun, Jinghui Zhang</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/urban.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-urban"
-                   data-figure="3" data-source="https://arxiv.org/pdf/2408.05920#page=4">
+                <a class="figure-zoom" href="assets/papers/urban.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-urban">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -730,8 +726,7 @@
                     <p>Siyuan Huang, <span class="advisor-name">Jiahui Jin</span>*, Xin Lin, Xigang Sun, Yukun Ban</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/im-poi.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-im-poi"
-                   data-figure="1" data-source="https://docs.qq.com/pdf/DVERDWUJPcHZES3JS">
+                <a class="figure-zoom" href="assets/papers/im-poi.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-im-poi">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -751,8 +746,7 @@
                     <p>Xigang Sun, <span class="advisor-name">Jiahui Jin</span>*, Hancheng Wang, Xiangguo Sun, Xiaoliang Wang, Jun Zhu</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/traffic.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-riding-the-wave"
-                   data-figure="1" data-source="https://www.ijcai.org/proceedings/2025/0369.pdf#page=1">
+                <a class="figure-zoom" href="assets/papers/traffic.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-riding-the-wave">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -772,8 +766,7 @@
                     <p>Wenchao Bai, Wenfei Fan, Shuhao Liu, Kehan Pang, Xiaoke Zhu, <span class="advisor-name">Jiahui Jin</span>*</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/gpu.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-graph-cleaning"
-                   data-figure="3" data-source="https://shuhaoliu.github.io/assets/papers/wenchao-sigmod25-miniclean-full.pdf#page=10">
+                <a class="figure-zoom" href="assets/papers/gpu.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-graph-cleaning">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -793,8 +786,7 @@
                     <p>Haojia Zhu, Zhicheng Li, <span class="advisor-name">Jiahui Jin</span>*</p>
                   </div>
                 </a>
-                <a class="figure-zoom" href="assets/papers/ger.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-ger-llm"
-                   data-figure="2" data-source="https://aclanthology.org/2025.emnlp-main.1186.pdf#page=3">
+                <a class="figure-zoom" href="assets/papers/ger.png" target="_blank" rel="noopener noreferrer" aria-haspopup="dialog" aria-describedby="paper-title-ger-llm">
                   <span class="visually-hidden" data-i18n="dir.original">查看原图</span>
                 </a>
               </article>
@@ -1078,14 +1070,12 @@
 
   </main>
 
-  <dialog id="paperViewer" class="paper-viewer" aria-labelledby="figureCaption">
+  <dialog id="paperViewer" class="paper-viewer" aria-labelledby="figureImage">
     <form method="dialog">
-      <p id="figureCaption"></p>
       <button type="submit" autofocus><span class="visually-hidden" data-i18n="figure.close">关闭大图</span></button>
     </form>
-    <img alt="">
+    <img id="figureImage" alt="">
     <div class="viewer-links">
-      <a class="figure-original" id="figureSource" target="_blank" rel="noopener noreferrer" data-i18n="figure.source">查看论文插图出处</a>
       <a class="figure-original" id="figureFile" target="_blank" rel="noopener noreferrer" data-i18n="dir.original">查看原图</a>
     </div>
   </dialog>

@@ -63,7 +63,6 @@ const I18N = {
     'dirs.dir1.topic4': 'Routing and pricing for language model services',
     'dirs.dir1.caption': 'How conflicting sources affect an agent’s answer',
     'dir.original': 'View full size',
-    'figure.source': 'View figure in paper',
     'figure.close': 'Close figure',
     'dir.papers': 'Related publications',
     'dirs.dir2.desc': 'Cleaning a large graph on one machine involves moving data between disk, main memory and GPU memory. We study how to schedule these transfers alongside computation, and how to distribute storage and processing at petabyte scale.',
@@ -514,9 +513,6 @@ document.addEventListener('DOMContentLoaded', () => {
     event.preventDefault();
     const image = link.closest('.paper').querySelector('.paper-figure img');
     prioritize(image);
-    const label = document.documentElement.lang === 'en' ? 'Fig.' : '图';
-    document.getElementById('figureCaption').textContent = label + ' ' + link.dataset.figure + ' · ' + image.alt;
-    document.getElementById('figureSource').href = link.dataset.source;
     figureFile.href = link.href;
     viewerImage.alt = image.alt;
     const version = ++zoomVersion;
@@ -997,7 +993,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!photos) {
       if (!holder.firstElementChild) {
         const file = {home:'gate-1440', news:'dome-3840', directions:'aerial-3840',
-          results:'portico-1536', members:'reflection-3840', join:'winter-1536'}[name];
+          results:'portico-1536', members:'landmark-800', join:'avenue-534'}[name];
         const legacy = new Image();
         legacy.alt = '';
         legacy.className = 'ready';

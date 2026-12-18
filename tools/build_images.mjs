@@ -49,7 +49,8 @@ try {
   for (const i of [2, 3, 4]) {
     await encode('research-' + i + '.jpg', 'research-' + i + '.webp', 1200, i === 2 ? .88 : .92, 400);
   }
-  for (const file of ['gate-1440', 'aerial-3840', 'dome-3840', 'winter-1536', 'portico-1536', 'reflection-3840']) {
+  for (const file of ['gate-1440', 'aerial-3840', 'dome-3840', 'winter-1536', 'portico-1536', 'reflection-3840',
+                      'landmark-800', 'avenue-534']) {
     const [name, width] = file.split('-');
     await encode('campus/' + file + '.webp', 'campus/' + name + '-fallback.jpg', width === '3840' ? 1400 : 900, .74, 420);
   }
