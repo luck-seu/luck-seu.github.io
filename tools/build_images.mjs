@@ -56,10 +56,15 @@ try {
     await encode('campus/' + file + '.webp', 'campus/' + name + '-fallback.jpg', width === '3840' ? 1400 : 900, .74, 420);
   }
   // Derive each cover directly from the original. Only the JPEG fallback needs a backup.
-  for (const file of ['arch-6240.jpg', 'motto-5383.jpg']) {
+  const photoWidths = [960, 1440, 1920, 2880, 3840];
+  for (const [file, widths] of [
+    ['arch-6240.jpg', photoWidths], ['motto-5383.jpg', photoWidths], ['autumn-5917.jpg', photoWidths],
+    // The original sunset JPEG is smaller than its 1920px WebP.
+    ['sunset-2053.jpg', [960, 1440]]
+  ]) {
     const source = 'campus/' + file;
     const base = 'campus/' + file.split('-')[0] + '-';
-    for (const width of [960, 1440, 1920, 2880, 3840]) {
+    for (const width of widths) {
       await encode(source, base + width + '.webp', width, .93);
     }
     await encode(source, base + 'fallback.jpg', 1440, .87, 420);

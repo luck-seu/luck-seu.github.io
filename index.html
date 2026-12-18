@@ -10,15 +10,13 @@
     // Start only the current page's photo, without waiting for CSS or the deferred script.
     // The same Image is adopted by the header, including when navigation was anticipated.
     const campusPhotos = (() => {
-      const wide = [1280, 1920, 2880, 3840];
       const photo = [960, 1440, 1920, 2880, 3840];
       const sources = {
-        home: ['gate', [800, 1440], 1082],
-        news: ['dome', wide, 1200],
-        directions: ['aerial', wide, 1200],
-        results: ['portico', [768, 1152, 1536], 1024],
-        members: ['arch', photo, 4160, 6240],
-        join: ['motto', photo, 3034, 5383]
+        home: ['aerial', [1280, 1920, 2880, 3840], 1200],
+        news: ['autumn', photo, 3822, 5917],
+        directions: ['arch', photo, 4160, 6240],
+        results: ['sunset', [960, 1440], 1185, 2053],
+        members: ['motto', photo, 3034, 5383]
       };
       const images = new Map();
       function get(page) {
@@ -38,10 +36,11 @@
         return images.get(page);
       }
 
-      // Include the cropped part of each panorama, using the same DPR cap as the layout.
+      // On phones, allow enough vertical detail for wide panoramas cropped to portrait.
       function size(image, width, height) {
         const ratio = image.getAttribute('width') / image.getAttribute('height');
-        const limit = width <= 680 ? Math.floor(1920 / (devicePixelRatio || 1)) : Infinity;
+        const mobileWidth = navigator.connection?.saveData ? 1920 : Math.max(1920, 900 * ratio);
+        const limit = width <= 680 ? Math.floor(mobileWidth / (devicePixelRatio || 1)) : Infinity;
         const sizes = Math.ceil(Math.min(Math.max(width, height * ratio), limit)) + 'px';
         if (image.sizes !== sizes) image.sizes = sizes;
       }
@@ -71,10 +70,7 @@
         let height = clamp(320, Math.min(.64 * h, .43 * h + .15 * w), 768);
         if (w <= 680) height = clamp(268, Math.min(.53 * h, 1.06 * w), 480);
         if (w > h && h <= 500) height = clamp(232, .68 * h, 320);
-        if (page === 'home') {
-          height = Math.max(380, h);
-          if (w <= .75 * h) height = Math.min(height, 1.35 * w);
-        }
+        if (page === 'home') height = Math.min(Math.max(380, h), w * 5 / 3);
         // If browser chrome changes the small viewport or a gutter is reserved,
         // defer ambiguous candidates to the measured layout.
         if (matchMedia('(forced-colors:active)').matches ||
@@ -99,8 +95,8 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-61">
-  <script src="script.js?v=20261218-61" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-68">
+  <script src="script.js?v=20261218-67" defer></script>
 </head>
 <body>
 
@@ -176,34 +172,21 @@
           </div>
         </div>
         <div class="nav-group">
-          <a class="nav-link" href="#members" data-nav="members" aria-expanded="false" aria-controls="navMembers" data-i18n="nav.members">研究成员</a>
+          <a class="nav-link" href="#members" data-nav="members" aria-expanded="false" aria-controls="navMembers" data-i18n="nav.members">团队与招生</a>
           <div class="nav-panel" id="navMembers">
             <div class="nav-panel-inner">
               <div class="nav-summary">
-                <strong data-i18n="nav.members">研究成员</strong>
-                <p data-i18n="nav.membersSummary">认识导师、同学和毕业生，看看大家的课余生活。</p>
+                <strong data-i18n="nav.members">团队与招生</strong>
+                <p data-i18n="nav.membersSummary">认识研究组的导师、在读同学和毕业生，了解如何加入我们。</p>
               </div>
               <div class="nav-options">
                 <a href="#members-advisor" data-i18n="group.advisor">导师</a>
                 <a href="#members-phd" data-i18n="group.phd">博士生</a>
                 <a href="#members-master" data-i18n="group.master">硕士生</a>
                 <a href="#members-alumni" data-i18n="group.alumni">毕业生</a>
-                <a href="#members-photos" data-i18n="photo.title">团队合影</a>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="nav-group">
-          <a class="nav-link" href="#join" data-nav="join" aria-expanded="false" aria-controls="navJoin" data-i18n="nav.join">加入我们</a>
-          <div class="nav-panel" id="navJoin">
-            <div class="nav-panel-inner">
-              <div class="nav-summary">
-                <strong data-i18n="nav.join">加入我们</strong>
-                <p data-i18n="nav.joinSummary">欢迎对科研感兴趣的本科生、硕士生和博士生联系我们。</p>
-              </div>
-              <div class="nav-options">
                 <a href="#join-info" data-i18n="nav.admissions">招生信息</a>
                 <a href="#join-contact" data-i18n="nav.contact">联系方式</a>
+                <a href="#members-photos" data-i18n="photo.title">团队合影</a>
               </div>
             </div>
           </div>
@@ -216,7 +199,7 @@
           <div class="nav-shortcuts">
             <a href="#home-intro" data-nav="home" data-i18n="nav.intro">研究组简介</a>
             <a href="#members-photos" data-nav="members" data-i18n="photo.title">团队合影</a>
-            <a href="#join-contact" data-nav="join" data-i18n="nav.contact">联系方式</a>
+            <a href="#join-contact" data-nav="members" data-i18n="nav.contact">联系方式</a>
           </div>
         </div>
       </nav>
@@ -237,7 +220,7 @@
     <section class="page active" data-page="home" id="page-home" aria-labelledby="homeTitle">
       <header class="page-hero">
         <div class="campus-photo" aria-hidden="true"></div>
-        <noscript><div class="campus-photo" aria-hidden="true"><img class="ready" src="assets/campus/gate-1440.webp" alt="" width="1440" height="1082"></div></noscript>
+        <noscript><div class="campus-photo" aria-hidden="true"><img class="ready" src="assets/campus/aerial-3840.webp" alt="" width="3840" height="1200"></div></noscript>
         <div class="hero-copy">
           <h1 id="homeTitle" data-i18n="home.heroTitle">泛在知识智能研究组</h1>
           <p class="home-affiliation" data-i18n="home.affiliation">东南大学 · 软件学院</p>
@@ -941,13 +924,12 @@
       </div>
     </section>
 
-    <!-- MEMBERS -->
+    <!-- TEAM AND ADMISSIONS -->
     <section class="page interior" data-page="members" id="page-members" aria-labelledby="membersTitle">
       <header class="page-hero">
         <div class="campus-photo" aria-hidden="true"></div>
         <div class="hero-copy">
-          <h1 class="page-title" id="membersTitle" data-i18n="nav.members">研究成员</h1>
-          <a class="group-photos-link" href="#members-photos" data-nav="members" data-i18n="photo.title">团队合影</a>
+          <h1 class="page-title" id="membersTitle" data-i18n="nav.members">团队与招生</h1>
         </div>
       </header>
       <div class="container">
@@ -1014,6 +996,28 @@
           </div>
         </section>
 
+        <section class="member-group" id="join" aria-labelledby="joinTitle">
+          <h2 id="joinTitle" data-i18n="nav.join">加入我们</h2>
+          <div class="join-layout">
+            <div id="join-info" class="join-info">
+              <h3 data-i18n="nav.admissions">招生信息</h3>
+              <p data-i18n="join.invitation">欢迎对数据智能体、大数据处理或城市计算感兴趣的本科生、硕士生和博士生联系我们。</p>
+              <a class="external-link" href="#directions" data-nav="directions" data-i18n="join.explore">了解研究方向</a>
+              <h3 data-i18n="join.discussion">研究与交流</h3>
+              <p data-i18n="join.support">导师根据每位同学的课题提供指导，研究组提供实验设备和经费支持。我们定期举办算法沙龙和论文研讨会，组织团队活动，也支持同学参加国际学术会议和学科竞赛。</p>
+            </div>
+            <section id="join-contact" class="join-contact" aria-labelledby="contactTitle">
+              <h3 id="contactTitle" data-i18n="nav.contact">联系方式</h3>
+              <p class="contact-name advisor-name" data-i18n="advisor.name">金嘉晖教授</p>
+              <a href="mailto:jjin@seu.edu.cn?subject=申请加入%20LUCK%20研究组" class="contact-address">jjin@seu.edu.cn</a>
+              <dl>
+                <dt data-i18n="join.wechat">微信公众号</dt>
+                <dd lang="zh-CN">LUCK 研究组</dd>
+              </dl>
+            </section>
+          </div>
+        </section>
+
         <section class="photo-wall" id="members-photos" aria-labelledby="photosTitle">
           <h2 class="section-title" id="photosTitle" data-i18n="photo.title">团队合影</h2>
           <div class="photo-track" id="photoTrack">
@@ -1034,36 +1038,6 @@
             </a>
           </div>
         </section>
-      </div>
-    </section>
-
-    <!-- JOIN -->
-    <section class="page interior" data-page="join" id="page-join" aria-labelledby="joinTitle">
-      <header class="page-hero">
-        <div class="campus-photo" aria-hidden="true"></div>
-        <div class="hero-copy">
-          <h1 class="page-title" id="joinTitle" data-i18n="nav.join">加入我们</h1>
-        </div>
-      </header>
-      <div class="container">
-        <div class="join-layout">
-          <div id="join-info" class="join-info">
-            <h2 data-i18n="nav.admissions">招生信息</h2>
-            <p data-i18n="join.invitation">欢迎对数据智能体、大数据处理或城市计算感兴趣的本科生、硕士生和博士生联系我们。</p>
-            <a class="external-link" href="#directions" data-nav="directions" data-i18n="join.explore">了解研究方向</a>
-            <h2 data-i18n="join.discussion">研究与交流</h2>
-            <p data-i18n="join.support">导师根据每位同学的课题提供指导，研究组提供实验设备和经费支持。我们定期举办算法沙龙和论文研讨会，组织团队活动，也支持同学参加国际学术会议和学科竞赛。</p>
-          </div>
-          <section id="join-contact" class="join-contact" aria-labelledby="contactTitle">
-            <h2 id="contactTitle" data-i18n="nav.contact">联系方式</h2>
-            <p class="contact-name advisor-name" data-i18n="advisor.name">金嘉晖教授</p>
-            <a href="mailto:jjin@seu.edu.cn?subject=申请加入%20LUCK%20研究组" class="contact-address">jjin@seu.edu.cn</a>
-            <dl>
-              <dt data-i18n="join.wechat">微信公众号</dt>
-              <dd lang="zh-CN">LUCK 研究组</dd>
-            </dl>
-          </section>
-        </div>
       </div>
     </section>
 
@@ -1094,8 +1068,7 @@
         <a href="#news" data-nav="news" data-i18n="nav.news">研究组新闻</a>
         <a href="#directions" data-nav="directions" data-i18n="nav.directions">研究方向</a>
         <a href="#results" data-nav="results" data-i18n="nav.results">研究成果</a>
-        <a href="#members" data-nav="members" data-i18n="nav.members">研究成员</a>
-        <a href="#join" data-nav="join" data-i18n="nav.join">加入我们</a>
+        <a href="#members" data-nav="members" data-i18n="nav.members">团队与招生</a>
       </nav>
       <div class="footer-bottom">
         <div class="footer-meta">

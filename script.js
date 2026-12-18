@@ -29,15 +29,14 @@ const I18N = {
     'nav.papers': 'Papers',
     'nav.projects': 'Projects',
     'nav.awards': 'Competitions & Awards',
-    'nav.members': 'Members',
-    'nav.membersSummary': 'Meet our advisor, students and alumni, and see photos of the group.',
+    'nav.members': 'Team & Admissions',
+    'nav.membersSummary': 'Meet our advisor, students and alumni, and learn how to join the group.',
     'group.advisor': 'Advisor',
     'group.phd': 'PhD Students',
     'group.master': 'Master’s Students',
     'group.alumni': 'Alumni',
     'photo.title': 'Group Photos',
     'nav.join': 'Join Us',
-    'nav.joinSummary': 'Undergraduates, master’s students and PhD students are welcome to get in touch.',
     'nav.admissions': 'Admissions',
     'nav.contact': 'Contact Us',
     'home.affiliation': 'School of Software, Southeast University',
@@ -994,8 +993,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // A cached pre-preload HTML document may still request the current script.
     if (!photos) {
       if (!holder.firstElementChild) {
-        const file = {home:'gate-1440', news:'dome-3840', directions:'aerial-3840',
-          results:'portico-1536', members:'arch-1920', join:'motto-1920'}[name];
+        const file = {home:'aerial-3840', news:'autumn-1920', directions:'arch-1920',
+          results:'sunset-1440', members:'motto-1920'}[name];
         const legacy = new Image();
         legacy.alt = '';
         legacy.className = 'ready';
@@ -1235,7 +1234,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const href = readerHref(id, language);
       if (link.getAttribute('href') !== href) link.href = href;
     }
-    if (root.dataset.page === 'join') {
+    if (root.dataset.page === 'members') {
       const subject = language === 'en' ? 'Joining the LUCK Research Group' : '申请加入 LUCK 研究组';
       for (const link of root.querySelectorAll('#join-contact a[href^="mailto:"]')) {
         link.href = link.href.split('?')[0] + '?subject=' + encodeURIComponent(subject);
