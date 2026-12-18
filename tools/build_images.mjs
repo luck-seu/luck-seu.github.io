@@ -1,14 +1,46 @@
-// Run with Node and playwright-core. Set CHROME_BIN if Chromium is installed separately.
+// Build only the lossless phone covers with Node and sharp (tested with 0.34.5):
+// node tools/build_images.mjs --portraits-only
+// Omit the flag to also rebuild previews with playwright-core and CHROME_BIN.
 // Only resize and encode existing local images. Originals and PDF links stay untouched.
-import { chromium } from 'playwright-core';
+import sharp from 'sharp';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../assets/', import.meta.url));
-const backups = {};
-const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
-try {
+
+// Keep the full 3:5 view at the 48% focal point, plus a few pixels for filtering.
+for (const [size, height] of [[1920, 600], [2880, 900]]) {
+  const source = readFileSync(join(root, 'campus/aerial-' + size + '.webp'));
+  const visible = height * 3 / 5;
+  const left = Math.floor((size - visible) * .48) - 3;
+  const width = visible + 7;
+  const region = {left, top: 0, width, height};
+  const pixels = await sharp(source).extract(region).raw().toBuffer();
+  // Preserve the original canvas geometry. Rescaling a narrower canvas rounds
+  // CSS object-fit to different device pixels on fractional screen sizes.
+  const result = await sharp(pixels, {raw: {width, height, channels: 3}})
+    .extend({left, right: size - width - left, top: 0, bottom: 0})
+    .webp({lossless: true, quality: 100, effort: 6}).toBuffer();
+  const decoded = await sharp(result).extract(region).raw().toBuffer();
+  if (!pixels.equals(decoded) || result.length >= source.length) {
+    throw Error('Expected a smaller, pixel-identical portrait for aerial-' + size);
+  }
+  writeFileSync(join(root, 'campus/aerial-portrait-' + size + '.webp'), result);
+}
+
+if (!process.argv.includes('--portraits-only')) {
+  const { chromium } = await import('playwright-core');
+  const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
+  try {
+    await buildPreviews(browser);
+  } finally {
+    await browser.close();
+  }
+}
+
+async function buildPreviews(browser) {
+  const backups = {};
   const page = await browser.newPage({offline: true});
 
   async function encode(source, output, width, quality, backupWidth) {
@@ -77,6 +109,4 @@ try {
   for (const [directory, images] of Object.entries(backups)) {
     writeFileSync(join(root, directory, 'fallbacks.json'), JSON.stringify(images, null, 1) + '\n');
   }
-} finally {
-  await browser.close();
 }

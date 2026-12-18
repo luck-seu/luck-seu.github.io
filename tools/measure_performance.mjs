@@ -55,12 +55,33 @@ async function withPage(device, measure) {
   } finally { await page.close(); }
 }
 
-async function cold(device, route) {
+async function cold(device, route, lang = 'en') {
   return withPage(device, async (page, cdp) => {
+    const covers = new Set();
+    let cancelled = 0;
+    page.on('request', request => {
+      if (request.url().includes('/assets/campus/')) covers.add(request);
+    });
+    page.on('requestfailed', request => {
+      if (covers.has(request) && request.failure()?.errorText === 'net::ERR_ABORTED') cancelled++;
+    });
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', network);
+    // A deferred script may finish after the title is already legible.
+    if (route === 'home' || route === 'news') {
+      await page.addInitScript(({route, lang}) => {
+        localStorage.setItem('luck-lang', lang);
+        function checkTitle() {
+          const copy = document.querySelector('#page-' + route + '.active .hero-copy');
+          if (copy?.checkVisibility({checkVisibilityCSS:true}) && getComputedStyle(copy).opacity >= .85) {
+            performance.mark('readable-title');
+          } else if (performance.now() < 12000) requestAnimationFrame(checkTitle);
+        }
+        requestAnimationFrame(checkTitle);
+      }, {route, lang});
+    }
     await page.goto(base + (route === 'rapid' ? 'home' : route), {waitUntil:'domcontentloaded'});
-    return page.evaluate(async route => {
+    const result = await page.evaluate(async route => {
       const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
       const frame = () => new Promise(requestAnimationFrame);
       let start = 0;
@@ -81,8 +102,9 @@ async function cold(device, route) {
               getComputedStyle(img).opacity >= .995) {
             const rect = img.getBoundingClientRect();
             if (rect.bottom > 0 && rect.top < innerHeight && rect.width && rect.height) {
-              const end = performance.getEntriesByName(img.currentSrc).at(-1)?.responseEnd;
-              return {visible:Math.round(performance.now() - start), transfer:end && Math.round(end - start),
+              const timing = performance.getEntriesByName(img.currentSrc).at(-1);
+              return {visible:Math.round(performance.now() - start), bytes:timing?.encodedBodySize,
+                transfer:timing && Math.round(timing.responseEnd - start),
                 file:new URL(img.currentSrc).pathname.split('/').pop()};
             }
           }
@@ -94,9 +116,15 @@ async function cold(device, route) {
         visible(route === 'home-research' ? '.research-slide.is-current img' : '.page.active .campus-photo img'),
         route === 'results' ? visible('.paper-figure img') : null
       ]);
-      return {visibleMs:main.visible, transferEndMs:main.transfer, file:main.file,
+      const title = performance.getEntriesByName('readable-title')[0];
+      const fontBytes = performance.getEntriesByType('resource')
+        .filter(entry => entry.name.includes('/assets/fonts/'))
+        .reduce((sum, entry) => sum + entry.encodedBodySize, 0);
+      return {visibleMs:main.visible, transferEndMs:main.transfer, file:main.file, bytes:main.bytes,
+        ...(title && {titleMs:Math.round(title.startTime), fontBytes}),
         ...(paper && {firstPaperMs:paper.visible})};
     }, route);
+    return {...result, coverRequests:covers.size, cancelledCovers:cancelled};
   });
 }
 
@@ -156,10 +184,13 @@ const output = {browser:browser.version(), profile, network, runs, medians:{}, s
 try {
   for (let i=0; i<runs; i++) {
     for (const device of Object.keys(profile)) {
-      const routes = device === 'mobile' ? ['home','results','home-research','rapid'] : ['home','results'];
-      for (const route of [...routes,'motion']) {
-        const key = device + '/' + route;
-        const value = await (route === 'motion' ? motion(device) : cold(device, route));
+      const routes = device === 'mobile' ?
+        ['home','news','directions','results','members','home-research','rapid'] : ['home','results'];
+      const cases = device === 'mobile' ? [...routes,'home:zh','news:zh','motion'] : [...routes,'motion'];
+      for (const test of cases) {
+        const [route, lang] = test.split(':');
+        const key = device + '/' + test;
+        const value = await (route === 'motion' ? motion(device) : cold(device, route, lang));
         (output.samples[key] ??= []).push(value);
         console.error(i+1, key, JSON.stringify(value));
       }

@@ -19,6 +19,7 @@
         members: ['motto', photo, 3034, 5383]
       };
       const images = new Map();
+      let portraitWidth = 0, portraitFailed = false;
       function get(page) {
         if (!images.has(page)) {
           const [, widths, height, originalWidth] = sources[page];
@@ -27,9 +28,10 @@
           image.decoding = 'async';
           image.addEventListener('load', () => {
             // A primed or cached image can be painted immediately on entry.
+            image.classList.toggle('portrait-strip', image.currentSrc.includes('/aerial-portrait-'));
             image.classList.add('ready');
             const timing = performance.getEntriesByName(image.currentSrc).at(-1);
-            if (!image.isConnected || timing?.transferSize === 0) image.classList.add('cached');
+            image.classList.toggle('cached', !image.isConnected || timing?.transferSize === 0);
           });
           images.set(page, image);
         }
@@ -38,22 +40,57 @@
 
       // On phones, allow enough vertical detail for wide panoramas cropped to portrait.
       function size(image, width, height) {
+        // During rotation the previously painted strip still needs to fill the
+        // screen. Select its replacement using the viewport, not that strip.
+        if (image.classList.contains('portrait-strip') && image.parentElement) {
+          height = Math.min(image.parentElement.clientHeight, width * 5 / 3);
+        }
         const ratio = image.getAttribute('width') / image.getAttribute('height');
         const mobileWidth = navigator.connection?.saveData ? 1920 : Math.max(1920, 900 * ratio);
         const limit = width <= 680 ? Math.floor(mobileWidth / (devicePixelRatio || 1)) : Infinity;
-        const sizes = Math.ceil(Math.min(Math.max(width, height * ratio), limit)) + 'px';
-        if (image.sizes !== sizes) image.sizes = sizes;
+        const pixels = Math.ceil(Math.min(Math.max(width, height * ratio), limit));
+        if (image.sizes !== pixels + 'px') image.sizes = pixels + 'px';
+        if (image !== images.get('home') || portraitFailed) return;
+
+        // Match the desktop panorama's resolution before cropping. The vertical
+        // variants contain the exact strip visible at the CSS 48% focal point.
+        const target = pixels * (devicePixelRatio || 1);
+        const portrait = width <= 680 && Math.abs(height - width * 5 / 3) <= 1 &&
+          matchMedia('(max-aspect-ratio:3/5)').matches && target > 1280 && target <= 2880;
+        const next = portrait ? (target <= 1920 ? 1920 : 2880) : 0;
+        if (next === portraitWidth) return;
+        portraitWidth = next;
+        if (image.srcset) image.srcset = sourceSet('home');
+      }
+      function sourceSet(page) {
+        if (page === 'home' && portraitWidth) return 'assets/campus/aerial-portrait-' + portraitWidth + '.webp';
+        const [file, widths,, originalWidth] = sources[page];
+        const base = 'assets/campus/' + file + '-';
+        const candidates = widths.map(w => base + w + '.webp ' + w + 'w');
+        if (originalWidth) candidates.push(base + originalWidth + '.jpg ' + originalWidth + 'w');
+        return candidates.join(', ');
+      }
+      function retryPanorama(image) {
+        if (!portraitWidth || image !== images.get('home') || !image.srcset) return false;
+        portraitFailed = true;
+        portraitWidth = 0;
+        image.srcset = sourceSet('home');
+        return true;
       }
       function load(page, priority) {
         const image = get(page);
         image.fetchPriority = priority;
         if (image.hasAttribute('src')) return;
-        const [file, widths,, originalWidth] = sources[page];
-        const base = 'assets/campus/' + file + '-';
-        const candidates = widths.map(w => base + w + '.webp ' + w + 'w');
-        if (originalWidth) candidates.push(base + originalWidth + '.jpg ' + originalWidth + 'w');
-        image.srcset = candidates.join(', ');
-        image.src = base + 'fallback.jpg';
+        image.srcset = sourceSet(page);
+        image.src = 'assets/campus/' + sources[page][0] + '-fallback.jpg';
+      }
+      function cancel(page) {
+        const image = images.get(page);
+        if (!image || image.complete) return;
+        // Clear both attributes together so cancellation cannot select the JPEG.
+        image.removeAttribute('src');
+        image.removeAttribute('srcset');
+        image.classList.remove('ready', 'cached', 'portrait-strip');
       }
 
       // Mirror the header's CSS only until its actual dimensions can be measured.
@@ -69,7 +106,12 @@
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
         let height = clamp(320, Math.min(.64 * h, .43 * h + .15 * w), 768);
         if (w <= 680) height = clamp(268, Math.min(.53 * h, 1.06 * w), 480);
-        if (w > h && h <= 500) height = clamp(232, .68 * h, 320);
+        const shortLandscape = w > h && h <= 500;
+        if (shortLandscape) height = clamp(232, .68 * h, 320);
+        if (page === 'news' && !shortLandscape) {
+          height = clamp(Math.max(w <= 680 ? 268 : 320, height * .9), w * 3822 / 5917, height * 1.1);
+        }
+        if (page === 'directions') height = clamp(height, 2 * height - w * 2 / 3, height * 1.03);
         if (page === 'home') height = Math.min(Math.max(380, h), w * 5 / 3);
         // If browser chrome changes the small viewport or a gutter is reserved,
         // defer ambiguous candidates to the measured layout.
@@ -83,20 +125,44 @@
       const id = location.hash.slice(1).split('?')[0] || 'home';
       const page = /^results-(paper|project|award)$/.test(id) ? 'results' : id;
       if (Object.prototype.hasOwnProperty.call(sources, page)) prime(page, 'high');
-      return {get, size, load, prime};
+      return {get, size, load, prime, cancel, retryPanorama};
     })();
-    // Set language early (default EN) to avoid flash of wrong language
-    (function () {
-      var lang = 'en';
+    // The header can render in the saved language before the deferred app arrives.
+    const headerEnglish = {
+      'nav.home': 'Home',
+      'nav.news': 'News Preview',
+      'nav.directions': 'Research',
+      'nav.results': 'Achievements',
+      'nav.members': 'Research Team',
+      'home.affiliation': 'School of Software, Southeast University',
+      'home.heroTitle': 'LUCK Research Group'
+    };
+    (() => {
+      let lang = 'en';
       try { if (localStorage.getItem('luck-lang') === 'zh') lang = 'zh'; } catch (e) {}
-      var d = document.documentElement;
-      d.setAttribute('data-lang', lang);
+      const d = document.documentElement;
+      d.dataset.lang = lang;
+      d.lang = lang === 'zh' ? 'zh-CN' : 'en';
       d.classList.add('i18n-boot');
-      setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
+      // The home cover fills the viewport. The news feed uses the same Latin
+      // face as the header, so neither route needs the full body fonts yet.
+      const route = location.hash.slice(1).split('?')[0] || 'home';
+      if (route === 'home' || route === 'news') {
+        d.classList.add('intro-fonts');
+        if (location.protocol !== 'file:') {
+          // Only the title face should compete with the stylesheet.
+          const link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'font';
+          link.crossOrigin = 'anonymous';
+          link.href = 'assets/fonts/' + (lang === 'zh' ? 'noto-sans-sc' : 'mona-sans') + '-critical.woff2';
+          document.head.append(link);
+        }
+      }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-68">
-  <script src="script.js?v=20261218-69" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-71">
+  <script src="script.js?v=20261218-71" defer></script>
 </head>
 <body>
 
@@ -1080,41 +1146,32 @@
   </footer>
 
   <script>
-    // Limit native lazy loading's look-ahead only while the current cover is pending.
-    // Observe the space reserved by the image, never the hidden image itself.
+    // Preserve the Chinese source so switching back never reads the translated label.
+    const html = document.documentElement;
+    if (html.dataset.lang === 'en') {
+      for (const el of document.querySelectorAll('.nav-link[data-i18n], .hero-copy [data-i18n]')) {
+        el.dataset.i18nOrig = el.textContent;
+        el.textContent = headerEnglish[el.dataset.i18n] ?? el.textContent;
+      }
+      document.getElementById('navLinks').setAttribute('aria-label', 'Main navigation');
+    }
+    html.classList.add('header-ready');
+    // Restore access to the static content if the main script cannot load.
+    setTimeout(() => {
+      if (html.classList.contains('i18n-boot')) html.classList.remove('i18n-boot', 'header-ready', 'intro-fonts');
+    }, 1200);
+
+    // Reserve the layout and reveal only nearby slots to native lazy loading.
+    // Scroll and resize are handled by the observer, including keyboard jumps.
     const firstScreen = (() => {
       let current;
       function release() { current?.stop(); }
       function start(page, cover) {
         if (current?.cover === cover) return;
         release();
-        if (!cover.hasAttribute('src') || cover.complete || !window.IntersectionObserver) return;
-        const home = page.id === 'page-home';
-        const images = page.querySelectorAll('.paper-figure img[loading="lazy"], .photo-track img[loading="lazy"]');
-        if (!home && !images.length) return;
-        const observer = new IntersectionObserver(entries => {
-          if (current?.stop !== stop) return;
-          for (const {target, isIntersecting} of entries) {
-            if (!isIntersecting) continue;
-            target.classList.remove('await-cover');
-            observer.unobserve(target);
-          }
-        }, {rootMargin: '32px'});
-        const timer = setTimeout(stop, 2400);
-        function stop() {
-          if (current?.stop !== stop) return;
-          current = null;
-          clearTimeout(timer);
-          cover.removeEventListener('load', stop);
-          cover.removeEventListener('error', stop);
-          observer.disconnect();
-          page.classList.remove('cover-first');
-          for (const image of images) image.parentElement.classList.remove('await-cover');
-        }
-        current = {cover, stop};
-        cover.addEventListener('load', stop);
-        cover.addEventListener('error', stop);
-        if (home) page.classList.add('cover-first');
+        if (!window.IntersectionObserver) return;
+        const slots = new Set();
+        const images = page.querySelectorAll(':is(.paper-figure, .photo-track, .research-image, .research-slide) img[loading="lazy"]');
         for (const image of images) {
           if (image.complete || image.closest('[hidden]')) continue;
           const slot = image.parentElement;
@@ -1122,22 +1179,49 @@
           if (!w || !h) continue;
           slot.style.setProperty('--image-ratio', w + '/' + h);
           slot.style.setProperty('--image-width', w + 'px');
-          slot.classList.add('await-cover');
-          observer.observe(slot);
+          slots.add(slot);
+        }
+        if (!slots.size) return;
+        let observer, timer;
+        function watch(margin) {
+          observer?.disconnect();
+          observer = new IntersectionObserver((entries, owner) => {
+            if (owner !== observer) return;
+            for (const {target, isIntersecting} of entries) {
+              if (!isIntersecting) continue;
+              target.classList.remove('await-cover');
+              slots.delete(target);
+              owner.unobserve(target);
+            }
+            if (!slots.size) stop();
+          }, {rootMargin: margin + 'px 0px'});
+          for (const slot of slots) observer.observe(slot);
+        }
+        function ready() {
+          clearTimeout(timer);
+          cover.removeEventListener('load', ready);
+          cover.removeEventListener('error', ready);
+          if (slots.size) watch(400);
+        }
+        function stop() {
+          current = null;
+          observer.disconnect();
+          observer = null;
+          for (const slot of slots) slot.classList.remove('await-cover');
+          slots.clear();
+          ready();
+        }
+        for (const slot of slots) slot.classList.add('await-cover');
+        current = {cover, stop};
+        if (cover.hasAttribute('src') && !cover.complete) {
+          watch(32);
+          cover.addEventListener('load', ready);
+          cover.addEventListener('error', ready);
+          timer = setTimeout(ready, 2400);
+        } else {
+          watch(400);
         }
       }
-      // A router-initiated reset to the top must not let the previous view
-      // release a newly started cover. Wheel and touch still respond before scroll.
-      window.addEventListener('scroll', () => { if (scrollY) release(); }, {passive: true});
-      for (const type of ['wheel', 'touchmove', 'resize', 'pagehide']) {
-        window.addEventListener(type, release, {passive: true});
-      }
-      window.addEventListener('keydown', event => {
-        if (['PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp', ' '].includes(event.key)) release();
-      });
-      document.addEventListener('focusin', event => {
-        if (current && event.target.closest('.paper, .photo-track, .home-research')) release();
-      });
       return {start, release};
     })();
 
@@ -1145,13 +1229,20 @@
     function showStaticPage(event) {
       const id = location.hash.slice(1).split('?')[0] || 'home';
       const target = document.getElementById(id);
-      const page = target?.closest('.page') || document.getElementById('page-' + id);
+      const newsAnchor = /^(news-|title-|year-)/.test(id);
+      const page = target?.closest('.page') || document.getElementById('page-' + (newsAnchor ? 'news' : id));
       if (!page) return;
       const previous = document.querySelector('.page.active');
       if (previous !== page) {
+        campusPhotos.cancel(previous.dataset.page);
         previous.classList.remove('active');
         page.classList.add('active');
       }
+      for (const link of document.querySelectorAll('.nav-link[data-nav]')) {
+        if (link.dataset.nav === page.dataset.page) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+      if (newsAnchor && !target) return;
       if (event) {
         firstScreen.release();
         if (target && !target.dataset.filter) target.scrollIntoView({block: 'start'});

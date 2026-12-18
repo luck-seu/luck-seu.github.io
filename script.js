@@ -9,27 +9,23 @@
 // 新增页面条目若带中文标签（如 rs-tag），请同步在此补充键值。
 const I18N = {
   en: {
+    ...(typeof headerEnglish === 'undefined' ? {} : headerEnglish),
     'doc.title': 'LUCK Research Group | Southeast University',
-    'nav.home': 'Home',
     'nav.homeSummary': 'Meet the LUCK Research Group at Southeast University and read our latest news.',
     'nav.intro': 'About LUCK',
     'news.preview': 'Latest updates',
-    'nav.news': 'News Preview',
     'nav.newsSummary': 'Browse paper acceptances and awards by year, with links to the original work.',
     'news.all': 'All news',
     'news.papers': 'Papers',
     'news.awards': 'Awards',
-    'nav.directions': 'Research',
     'nav.researchSummary': 'See how we study the decisions agents make, process large graphs and model urban traffic.',
     'dirs.dir1.title': 'Data Agents',
     'dirs.dir2.title': 'Big Data Processing',
     'dirs.dir3.title': 'Urban Computing',
-    'nav.results': 'Achievements',
     'nav.resultsSummary': 'Browse selected publications, research projects and awards.',
     'nav.papers': 'Papers',
     'nav.projects': 'Projects',
     'nav.awards': 'Competitions & Awards',
-    'nav.members': 'Research Team',
     'nav.membersSummary': 'Meet our advisor, students and alumni, and learn how to join the group.',
     'group.advisor': 'Advisor',
     'group.phd': 'PhD Students',
@@ -39,8 +35,6 @@ const I18N = {
     'nav.join': 'Join Us',
     'nav.admissions': 'Admissions',
     'nav.contact': 'Contact Us',
-    'home.affiliation': 'School of Software, Southeast University',
-    'home.heroTitle': 'LUCK Research Group',
     'home.lead': 'Led by ',
     'advisor.name': 'Prof. Jiahui Jin',
     'home.focus': ', we study data agents, large-scale graph processing and urban computing.',
@@ -273,29 +267,36 @@ document.addEventListener('DOMContentLoaded', () => {
   const pageLinks = [...menuItems.map(item => item.link), ...footerLinks.querySelectorAll('a[data-nav]')];
   const compact = window.matchMedia('(max-width: 960px), (hover: none)');
   const newsPage = document.getElementById('page-news');
-  const filterBtns = document.querySelectorAll('.filter-btn');
-  const resultGroups = document.querySelectorAll('[data-results-kind]');
-  const fileError = document.getElementById('pdfFileError');
-  const retryFile = document.getElementById('pdfRetry');
-
   // ---------- Navigation ----------
   // Desktop panels and the compact menu share one set of links.
   // Give the first screen and explicit navigation priority over speculative requests.
   let intentTimer, warming;
   const isReady = image => image.complete && image.naturalWidth > 0;
   const firstView = typeof firstScreen === 'undefined' ? null : firstScreen;
+  // Keep the small glyph sets as fallback while the full faces are fetched.
+  function useBodyFonts() {
+    document.documentElement.classList.replace('intro-fonts', 'body-fonts');
+  }
   function canAnticipate() {
     const connection = navigator.connection;
     return !document.hidden && navigator.onLine && !connection?.saveData &&
       !/^(slow-2g|2g|3g)$/.test(connection?.effectiveType) &&
       !(connection?.downlink < 1.5 || connection?.rtt >= 500);
   }
+  function stopWarming(destination) {
+    if (warming && warming !== destination) photos?.cancel?.(warming);
+    warming = null;
+  }
   function prefetchCover(link) {
+    const name = link.dataset.nav;
+    if (warming === name) return;
+    stopWarming();
     if (document.readyState !== 'complete' || !canAnticipate()) return;
     const current = activeCover?.querySelector('img');
     if (!current || (current.hasAttribute('src') && !isReady(current)) ||
-        (warming && !warming.complete) || link.getAttribute('aria-current') === 'page') return;
-    warming = photos?.prime(link.dataset.nav, 'low');
+        link.getAttribute('aria-current') === 'page') return;
+    const image = photos?.prime(name, 'low');
+    if (image && !image.complete) warming = name;
   }
   function anticipate(link) {
     clearTimeout(intentTimer);
@@ -309,8 +310,13 @@ document.addEventListener('DOMContentLoaded', () => {
   let hoverTimer, expandedLink;
   function showPanel(activeLink) {
     clearTimeout(hoverTimer);
-    if (!activeLink) clearTimeout(intentTimer);
+    if (!activeLink) {
+      clearTimeout(intentTimer);
+      stopWarming();
+    }
     if (activeLink === expandedLink) return;
+    // The desktop English panel is already covered by the initial Latin font.
+    if (activeLink && language === 'zh') useBodyFonts();
     expandedLink = activeLink;
     menuItems.forEach(({link, panel}) => {
       const expanded = link === activeLink;
@@ -327,6 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setMobileOpen(open) {
+    if (open) useBodyFonts();
     setFlag(navToggle, 'aria-expanded', open);
     navLinks.classList.toggle('mobile-open', open);
     const inert = compact.matches && !open;
@@ -406,29 +413,6 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   compact.addEventListener('change', closeNavigation);
 
-  // ---------- Results: the header shortcuts and the page filters share this state ----------
-  function selectFilter(filter) {
-    filterBtns.forEach(btn => {
-      const selected = btn.dataset.filter === filter;
-      btn.classList.toggle('active', selected);
-      setFlag(btn, 'aria-pressed', selected);
-    });
-    resultGroups.forEach(group => {
-      const hidden = group.dataset.resultsKind !== filter;
-      if (!hidden && filter !== 'paper') translate(group);
-      if (group.hidden !== hidden) group.hidden = hidden;
-    });
-    clearFileNotice();
-  }
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      firstView?.release();
-      selectFilter(btn.dataset.filter);
-      retryMissing();
-      history.replaceState(null, '', '#' + btn.id);
-    });
-  });
-
   const viewer = document.getElementById('paperViewer');
   const viewerImage = viewer.querySelector('img');
 
@@ -448,8 +432,9 @@ document.addEventListener('DOMContentLoaded', () => {
     image.src = failure.source;
   }
   function recoverImage(image) {
+    if (!image.hasAttribute('src') || photos?.retryPanorama?.(image)) return;
     if (missingImages.has(image)) {
-      if (image.src.startsWith('data:')) figureFailed(image);
+      if (image.src.startsWith('data:')) home?.figureFailed(image);
       return;
     }
     if (image.srcset && relevant(image)) {
@@ -463,7 +448,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const failure = {source};
     missingImages.set(image, failure);
     if (!relevant(image)) return;
-    if (location.protocol === 'file:' || !navigator.onLine) return figureFailed(image);
+    if (location.protocol === 'file:' || !navigator.onLine) return home?.figureFailed(image);
     const folder = source.slice(0, source.lastIndexOf('/') + 1);
     if (!backupLists.has(folder)) {
       const request = fetch(folder + 'fallbacks.json').then(response => {
@@ -480,7 +465,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // A brief outage can also affect the backup. Retry once without a reload.
         retried.add(image);
         setTimeout(() => retryImage(image, failure), 1500);
-      } else figureFailed(image);
+      } else home?.figureFailed(image);
     });
   }
   document.addEventListener('error', event => {
@@ -503,42 +488,30 @@ document.addEventListener('DOMContentLoaded', () => {
     image.loading = 'eager';
   }
 
-  // Keep the working preview visible while the full-size figure downloads.
-  const figureFile = document.getElementById('figureFile');
-  let zoomVersion = 0;
-  document.getElementById('resultsScroll').addEventListener('click', event => {
-    const link = event.target.closest('.figure-zoom');
-    if (!link || !viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    const image = link.closest('.paper').querySelector('.paper-figure img');
-    prioritize(image);
-    figureFile.href = link.href;
-    viewerImage.alt = image.alt;
-    const version = ++zoomVersion;
-    viewerImage.src = image.currentSrc || image.src;
-    viewer.showModal();
-    const original = new Image();
-    original.onload = async () => {
-      try { await original.decode?.(); } catch { return; }
-      if (version === zoomVersion && viewer.open && figureFile.href === link.href) {
-        viewerImage.src = original.src;
-      }
-    };
-    original.fetchPriority = 'high';
-    original.src = link.href;
-  });
-  viewer.addEventListener('click', event => {
-    if (event.target !== viewer) return;
-    const box = viewer.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) viewer.close();
-  });
-  viewer.addEventListener('close', () => {
-    if (!viewer.open) {
-      zoomVersion++;
-      viewerImage.removeAttribute('src');
+  // Suspend only previews already downloading. Native lazy images without a
+  // selected URL and decoded images need no changes when their page is hidden.
+  const suspendedPreviews = new WeakMap();
+  function suspendPreviews(page) {
+    const pending = [];
+    for (const image of page.querySelectorAll('img[loading][src]')) {
+      if (image.complete || !image.currentSrc || missingImages.has(image)) continue;
+      pending.push([image, image.getAttribute('src'), image.srcset]);
+      image.removeAttribute('src');
+      image.removeAttribute('srcset');
+      image.loading = 'lazy';
+      image.fetchPriority = 'low';
     }
-  });
+    if (pending.length) suspendedPreviews.set(page, pending);
+  }
+  function resumePreviews(page) {
+    const pending = suspendedPreviews.get(page);
+    if (!pending) return;
+    suspendedPreviews.delete(page);
+    for (const [image, source, sources] of pending) {
+      if (sources) image.srcset = sources;
+      image.src = source;
+    }
+  }
 
   // Use normal links so opening a paper preserves the current scroll and filters.
   const localPage = location.protocol === 'file:';
@@ -550,92 +523,156 @@ document.addEventListener('DOMContentLoaded', () => {
     return 'assets/reader/index.html?' + new URLSearchParams({paper: id, lang});
   }
 
-  // A dropped file stays on this device. Send it only to the tab created for this drop.
   const resultsPage = document.getElementById('page-results');
-  const canDropPdf = () => resultsPage.classList.contains('active') &&
-    !document.getElementById('results-project').classList.contains('active');
+  function initResults() {
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    const resultGroups = document.querySelectorAll('[data-results-kind]');
+    const fileError = document.getElementById('pdfFileError');
+    const retryFile = document.getElementById('pdfRetry');
 
-  function clearFileNotice() {
-    if (!fileError.hidden) fileError.hidden = true;
-    if (!retryFile.hidden) retryFile.hidden = true;
-    retryFile.onclick = null;
+    // ---------- Results: the header shortcuts and the page filters share this state ----------
+    function selectFilter(filter) {
+      filterBtns.forEach(btn => {
+        const selected = btn.dataset.filter === filter;
+        btn.classList.toggle('active', selected);
+        setFlag(btn, 'aria-pressed', selected);
+      });
+      resultGroups.forEach(group => {
+        const hidden = group.dataset.resultsKind !== filter;
+        if (!hidden && filter !== 'paper') translate(group);
+        if (group.hidden !== hidden) group.hidden = hidden;
+      });
+      clearFileNotice();
+    }
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        firstView?.release();
+        selectFilter(btn.dataset.filter);
+        retryMissing();
+        history.replaceState(null, '', '#' + btn.id);
+      });
+    });
+
+    // Keep the working preview visible while the full-size figure downloads.
+    const figureFile = document.getElementById('figureFile');
+    let zoomOriginal;
+    document.getElementById('resultsScroll').addEventListener('click', event => {
+      const link = event.target.closest('.figure-zoom');
+      if (!link || !viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const image = link.closest('.paper').querySelector('.paper-figure img');
+      prioritize(image);
+      figureFile.href = link.href;
+      viewerImage.alt = image.alt;
+      zoomOriginal?.removeAttribute('src');
+      viewerImage.src = image.currentSrc || image.src;
+      viewer.showModal();
+      const original = new Image();
+      zoomOriginal = original;
+      original.onload = async () => {
+        try { await original.decode?.(); } catch { return; }
+        if (original === zoomOriginal && viewer.open && figureFile.href === link.href) {
+          viewerImage.src = original.src;
+        }
+      };
+      original.fetchPriority = 'high';
+      original.src = link.href;
+    });
+    viewer.addEventListener('click', event => {
+      if (event.target !== viewer) return;
+      const box = viewer.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right ||
+          event.clientY < box.top || event.clientY > box.bottom) viewer.close();
+    });
+    viewer.addEventListener('close', () => {
+      if (!viewer.open) {
+        zoomOriginal?.removeAttribute('src');
+        zoomOriginal = null;
+        viewerImage.removeAttribute('src');
+      }
+    });
+
+    const canDropPdf = () => resultsPage.classList.contains('active') &&
+      !document.getElementById('results-project').classList.contains('active');
+
+    function clearFileNotice() {
+      if (!fileError.hidden) fileError.hidden = true;
+      if (!retryFile.hidden) retryFile.hidden = true;
+      retryFile.onclick = null;
+    }
+
+    // A dropped file stays on this device. Send it only to the tab created for this drop.
+    function openDroppedFile(file) {
+      clearFileNotice();
+      const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+      const url = sourceCheckout
+        ? URL.createObjectURL(file.slice(0, file.size, 'application/pdf'))
+        : 'assets/reader/index.html?local=1&lang=' + lang;
+      const reader = window.open(url, '_blank');
+      if (!reader) {
+        if (sourceCheckout) URL.revokeObjectURL(url);
+        retryFile.onclick = () => openDroppedFile(file);
+        retryFile.hidden = false;
+        retryFile.focus();
+        return;
+      }
+      if (sourceCheckout) {
+        reader.opener = null;
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        return;
+      }
+
+      function onReady(event) {
+        if (event.source !== reader || event.data !== 'luck-reader-ready') return;
+        if (localPage ? !['null', 'file://'].includes(event.origin) : event.origin !== location.origin) return;
+        cleanup();
+        reader.postMessage({type: 'luck-pdf', file}, localPage ? '*' : location.origin);
+      }
+      function cleanup() {
+        clearTimeout(timeout);
+        window.removeEventListener('message', onReady);
+        window.removeEventListener('pagehide', cleanup);
+      }
+      const timeout = setTimeout(cleanup, 30000);
+      window.addEventListener('message', onReady);
+      window.addEventListener('pagehide', cleanup);
+    }
+
+    async function previewLocalFile(file) {
+      if (!file) return;
+      clearFileNotice();
+      // Publisher sign-in and error pages sometimes get saved with a .pdf extension.
+      const header = await file.slice(0, 1024).text().catch(() => '');
+      if (!canDropPdf()) return;
+      if (!header.includes('%PDF-')) {
+        fileError.hidden = false;
+        fileError.scrollIntoView({block: 'nearest'});
+        return;
+      }
+      openDroppedFile(file);
+    }
+    resultsPage.addEventListener('dragover', event => {
+      if (!canDropPdf() || !event.dataTransfer.types.includes('Files')) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'copy';
+      resultsPage.classList.add('pdf-drop');
+    });
+    resultsPage.addEventListener('dragleave', event => {
+      if (!resultsPage.contains(event.relatedTarget)) resultsPage.classList.remove('pdf-drop');
+    });
+    resultsPage.addEventListener('drop', event => {
+      resultsPage.classList.remove('pdf-drop');
+      if (!canDropPdf() || !event.dataTransfer.files.length) return;
+      event.preventDefault();
+      previewLocalFile(event.dataTransfer.files[0]);
+    });
+
+    return {selectFilter, clearFileNotice, resultGroups};
   }
-
-  function openDroppedFile(file) {
-    clearFileNotice();
-    const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
-    const url = sourceCheckout
-      ? URL.createObjectURL(file.slice(0, file.size, 'application/pdf'))
-      : 'assets/reader/index.html?local=1&lang=' + lang;
-    const reader = window.open(url, '_blank');
-    if (!reader) {
-      if (sourceCheckout) URL.revokeObjectURL(url);
-      retryFile.onclick = () => openDroppedFile(file);
-      retryFile.hidden = false;
-      retryFile.focus();
-      return;
-    }
-    if (sourceCheckout) {
-      reader.opener = null;
-      setTimeout(() => URL.revokeObjectURL(url), 60000);
-      return;
-    }
-
-    function onReady(event) {
-      if (event.source !== reader || event.data !== 'luck-reader-ready') return;
-      if (localPage ? !['null', 'file://'].includes(event.origin) : event.origin !== location.origin) return;
-      cleanup();
-      reader.postMessage({type: 'luck-pdf', file}, localPage ? '*' : location.origin);
-    }
-    function cleanup() {
-      clearTimeout(timeout);
-      window.removeEventListener('message', onReady);
-      window.removeEventListener('pagehide', cleanup);
-    }
-    const timeout = setTimeout(cleanup, 30000);
-    window.addEventListener('message', onReady);
-    window.addEventListener('pagehide', cleanup);
-  }
-
-  async function previewLocalFile(file) {
-    if (!file) return;
-    clearFileNotice();
-    // Publisher sign-in and error pages sometimes get saved with a .pdf extension.
-    const header = await file.slice(0, 1024).text().catch(() => '');
-    if (!canDropPdf()) return;
-    if (!header.includes('%PDF-')) {
-      fileError.hidden = false;
-      fileError.scrollIntoView({block: 'nearest'});
-      return;
-    }
-    openDroppedFile(file);
-  }
-  resultsPage.addEventListener('dragover', event => {
-    if (!canDropPdf() || !event.dataTransfer.types.includes('Files')) return;
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
-    resultsPage.classList.add('pdf-drop');
-  });
-  resultsPage.addEventListener('dragleave', event => {
-    if (!resultsPage.contains(event.relatedTarget)) resultsPage.classList.remove('pdf-drop');
-  });
-  resultsPage.addEventListener('drop', event => {
-    resultsPage.classList.remove('pdf-drop');
-    if (!canDropPdf() || !event.dataTransfer.files.length) return;
-    event.preventDefault();
-    previewLocalFile(event.dataTransfer.files[0]);
-  });
 
   // ---------- News: the home preview and yearly archive use the same records ----------
-  const newsList = document.getElementById('newsList');
-  const newsYear = document.getElementById('newsYear');
-  const newsTypes = [...document.querySelectorAll('[data-news-type]')];
-  const newsEmpty = document.getElementById('newsEmpty');
-  const newsCount = document.getElementById('newsCount');
-  const byYear = new Map();
   const shortMonths = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
   const formatEmoji = {Oral: '🎤', Demo: '💻'};
-  let newsGroups, newsFilter;
 
   function newsEmoji(symbol) {
     return `<span class="news-emoji" aria-hidden="true">${symbol}</span>`;
@@ -701,278 +738,309 @@ document.addEventListener('DOMContentLoaded', () => {
       </article>`).join('');
   }
 
-  function renderArchive() {
-    for (const item of NEWS) {
-      const year = item.date.slice(0, 4);
-      if (!byYear.has(year)) {
-        byYear.set(year, []);
-        newsYear.add(new Option(year, year));
-      }
-      byYear.get(year).push(item);
-    }
-    // The rows and their kinds are stable across changes to type and year.
-    newsList.innerHTML = Array.from(byYear, ([year, items]) => `
-      <section class="news-year-group" data-year="${year}" aria-labelledby="year-${year}">
-        <h2 id="year-${year}">${year}</h2>
-        <div class="news-entries">
-          ${items.map(newsEntry).join('')}
-        </div>
-      </section>`).join('');
-    newsGroups = Array.from(newsList.children, group => ({
-      group, rows: Array.from(group.querySelectorAll('article'), row => ({
-        row, kinds: row.dataset.kind.split(' ')
-      }))
-    }));
-  }
+  function initNews() {
+    const newsList = document.getElementById('newsList');
+    const newsYear = document.getElementById('newsYear');
+    const newsTypes = [...document.querySelectorAll('[data-news-type]')];
+    const newsEmpty = document.getElementById('newsEmpty');
+    const newsCount = document.getElementById('newsCount');
+    const byYear = new Map();
+    let newsGroups, newsFilter;
 
-  function applyNewsFilter(params) {
-    const requestedType = params.get('type');
-    const type = newsTypes.some(btn => btn.dataset.newsType === requestedType) ? requestedType : 'all';
-    const year = byYear.has(params.get('year')) ? params.get('year') : 'all';
-    if (newsFilter?.type === type && newsFilter.year === year && newsFilter.language === language) return;
-    newsFilter = {type, year, language};
-    newsTypes.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.newsType === type));
-    if (newsYear.value !== year) newsYear.value = year;
-    let count = 0;
-    for (const {group, rows} of newsGroups) {
-      const inYear = year === 'all' || year === group.dataset.year;
-      let visible = 0;
-      for (const {row, kinds} of rows) {
-        const show = inYear && (type === 'all' || kinds.includes(type));
-        if (row.hidden === show) row.hidden = !show;
-        if (show) visible++;
+    function renderArchive() {
+      for (const item of NEWS) {
+        const year = item.date.slice(0, 4);
+        if (!byYear.has(year)) {
+          byYear.set(year, []);
+          newsYear.add(new Option(year, year));
+        }
+        byYear.get(year).push(item);
       }
-      if (group.hidden !== (visible === 0)) group.hidden = visible === 0;
-      count += visible;
+      // The rows and their kinds are stable across changes to type and year.
+      newsList.innerHTML = Array.from(byYear, ([year, items]) => `
+        <section class="news-year-group" data-year="${year}" aria-labelledby="year-${year}">
+          <h2 id="year-${year}">${year}</h2>
+          <div class="news-entries">
+            ${items.map(newsEntry).join('')}
+          </div>
+        </section>`).join('');
+      newsGroups = Array.from(newsList.children, group => ({
+        group, rows: Array.from(group.querySelectorAll('article'), row => ({
+          row, kinds: row.dataset.kind.split(' ')
+        }))
+      }));
     }
-    if (newsEmpty.hidden !== (count > 0)) newsEmpty.hidden = count > 0;
-    newsCount.textContent = language === 'en'
-      ? `${count} news ${count === 1 ? 'item' : 'items'}` : `共 ${count} 条新闻`;
-  }
 
-  function changeNewsFilter(type, year) {
-    const params = new URLSearchParams();
-    if (type !== 'all') params.set('type', type);
-    if (year !== 'all') params.set('year', year);
-    const hash = '#news' + (params.toString() ? '?' + params : '');
-    if (location.hash !== hash) history.pushState(null, '', hash);
-    applyNewsFilter(params);
+    function applyNewsFilter(params) {
+      const requestedType = params.get('type');
+      const type = newsTypes.some(btn => btn.dataset.newsType === requestedType) ? requestedType : 'all';
+      const year = byYear.has(params.get('year')) ? params.get('year') : 'all';
+      if (newsFilter?.type === type && newsFilter.year === year && newsFilter.language === language) return;
+      newsFilter = {type, year, language};
+      newsTypes.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.newsType === type));
+      if (newsYear.value !== year) newsYear.value = year;
+      let count = 0;
+      for (const {group, rows} of newsGroups) {
+        const inYear = year === 'all' || year === group.dataset.year;
+        let visible = 0;
+        for (const {row, kinds} of rows) {
+          const show = inYear && (type === 'all' || kinds.includes(type));
+          if (row.hidden === show) row.hidden = !show;
+          if (show) visible++;
+        }
+        if (group.hidden !== (visible === 0)) group.hidden = visible === 0;
+        count += visible;
+      }
+      if (newsEmpty.hidden !== (count > 0)) newsEmpty.hidden = count > 0;
+      newsCount.textContent = language === 'en'
+        ? `${count} news ${count === 1 ? 'item' : 'items'}` : `共 ${count} 条新闻`;
+    }
+
+    function changeNewsFilter(type, year) {
+      const params = new URLSearchParams();
+      if (type !== 'all') params.set('type', type);
+      if (year !== 'all') params.set('year', year);
+      const hash = '#news' + (params.toString() ? '?' + params : '');
+      if (location.hash !== hash) history.pushState(null, '', hash);
+      applyNewsFilter(params);
+    }
+    newsTypes.forEach(btn => btn.addEventListener('click', () => changeNewsFilter(btn.dataset.newsType, newsYear.value)));
+    newsYear.addEventListener('change', () => {
+      const selected = newsTypes.find(btn => btn.getAttribute('aria-pressed') === 'true');
+      changeNewsFilter(selected.dataset.newsType, newsYear.value);
+    });
+    document.getElementById('clearNews').addEventListener('click', () => {
+      changeNewsFilter('all', 'all');
+      newsTypes[0].focus({preventScroll: true});
+    });
+
+    renderArchive();
+    return applyNewsFilter;
   }
-  newsTypes.forEach(btn => btn.addEventListener('click', () => changeNewsFilter(btn.dataset.newsType, newsYear.value)));
-  newsYear.addEventListener('change', () => {
-    const selected = newsTypes.find(btn => btn.getAttribute('aria-pressed') === 'true');
-    changeNewsFilter(selected.dataset.newsType, newsYear.value);
-  });
-  document.getElementById('clearNews').addEventListener('click', () => {
-    changeNewsFilter('all', 'all');
-    newsTypes[0].focus({preventScroll: true});
-  });
 
   // The homepage accordion only changes the preview. Its links still open the full research sections.
-  const research = document.getElementById('home-research');
-  const tabs = [...research.querySelectorAll('[role="tab"]')];
-  const researchPanel = document.getElementById('researchPanel');
-  const preview = researchPanel.querySelector('.research-preview');
-  const slides = preview.querySelectorAll('.research-slide');
-  const marker = research.querySelector('.research-marker');
-  const figures = [...slides].map(slide => slide.querySelector('img'));
-  let selectedTopic = 0;
-  let shownTopic = 0;
-  let topicHoverTimer;
-  const failedTopics = new Set();
-  const homePage = research.closest('.page');
-  const onHome = () => homePage.classList.contains('active');
+  function initHome() {
+    renderPreview();
+    const research = document.getElementById('home-research');
+    const tabs = [...research.querySelectorAll('[role="tab"]')];
+    const researchPanel = document.getElementById('researchPanel');
+    const preview = researchPanel.querySelector('.research-preview');
+    const slides = preview.querySelectorAll('.research-slide');
+    const marker = research.querySelector('.research-marker');
+    const figures = [...slides].map(slide => slide.querySelector('img'));
+    let selectedTopic = 0;
+    let shownTopic = 0;
+    let topicHoverTimer;
+    const failedTopics = new Set();
+    const homePage = research.closest('.page');
+    const onHome = () => homePage.classList.contains('active');
 
-  function nextAvailable() {
-    for (let offset = 1; offset < tabs.length; offset++) {
-      const index = (selectedTopic + offset) % tabs.length;
-      if (!failedTopics.has(index)) return index;
-    }
-    return -1;
-  }
-
-  // The progress line is the clock. Pause it in place while the reader inspects a figure.
-  let inspecting = false;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const timers = tabs.map(tab => tab.querySelector('.research-timer'));
-  const rotation = timers[selectedTopic].animate?.(
-    [{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 5000, fill: 'both'}
-  );
-  rotation?.pause();
-  if (rotation) rotation.onfinish = () => {
-    // A click can reset the clock before a queued finish event is delivered.
-    if (rotation.playState === 'finished' && onHome()) {
-      const next = nextAvailable();
-      if (next !== -1) selectTopic(next);
-    }
-  };
-
-  function updateRotation() {
-    if (!rotation) return;
-    const reading = document.activeElement?.matches(
-      '.research-tab:focus-visible, .research-link:focus-visible, .research-preview:focus-visible'
-    );
-    const paused = document.hidden || !onHome() || reducedMotion.matches || !research.classList.contains('in-view') ||
-      inspecting || reading || shownTopic !== selectedTopic || !isReady(figures[selectedTopic]) ||
-      researchPanel.hasAttribute('aria-busy') || nextAvailable() === -1;
-    if (paused) {
-      if (rotation.playState !== 'paused') rotation.pause();
-    } else if (rotation.playState !== 'running') rotation.play();
-  }
-
-  for (const area of [research.querySelector('[role="tablist"]'), researchPanel]) {
-    area.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'touch') return;
-      inspecting = true;
-      updateRotation();
-    });
-    area.addEventListener('pointerleave', event => {
-      if (event.pointerType === 'touch') return;
-      inspecting = false;
-      updateRotation();
-    });
-  }
-  research.addEventListener('focusin', updateRotation);
-  research.addEventListener('focusout', updateRotation);
-  reducedMotion.addEventListener('change', updateRotation);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      cancelTopicHover();
-      inspecting = false;
-      decodeVersion++;
-    } else if (onHome()) showFigure(selectedTopic);
-    updateRotation();
-  });
-
-  // Never replace a working slide with a broken image or a stale decode.
-  let decodeVersion = 0;
-  function bindPreview(index) {
-    const tab = tabs[index];
-    const link = tab.nextElementSibling;
-    researchPanel.setAttribute('aria-labelledby', tab.id);
-    researchPanel.removeAttribute('aria-busy');
-    preview.removeAttribute('aria-disabled');
-    preview.setAttribute('href', link.hash);
-    preview.setAttribute('aria-labelledby', link.getAttribute('aria-labelledby'));
-  }
-  function disablePreview() {
-    preview.removeAttribute('href');
-    preview.setAttribute('aria-disabled', 'true');
-  }
-  function figureFailed(image) {
-    const index = figures.indexOf(image);
-    if (index < 0) return;
-    failedTopics.add(index);
-    if (!onHome() || index !== selectedTopic) return;
-    const previous = isReady(figures[shownTopic]) && !failedTopics.has(shownTopic);
-    const next = previous ? shownTopic : nextAvailable();
-    if (next !== -1) selectTopic(next);
-    else {
-      // Keep the topic links usable even when every source is offline.
-      disablePreview();
-      researchPanel.removeAttribute('aria-busy');
-      updateRotation();
-    }
-  }
-  async function showFigure(index) {
-    const image = figures[index];
-    if (!onHome() || document.hidden || index !== selectedTopic || !isReady(image)) return;
-    const version = ++decodeVersion;
-    const source = image.currentSrc;
-    try { await image.decode?.(); } catch { if (!isReady(image)) return; }
-    if (version !== decodeVersion || index !== selectedTopic || source !== image.currentSrc ||
-        !onHome() || document.hidden || !isReady(image)) return;
-    bindPreview(index);
-    if (shownTopic !== index) {
-      slides[shownTopic].classList.remove('is-current');
-      slides[index].classList.add('is-current');
-      shownTopic = index;
-    }
-    // Let the remaining native lazy images compete only once the selected one is ready.
-    if (canAnticipate()) researchPanel.classList.add('loaded');
-    updateRotation();
-  }
-  figures.forEach((image, index) => {
-    image.addEventListener('load', () => {
-      failedTopics.delete(index);
-      if (index === selectedTopic) showFigure(index);
-      // While retrying, keep the user's choice even if a different image arrives first.
-      else if (onHome() && failedTopics.has(selectedTopic) && missingImages.has(figures[selectedTopic]) &&
-               !researchPanel.hasAttribute('aria-busy')) selectTopic(index);
-      else if (onHome()) updateRotation();
-    });
-  });
-
-  function cancelTopicHover() {
-    clearTimeout(topicHoverTimer);
-    topicHoverTimer = null;
-  }
-
-  function selectTopic(index) {
-    cancelTopicHover();
-    const image = figures[index];
-    prioritize(image);
-    if (index === selectedTopic) {
-      if (missingImages.has(image)) retryImage(image);
-      else showFigure(index);
-      return;
-    }
-    if (rotation) {
-      rotation.pause();
-      rotation.currentTime = 0;
-      rotation.effect.target = timers[index];
-    }
-    decodeVersion++;
-    const previous = tabs[selectedTopic];
-    const tab = tabs[index];
-    selectedTopic = index;
-    previous.setAttribute('aria-selected', 'false');
-    previous.tabIndex = -1;
-    tab.setAttribute('aria-selected', 'true');
-    tab.tabIndex = 0;
-    marker.style.transform = 'translateY(' + index * 100 + '%)';
-    // Keep the previous artwork until decode completes, without a stale navigation target.
-    researchPanel.setAttribute('aria-busy', 'true');
-    disablePreview();
-    if (isReady(image)) showFigure(index);
-    else if (missingImages.has(image) && !navigator.onLine) figureFailed(image);
-    else retryImage(image);
-  }
-
-  tabs.forEach((tab, index) => {
-    const item = tab.closest('.research-item');
-    // Ignore rows crossed on the way to another topic. Clicks and keys remain immediate.
-    item.addEventListener('pointermove', event => {
-      if (event.pointerType === 'touch' || event.buttons || index === selectedTopic || topicHoverTimer) return;
-      topicHoverTimer = setTimeout(() => selectTopic(index), 70);
-    });
-    item.addEventListener('pointerleave', cancelTopicHover);
-    tab.addEventListener('click', () => selectTopic(index));
-    tab.addEventListener('keydown', event => {
-      let next;
-      switch (event.key) {
-        case 'ArrowDown': case 'ArrowRight': next = (index + 1) % tabs.length; break;
-        case 'ArrowUp': case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
-        case 'Home': next = 0; break;
-        case 'End': next = tabs.length - 1; break;
-        default: return;
+    function nextAvailable() {
+      for (let offset = 1; offset < tabs.length; offset++) {
+        const index = (selectedTopic + offset) % tabs.length;
+        if (!failedTopics.has(index)) return index;
       }
-      event.preventDefault();
-      selectTopic(next);
-      tabs[next].focus({preventScroll: true});
-    });
-  });
+      return -1;
+    }
 
-  if (window.IntersectionObserver) {
-    const researchObserver = new IntersectionObserver(([entry]) => {
-      const visible = onHome() && entry.intersectionRatio >= .25;
-      research.classList.toggle('in-view', visible);
-      if (visible) prioritize(figures[selectedTopic]);
-      if (entry.intersectionRatio < .25) cancelTopicHover();
-      if (!entry.isIntersecting) inspecting = false;
+    // The progress line is the clock. Pause it in place while the reader inspects a figure.
+    let inspecting = false;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const timers = tabs.map(tab => tab.querySelector('.research-timer'));
+    const rotation = timers[selectedTopic].animate?.(
+      [{transform: 'scaleX(0)'}, {transform: 'scaleX(1)'}], {duration: 5000, fill: 'both'}
+    );
+    rotation?.pause();
+    if (rotation) rotation.onfinish = () => {
+      // A click can reset the clock before a queued finish event is delivered.
+      if (rotation.playState === 'finished' && onHome()) {
+        const next = nextAvailable();
+        if (next !== -1) selectTopic(next);
+      }
+    };
+
+    function updateRotation() {
+      if (!rotation) return;
+      const reading = document.activeElement?.matches(
+        '.research-tab:focus-visible, .research-link:focus-visible, .research-preview:focus-visible'
+      );
+      const paused = document.hidden || !onHome() || reducedMotion.matches || !research.classList.contains('in-view') ||
+        inspecting || reading || shownTopic !== selectedTopic || !isReady(figures[selectedTopic]) ||
+        researchPanel.hasAttribute('aria-busy') || nextAvailable() === -1;
+      if (paused) {
+        if (rotation.playState !== 'paused') rotation.pause();
+      } else if (rotation.playState !== 'running') rotation.play();
+    }
+
+    for (const area of [research.querySelector('[role="tablist"]'), researchPanel]) {
+      area.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'touch') return;
+        inspecting = true;
+        updateRotation();
+      });
+      area.addEventListener('pointerleave', event => {
+        if (event.pointerType === 'touch') return;
+        inspecting = false;
+        updateRotation();
+      });
+    }
+    research.addEventListener('focusin', updateRotation);
+    research.addEventListener('focusout', updateRotation);
+    reducedMotion.addEventListener('change', updateRotation);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        cancelTopicHover();
+        inspecting = false;
+        decodeVersion++;
+      } else if (onHome()) showFigure(selectedTopic);
       updateRotation();
-    }, {threshold: [0, .25]});
-    researchObserver.observe(research);
+    });
+
+    // Never replace a working slide with a broken image or a stale decode.
+    let decodeVersion = 0;
+    function bindPreview(index) {
+      const tab = tabs[index];
+      const link = tab.nextElementSibling;
+      researchPanel.setAttribute('aria-labelledby', tab.id);
+      researchPanel.removeAttribute('aria-busy');
+      preview.removeAttribute('aria-disabled');
+      preview.setAttribute('href', link.hash);
+      preview.setAttribute('aria-labelledby', link.getAttribute('aria-labelledby'));
+    }
+    function disablePreview() {
+      preview.removeAttribute('href');
+      preview.setAttribute('aria-disabled', 'true');
+    }
+    function figureFailed(image) {
+      const index = figures.indexOf(image);
+      if (index < 0) return;
+      failedTopics.add(index);
+      if (!onHome() || index !== selectedTopic) return;
+      const previous = isReady(figures[shownTopic]) && !failedTopics.has(shownTopic);
+      const next = previous ? shownTopic : nextAvailable();
+      if (next !== -1) selectTopic(next);
+      else {
+        // Keep the topic links usable even when every source is offline.
+        disablePreview();
+        researchPanel.removeAttribute('aria-busy');
+        updateRotation();
+      }
+    }
+    async function showFigure(index) {
+      const image = figures[index];
+      if (!onHome() || document.hidden || index !== selectedTopic || !isReady(image)) return;
+      const version = ++decodeVersion;
+      const source = image.currentSrc;
+      try { await image.decode?.(); } catch { if (!isReady(image)) return; }
+      if (version !== decodeVersion || index !== selectedTopic || source !== image.currentSrc ||
+          !onHome() || document.hidden || !isReady(image)) return;
+      bindPreview(index);
+      if (shownTopic !== index) {
+        slides[shownTopic].classList.remove('is-current');
+        slides[index].classList.add('is-current');
+        shownTopic = index;
+      }
+      // Let the remaining native lazy images compete only once the selected one is ready.
+      if (canAnticipate()) researchPanel.classList.add('loaded');
+      updateRotation();
+    }
+    figures.forEach((image, index) => {
+      image.addEventListener('load', () => {
+        failedTopics.delete(index);
+        if (index === selectedTopic) showFigure(index);
+        // While retrying, keep the user's choice even if a different image arrives first.
+        else if (onHome() && failedTopics.has(selectedTopic) && missingImages.has(figures[selectedTopic]) &&
+                 !researchPanel.hasAttribute('aria-busy')) selectTopic(index);
+        else if (onHome()) updateRotation();
+      });
+    });
+
+    function cancelTopicHover() {
+      clearTimeout(topicHoverTimer);
+      topicHoverTimer = null;
+    }
+
+    function selectTopic(index) {
+      cancelTopicHover();
+      const image = figures[index];
+      prioritize(image);
+      if (index === selectedTopic) {
+        if (missingImages.has(image)) retryImage(image);
+        else showFigure(index);
+        return;
+      }
+      if (rotation) {
+        rotation.pause();
+        rotation.currentTime = 0;
+        rotation.effect.target = timers[index];
+      }
+      decodeVersion++;
+      const previous = tabs[selectedTopic];
+      const tab = tabs[index];
+      selectedTopic = index;
+      previous.setAttribute('aria-selected', 'false');
+      previous.tabIndex = -1;
+      tab.setAttribute('aria-selected', 'true');
+      tab.tabIndex = 0;
+      marker.style.transform = 'translateY(' + index * 100 + '%)';
+      // Keep the previous artwork until decode completes, without a stale navigation target.
+      researchPanel.setAttribute('aria-busy', 'true');
+      disablePreview();
+      if (isReady(image)) showFigure(index);
+      else if (missingImages.has(image) && !navigator.onLine) figureFailed(image);
+      else retryImage(image);
+    }
+
+    tabs.forEach((tab, index) => {
+      const item = tab.closest('.research-item');
+      // Ignore rows crossed on the way to another topic. Clicks and keys remain immediate.
+      item.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch' || event.buttons || index === selectedTopic || topicHoverTimer) return;
+        topicHoverTimer = setTimeout(() => selectTopic(index), 70);
+      });
+      item.addEventListener('pointerleave', cancelTopicHover);
+      tab.addEventListener('click', () => selectTopic(index));
+      tab.addEventListener('keydown', event => {
+        let next;
+        switch (event.key) {
+          case 'ArrowDown': case 'ArrowRight': next = (index + 1) % tabs.length; break;
+          case 'ArrowUp': case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+          case 'Home': next = 0; break;
+          case 'End': next = tabs.length - 1; break;
+          default: return;
+        }
+        event.preventDefault();
+        selectTopic(next);
+        tabs[next].focus({preventScroll: true});
+      });
+    });
+
+    if (window.IntersectionObserver) {
+      const researchObserver = new IntersectionObserver(([entry]) => {
+        const visible = onHome() && entry.intersectionRatio >= .25;
+        research.classList.toggle('in-view', visible);
+        if (visible) prioritize(figures[selectedTopic]);
+        if (entry.intersectionRatio < .25) cancelTopicHover();
+        if (!entry.isIntersecting) inspecting = false;
+        updateRotation();
+      }, {threshold: [0, .25]});
+      researchObserver.observe(research);
+    }
+
+    return {
+      figureFailed,
+      enter(target) {
+        if (target === research) prioritize(figures[selectedTopic]);
+        showFigure(selectedTopic);
+      },
+      leave() {
+        decodeVersion++;
+        inspecting = false;
+        cancelTopicHover();
+        research.classList.remove('in-view');
+        updateRotation();
+      }
+    };
   }
 
   const photos = typeof campusPhotos === 'undefined' ? null : campusPhotos;
@@ -1046,6 +1114,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function syncScroll(y) {
+    if (y > 0 && document.documentElement.classList.contains('intro-fonts')) useBodyFonts();
     if (pendingCover && y < coverBottom) {
       photos.load(pendingCover, 'high');
       pendingCover = null;
@@ -1101,12 +1170,15 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ---------- Page switching ----------
-  // Resolve generated news anchors before looking them up in the document.
+  // Build each page's controls once, on first entry. Plain hash links and the
+  // offline ZIP use the same synchronous route, without a second script fetch.
+  let home, results, filterNews;
   let activePage = document.querySelector('.page.active');
   let highlightTimer;
   function switchPage(hash, moveFocus = true) {
     const [id, query] = (hash.slice(1) || 'home').split('?');
-    if (/^(news-|title-|year-)/.test(id)) translate(newsPage);
+    // Resolve generated news anchors before looking them up in the document.
+    if (/^(news-|title-|year-)/.test(id)) filterNews ??= initNews();
     const target = document.getElementById(id);
     const page = target?.closest('.page') || document.getElementById('page-' + id);
     if (!page) {
@@ -1116,26 +1188,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const name = page.dataset.page;
     const section = target && !target.dataset.filter;
     if (page !== activePage || section || target?.dataset.filter) firstView?.release();
+    // Consume the matching hover request before closing the menu. Completed
+    // covers stay in the image map for instant back/forward navigation.
+    stopWarming(section ? null : name);
+    if (page !== activePage) {
+      photos?.cancel?.(activePage.dataset.page);
+      suspendPreviews(activePage);
+      resumePreviews(page);
+    }
     // Start the destination before translating and measuring. Anchor visits skip
     // the off-screen header until the user actually scrolls back up to it.
     if (!section) photos?.prime(name, 'high');
-    if (target === research) prioritize(figures[selectedTopic]);
+    if (section || (name !== 'home' && name !== 'news')) useBodyFonts();
+    if (name === 'home') home ??= initHome();
+    if (page === newsPage) filterNews ??= initNews();
+    if (page === resultsPage) results ??= initResults();
     if (viewer.open) viewer.close();
-    clearFileNotice();
+    if (activePage === resultsPage && page !== activePage) results?.clearFileNotice();
     closeNavigation();
     translate(page);
-    if (page === newsPage) applyNewsFilter(new URLSearchParams(query));
-    if (page === resultsPage) selectFilter(target?.dataset.filter || 'paper');
+    if (page === newsPage) filterNews(new URLSearchParams(query));
+    if (page === resultsPage) results.selectFilter(target?.dataset.filter || 'paper');
 
     if (page !== activePage || !activeCover) {
       if (page !== activePage) {
-        if (activePage.dataset.page === 'home') {
-          decodeVersion++;
-          inspecting = false;
-          cancelTopicHover();
-          research.classList.remove('in-view');
-          updateRotation();
-        }
+        if (activePage.dataset.page === 'home') home?.leave();
         activePage.classList.remove('active');
         page.classList.add('active');
         activePage = page;
@@ -1148,7 +1225,7 @@ document.addEventListener('DOMContentLoaded', () => {
       showCover(page, section);
     }
     retryMissing();
-    if (onHome()) showFigure(selectedTopic);
+    if (name === 'home') home.enter(target);
 
     clearTimeout(highlightTimer);
     document.querySelector('.nav-arrival')?.classList.remove('nav-arrival');
@@ -1201,16 +1278,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function translate(root) {
     let copy = translations.get(root);
     if (!copy) {
-      // Build English news once, before collecting the reader links whose locale can change.
-      if (root.dataset.page === 'home') renderPreview();
-      if (root === newsPage) renderArchive();
       // The project and award lists are independent panels, translated when selected.
       const labels = root === resultsPage
         ? '[data-i18n]:not([data-results-kind="project"] *, [data-results-kind="award"] *)'
         : '[data-i18n]';
       copy = {
         labels: Array.from(root.querySelectorAll(labels), el => {
-          const zh = el.textContent;
+          const zh = el.dataset.i18nOrig ?? el.textContent;
           return {el, zh, en: I18N.en[el.dataset.i18n] ?? zh};
         }),
         images: Array.from(root.querySelectorAll('[data-alt-en]'), el => (
@@ -1241,7 +1315,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     if (root === resultsPage) {
-      for (const group of resultGroups) {
+      for (const group of results.resultGroups) {
         if (!group.hidden && group.dataset.resultsKind !== 'paper') translate(group);
       }
     }
@@ -1267,7 +1341,7 @@ document.addEventListener('DOMContentLoaded', () => {
     footerLinks.setAttribute('aria-label', lang === 'en' ? 'Footer navigation' : '页脚导航');
     if (first) return;
     translate(activePage);
-    if (activePage.dataset.page === 'news') applyNewsFilter(new URLSearchParams(location.hash.split('?')[1]));
+    if (activePage === newsPage) filterNews(new URLSearchParams(location.hash.split('?')[1]));
     updateTitle();
     if (navLinks.classList.contains('mobile-open')) updateToggleLabel();
     else closeNavigation();
@@ -1287,6 +1361,6 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const image of document.images) {
     if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
   }
-  document.documentElement.classList.remove('i18n-boot');
+  document.documentElement.classList.remove('i18n-boot', 'header-ready');
   if (typeof showStaticPage === 'function') window.removeEventListener('hashchange', showStaticPage);
 });
