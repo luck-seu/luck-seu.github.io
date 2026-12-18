@@ -837,26 +837,32 @@ html.i18n-boot .research-slide img[loading="lazy"],
   }
 }
 .paper--wide{grid-column:span 2}
-.paper--center{grid-column:1/-1;width:70%;justify-self:center}
+.paper--center{grid-column:1/-1;width:76%;justify-self:center}
+/* Blend the white paper scans into the page, including inside paint containment. */
+.paper:not(.paper--text) > .paper-link{background-color:var(--paper)}
 .paper-figure{
-  position:relative;display:flex;align-items:center;justify-content:center;
-  height:clamp(265px,26vw,382px);padding:clamp(24px,2.1vw,32px);
-  isolation:isolate;background:var(--paper-inset);
+  display:flex;align-items:center;justify-content:center;
+  height:clamp(265px,26vw,382px);
 }
 .paper--center .paper-figure{height:auto;aspect-ratio:1.85}
 .paper-figure img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply}
 .figure-zoom{
-  position:absolute;top:0;right:0;width:40px;height:40px;display:grid;place-items:center;cursor:zoom-in;
+  width:40px;height:40px;display:grid;place-items:center;cursor:zoom-in;
+  margin-left:auto;color:var(--muted);
 }
 .figure-zoom:is(:hover,:focus-visible){color:var(--accent)}
 .figure-zoom::after{
-  content:"";width:14px;height:14px;
-  background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,
-             linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;
+  content:"";width:18px;height:18px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7.4'/%3E%3Cpath d='m15.5 15.5 5.7 5.7M7 10h6M10 7v6'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-.paper:has(.paper-badge) .paper-figure{padding-top:46px}
-.paper-figure + .paper-meta .paper-badge{
-  position:absolute;top:12px;left:12px;pointer-events:none;
+/* Give the zoom link its own target beside the metadata, clear of the artwork. */
+@supports (grid-template-rows:subgrid){
+  .paper:not(.paper--text){display:grid;grid-template-columns:minmax(0,1fr)}
+  .paper:not(.paper--text) > .paper-link{
+    display:grid;grid-area:1 / 1 / 4 / 2;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);
+  }
+  .paper-figure + .paper-meta{padding-right:36px}
+  .figure-zoom{grid-area:2 / 1;align-self:center;z-index:1;margin:8px -8px 0 auto}
 }
 .paper-meta{
   display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px;
@@ -864,6 +870,7 @@ html.i18n-boot .research-slide img[loading="lazy"],
 }
 .paper-meta .rs-venue{color:var(--accent);font-size:14px;font-weight:650}
 .paper-meta .rs-tag{margin-left:auto}
+.paper-meta:has(.paper-badge) .rs-tag{margin-left:0}
 .paper-copy h3{
   font:550 clamp(20px,1.65vw,25px)/1.28 var(--display);letter-spacing:-.025em;text-wrap:pretty;
   display:flex;align-items:start;justify-content:space-between;gap:14px;
@@ -884,23 +891,23 @@ html.i18n-boot .research-slide img[loading="lazy"],
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
   .paper-figure img{transition:transform .5s cubic-bezier(.2,.65,.35,1)}
   .figure-zoom::after,.paper-copy h3::after{transition:transform .3s ease}
-  .paper-link:hover .paper-figure img{transform:scale(1.025)}
-  .figure-zoom:hover::after{transform:rotate(90deg)}
+  .paper-link:hover .paper-figure img{transform:scale(1.012)}
+  .figure-zoom:hover::after{transform:scale(1.1)}
   .paper-link:hover .paper-copy h3::after{transform:translate(2px,-2px)}
 }
 @media(min-width:810px) and (max-width:1199px){
   .paper-grid{grid-template-columns:40fr 10fr 40fr;column-gap:5%}
-  .paper--center{width:80%}
+  .paper--center{width:86%}
 }
 @media(max-width:809px){
   .paper-grid{grid-template-columns:1fr;gap:40px}
   .paper--wide,.paper--center{grid-column:auto;width:100%}
-  .paper-figure,.paper--center .paper-figure{height:auto;min-height:42vw;aspect-ratio:auto;padding:25px 16px}
-  .paper-figure img{height:auto;max-height:min(88vw,460px)}
+  .paper-figure,.paper--center .paper-figure{height:auto;aspect-ratio:auto}
+  .paper-figure img,.paper-figure.await-cover::before{height:auto;max-height:min(106vw,640px)}
   .paper-figure.await-cover::before{
-    content:"";width:100%;aspect-ratio:var(--image-ratio);max-height:min(88vw,460px);
+    content:"";width:100%;aspect-ratio:var(--image-ratio);
   }
-  .figure-zoom::after{width:12px;height:12px}
+  .figure-zoom::after{width:17px;height:17px}
   .paper-meta,.paper--text .paper-meta{margin:12px 0 6px;gap:5px 8px}
   .paper--text > .paper-link{display:block;padding-top:14px}
   .paper--text .rs-tag{width:auto}
