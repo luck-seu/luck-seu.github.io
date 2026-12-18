@@ -121,7 +121,7 @@ const I18N = {
     'advisor.shortName': 'Jiahui Jin',
     'advisor.role': 'Professor · Vice Dean',
     'advisor.supervisor': 'PhD Supervisor',
-    'common.affil': 'School of Software, Southeast University',
+    'common.affil': 'School of Computer Science and Engineering, Southeast University',
     'advisor.homepage': 'Personal website',
     'alumni.note': 'Our graduates work at Huawei, Tencent, ByteDance, Alibaba, DiDi, Meituan and Microsoft, among other companies. Others have continued their studies in Shenzhen, Hong Kong and elsewhere.',
     'members.full': 'View the full directory',
@@ -1281,11 +1281,11 @@ document.addEventListener('DOMContentLoaded', () => {
       // The project and award lists are independent panels, translated when selected.
       const labels = root === resultsPage
         ? '[data-i18n]:not([data-results-kind="project"] *, [data-results-kind="award"] *)'
-        : '[data-i18n]';
+        : '[data-i18n], [data-name-en]';
       copy = {
         labels: Array.from(root.querySelectorAll(labels), el => {
           const zh = el.dataset.i18nOrig ?? el.textContent;
-          return {el, zh, en: I18N.en[el.dataset.i18n] ?? zh};
+          return {el, zh, en: el.dataset.nameEn ?? I18N.en[el.dataset.i18n] ?? zh};
         }),
         images: Array.from(root.querySelectorAll('[data-alt-en]'), el => (
           {el, zh: el.alt, en: el.dataset.altEn}
