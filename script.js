@@ -635,17 +635,26 @@ document.addEventListener('DOMContentLoaded', () => {
     return `<span class="paper-badge paper-badge--${style}">${item.format}</span>`;
   }
 
+  function newsEmoji(symbol) {
+    return `<span class="news-emoji" aria-hidden="true">${symbol}</span>`;
+  }
+
   function newsHeadline(item) {
-    const emoji = item.award ? '🏆' : (formatEmoji[item.format] || '🎉');
+    const celebration = newsEmoji(item.award ? '🎆' : '🎉');
+    const detail = item.award ? '🏆' : formatEmoji[item.format];
+    const suffix = detail ? `&nbsp;${newsEmoji(detail)}` : '';
+    return `${celebration}&nbsp;Congratulations to ${newsMessage(item)}${suffix}`;
+  }
+
+  function newsMessage(item) {
     const venue = `<span class="news-venue">${item.venue}</span>`;
-    const icon = `<span class="news-emoji" aria-hidden="true">${emoji}</span>`;
     if (item.reviewer) {
-      return `Congratulations to <strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February cycle of ${venue}!&nbsp;${icon}`;
+      return `<strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February cycle of ${venue}!`;
     }
     if (item.advisor) {
-      return `Congratulations to the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!&nbsp;${icon}`;
+      return `the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!`;
     }
-    const lead = `Congratulations to <strong>${item.author}</strong> and coauthors!&nbsp;${icon} ${item.subject}`;
+    const lead = `<strong>${item.author}</strong> and coauthors! ${item.subject}`;
     if (item.award) return `${lead} won the ${item.award.name} at ${venue}.`;
     if (item.format === 'Oral') return `${lead} was selected for an oral presentation at ${venue}.`;
     if (item.track === 'Main Conference') return `${lead} was accepted to the ${venue} main conference.`;
