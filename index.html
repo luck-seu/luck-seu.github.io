@@ -26,7 +26,12 @@
           const image = new Image(widths[widths.length - 1], height);
           image.alt = '';
           image.decoding = 'async';
-          image.addEventListener('load', () => image.classList.add('ready'));
+          image.addEventListener('load', () => {
+            // A primed or cached image can be painted immediately on entry.
+            image.classList.add('ready');
+            const timing = performance.getEntriesByName(image.currentSrc).at(-1);
+            if (!image.isConnected || timing?.transferSize === 0) image.classList.add('cached');
+          });
           images.set(page, image);
         }
         return images.get(page);
@@ -53,7 +58,11 @@
       function prime(page, priority) {
         const w = innerWidth, h = innerHeight;
         const image = get(page);
-        if (!w || !h || image.hasAttribute('src')) return;
+        if (image.hasAttribute('src')) {
+          if (priority === 'high') image.fetchPriority = priority;
+          return image;
+        }
+        if (!w || !h) return;
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
         let height = clamp(300, Math.min(.58 * h, .39 * h + .14 * w), 700);
         if (w <= 680) height = clamp(248, Math.min(.48 * h, .96 * w), 440);
@@ -78,9 +87,6 @@
       if (Object.prototype.hasOwnProperty.call(sources, page)) prime(page, 'high');
       return {get, size, load, prime};
     })();
-  </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-45">
-  <script>
     // Set language early (default EN) to avoid flash of wrong language
     (function () {
       var lang = 'en';
@@ -91,7 +97,8 @@
       setTimeout(function () { d.classList.remove('i18n-boot'); }, 1200);
     })();
   </script>
-  <script src="script.js?v=20261218-45" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261218-46">
+  <script src="script.js?v=20261218-46" defer></script>
 </head>
 <body>
 
@@ -217,10 +224,7 @@
         <button type="button" data-lang-opt="en" aria-label="English">EN</button>
       </div>
       <button type="button" class="nav-toggle" id="navToggle" aria-label="打开导航" aria-expanded="false" aria-controls="navLinks">
-        <svg width="36" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path class="menu-top" d="M0 12h36"/>
-          <path class="menu-bottom" d="M0 12h36"/>
-        </svg>
+        <span class="menu-icon" aria-hidden="true"></span>
       </button>
     </div>
   </header>
@@ -1114,6 +1118,67 @@
   </footer>
 
   <script>
+    // Limit native lazy loading's look-ahead only while the current cover is pending.
+    // Observe the space reserved by the image, never the hidden image itself.
+    const firstScreen = (() => {
+      let current;
+      function release() { current?.stop(); }
+      function start(page, cover) {
+        if (current?.cover === cover) return;
+        release();
+        if (!cover.hasAttribute('src') || cover.complete || !window.IntersectionObserver) return;
+        const home = page.id === 'page-home';
+        const images = page.querySelectorAll('.paper-figure img[loading="lazy"], .photo-track img[loading="lazy"]');
+        if (!home && !images.length) return;
+        const observer = new IntersectionObserver(entries => {
+          if (current?.stop !== stop) return;
+          for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting) continue;
+            target.classList.remove('await-cover');
+            observer.unobserve(target);
+          }
+        }, {rootMargin: '32px'});
+        const timer = setTimeout(stop, 2400);
+        function stop() {
+          if (current?.stop !== stop) return;
+          current = null;
+          clearTimeout(timer);
+          cover.removeEventListener('load', stop);
+          cover.removeEventListener('error', stop);
+          observer.disconnect();
+          page.classList.remove('cover-first');
+          for (const image of images) image.parentElement.classList.remove('await-cover');
+        }
+        current = {cover, stop};
+        cover.addEventListener('load', stop);
+        cover.addEventListener('error', stop);
+        if (home) page.classList.add('cover-first');
+        for (const image of images) {
+          if (image.complete || image.closest('[hidden]')) continue;
+          const slot = image.parentElement;
+          const w = image.getAttribute('width'), h = image.getAttribute('height');
+          if (!w || !h) continue;
+          slot.style.setProperty('--image-ratio', w + '/' + h);
+          slot.style.setProperty('--image-width', w + 'px');
+          slot.classList.add('await-cover');
+          observer.observe(slot);
+        }
+      }
+      // A router-initiated reset to the top must not let the previous view
+      // release a newly started cover. Wheel and touch still respond before scroll.
+      window.addEventListener('scroll', () => { if (scrollY) release(); }, {passive: true});
+      for (const type of ['wheel', 'touchmove', 'resize', 'pagehide']) {
+        window.addEventListener(type, release, {passive: true});
+      }
+      window.addEventListener('keydown', event => {
+        if (['PageDown', 'PageUp', 'End', 'Home', 'ArrowDown', 'ArrowUp', ' '].includes(event.key)) release();
+      });
+      document.addEventListener('focusin', event => {
+        if (current && event.target.closest('.paper, .photo-track, .home-research')) release();
+      });
+      return {start, release};
+    })();
+
     // Show the requested section and its cover even if the deferred app is slow or unavailable.
     function showStaticPage(event) {
       const id = location.hash.slice(1).split('?')[0] || 'home';
@@ -1126,6 +1191,7 @@
         page.classList.add('active');
       }
       if (event) {
+        firstScreen.release();
         if (target && !target.dataset.filter) target.scrollIntoView({block: 'start'});
         else window.scrollTo(0, 0);
       }
@@ -1144,17 +1210,7 @@
         campusPhotos.load(name, 'high');
       }
 
-      // Only defer the below-fold accordion while the home cover is in flight.
-      // Scrolling or a slow/failed cover must never leave a visible image waiting.
-      if (name === 'home' && !image.complete && !scrollY) {
-        const root = document.documentElement;
-        root.classList.add('cover-first');
-        const release = () => root.classList.remove('cover-first');
-        image.addEventListener('load', release, {once: true});
-        image.addEventListener('error', release, {once: true});
-        window.addEventListener('scroll', release, {once: true, passive: true});
-        setTimeout(release, 2400);
-      }
+      if (!scrollY && (!target || target.dataset.filter)) firstScreen.start(page, image);
     }
     showStaticPage();
     // The main router takes over these events once it has initialized.

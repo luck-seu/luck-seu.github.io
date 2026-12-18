@@ -1,0 +1,180 @@
+// Run with playwright-core and CHROME_BIN set to a local Chromium executable.
+// node tools/measure_performance.mjs [site-root] [runs=5] > results.json
+import { chromium } from 'playwright-core';
+import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { resolve, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
+import { once } from 'node:events';
+
+const root = resolve(process.argv[2] || fileURLToPath(new URL('..', import.meta.url)));
+const runs = Number(process.argv[3] || 5);
+if (!Number.isInteger(runs) || runs < 1) throw Error('Expected a positive run count');
+const types = {'.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript',
+  '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg',
+  '.json':'application/json', '.woff2':'font/woff2'};
+const cache = new Map();
+const server = createServer((req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  const file = resolve(root, path === '/' ? 'index.html' : '.' + path);
+  const ext = extname(file);
+  if (!file.startsWith(root + sep) || !types[ext]) return res.writeHead(404).end();
+  try {
+    const gzip = ['.html', '.css', '.js', '.svg', '.json'].includes(ext);
+    if (!cache.has(file)) {
+      const bytes = readFileSync(file);
+      cache.set(file, gzip ? gzipSync(bytes) : bytes);
+    }
+    const data = cache.get(file);
+    res.writeHead(200, {'Content-Type': types[ext], 'Content-Length': data.length,
+      'Cache-Control':'public,max-age=600', ...(gzip && {'Content-Encoding':'gzip'})});
+    res.end(data);
+  } catch { res.writeHead(404).end(); }
+});
+const browser = await chromium.launch({executablePath:process.env.CHROME_BIN, headless:true,
+  args:['--disable-gpu','--no-zygote']});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const base = 'http://127.0.0.1:' + server.address().port + '/#';
+const profile = {mobile: {width:390, height:844, dpr:3}, desktop: {width:1440, height:900, dpr:1}};
+const network = {offline:false, latency:100, downloadThroughput:5e6 / 8, uploadThroughput:2e6 / 8};
+
+async function withPage(device, measure) {
+  const {width, height, dpr} = profile[device];
+  const mobile = device === 'mobile';
+  const page = await browser.newPage({viewport:{width,height}, deviceScaleFactor:dpr,
+    isMobile:mobile, hasTouch:mobile, reducedMotion:'no-preference'});
+  try {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const cdp = await page.context().newCDPSession(page);
+    const result = await measure(page, cdp, mobile);
+    if (errors.length) throw Error(errors.join('\n'));
+    return result;
+  } finally { await page.close(); }
+}
+
+async function cold(device, route) {
+  return withPage(device, async (page, cdp) => {
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions', network);
+    await page.goto(base + (route === 'rapid' ? 'home' : route), {waitUntil:'domcontentloaded'});
+    return page.evaluate(async route => {
+      const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+      const frame = () => new Promise(requestAnimationFrame);
+      let start = 0;
+      if (route === 'rapid') {
+        await pause(160);
+        for (const name of ['results','directions','members']) {
+          document.querySelector('.footer-links [data-nav="' + name + '"]').click();
+          if (name !== 'members') await pause(220);
+        }
+        start = performance.now();
+      }
+      // Completion plus visible opacity, not just the end of a resource request.
+      async function visible(selector) {
+        while (performance.now() - start < 12000) {
+          const img = document.querySelector(selector);
+          if (img?.complete && img.naturalWidth && img.currentSrc &&
+              img.checkVisibility({checkVisibilityCSS:true, checkOpacity:true}) &&
+              getComputedStyle(img).opacity >= .995) {
+            const rect = img.getBoundingClientRect();
+            if (rect.bottom > 0 && rect.top < innerHeight && rect.width && rect.height) {
+              const end = performance.getEntriesByName(img.currentSrc).at(-1)?.responseEnd;
+              return {visible:Math.round(performance.now() - start), transfer:end && Math.round(end - start),
+                file:new URL(img.currentSrc).pathname.split('/').pop()};
+            }
+          }
+          await frame();
+        }
+        throw Error('Image never visible on ' + location.hash + ': ' + selector);
+      }
+      const [main, paper] = await Promise.all([
+        visible(route === 'home-research' ? '.research-slide.is-current img' : '.page.active .campus-photo img'),
+        route === 'results' ? visible('.paper-figure img') : null
+      ]);
+      return {visibleMs:main.visible, transferEndMs:main.transfer, file:main.file,
+        ...(paper && {firstPaperMs:paper.visible})};
+    }, route);
+  });
+}
+
+// Trace the opening only. A desktop hover starts after a 90 ms dwell.
+async function motion(device) {
+  return withPage(device, async (page, cdp, mobile) => {
+    await page.goto(base + 'home');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(600);
+    let layouts = 0;
+    cdp.on('Tracing.dataCollected', ({value}) => {
+      layouts += value.filter(e => e.name === 'Layout' && e.ph === 'X').length;
+    });
+    await cdp.send('Tracing.start', {categories:'devtools.timeline', transferMode:'ReportEvents'});
+    const opener = page.locator(mobile ? '#navToggle' : '.nav-link[data-nav="results"]');
+    if (mobile) await opener.tap();
+    else await opener.hover();
+    await page.waitForTimeout(700);
+    const done = once(cdp, 'Tracing.tracingComplete');
+    await cdp.send('Tracing.end');
+    await done;
+    if (await opener.getAttribute('aria-expanded') !== 'true') throw Error('Menu failed to open');
+    await page.keyboard.press('Escape');
+    if (!mobile) await page.mouse.move(1, 1);
+    await page.waitForTimeout(500);
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate:4});
+    const frames = await page.evaluate(async () => {
+      const frame = () => new Promise(requestAnimationFrame);
+      async function p95(update) {
+        let prev = await frame();
+        const samples = [];
+        for (let i = 1; i <= 80; i++) {
+          update?.(i / 80);
+          const now = await frame();
+          samples.push(now - prev);
+          prev = now;
+        }
+        return +samples.sort((a,b) => a-b)[Math.ceil(samples.length * .95) - 1].toFixed(2);
+      }
+      const y = document.getElementById('home-research').getBoundingClientRect().top + scrollY - 96;
+      const scrollP95Ms = await p95(f => scrollTo({top:y*f, behavior:'instant'}));
+      await new Promise(resolve => setTimeout(resolve, 300));
+      // Skip the idle part of the five-second clock, keeping its real finish handler and transition.
+      const clock = document.getAnimations().find(a => a.effect.target?.matches('.research-timer'));
+      if (clock?.playState !== 'running') throw Error('Research clock did not start');
+      const slide = document.querySelector('.research-slide.is-current');
+      clock.currentTime = clock.effect.getTiming().duration - 180;
+      const rotationP95Ms = await p95();
+      if (slide.classList.contains('is-current')) throw Error('Automatic rotation failed');
+      return {scrollP95Ms, rotationP95Ms};
+    });
+    return {menuLayouts:layouts, ...frames};
+  });
+}
+
+const output = {browser:browser.version(), profile, network, runs, medians:{}, samples:{}};
+try {
+  for (let i=0; i<runs; i++) {
+    for (const device of Object.keys(profile)) {
+      const routes = device === 'mobile' ? ['home','results','home-research','rapid'] : ['home','results'];
+      for (const route of [...routes,'motion']) {
+        const key = device + '/' + route;
+        const value = await (route === 'motion' ? motion(device) : cold(device, route));
+        (output.samples[key] ??= []).push(value);
+        console.error(i+1, key, JSON.stringify(value));
+      }
+    }
+  }
+  for (const [key, samples] of Object.entries(output.samples)) {
+    output.medians[key] = {};
+    for (const field of Object.keys(samples[0])) {
+      if (typeof samples[0][field] !== 'number') continue;
+      const values = samples.map(s => s[field]).sort((a,b) => a-b);
+      output.medians[key][field] = (values[Math.floor((runs-1)/2)] + values[Math.floor(runs/2)]) / 2;
+    }
+  }
+  console.log(JSON.stringify(output, null, 2));
+} finally {
+  await browser.close();
+  server.close();
+}

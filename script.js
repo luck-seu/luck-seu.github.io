@@ -284,13 +284,18 @@ document.addEventListener('DOMContentLoaded', () => {
   // Desktop panels and the compact menu share one set of links.
   // Give the first screen and explicit navigation priority over speculative requests.
   let intentTimer, warming;
-  function prefetchCover(link) {
+  const isReady = image => image.complete && image.naturalWidth > 0;
+  const firstView = typeof firstScreen === 'undefined' ? null : firstScreen;
+  function canAnticipate() {
     const connection = navigator.connection;
-    if (document.readyState !== 'complete' || document.hidden || !navigator.onLine || connection?.saveData ||
-        /^(slow-2g|2g|3g)$/.test(connection?.effectiveType) ||
-        connection?.downlink < 1.5 || connection?.rtt >= 500) return;
+    return !document.hidden && navigator.onLine && !connection?.saveData &&
+      !/^(slow-2g|2g|3g)$/.test(connection?.effectiveType) &&
+      !(connection?.downlink < 1.5 || connection?.rtt >= 500);
+  }
+  function prefetchCover(link) {
+    if (document.readyState !== 'complete' || !canAnticipate()) return;
     const current = activeCover?.querySelector('img');
-    if (!current || (current.hasAttribute('src') && !current.naturalWidth) ||
+    if (!current || (current.hasAttribute('src') && !isReady(current)) ||
         (warming && !warming.complete) || link.getAttribute('aria-current') === 'page') return;
     warming = photos?.prime(link.dataset.nav, 'low');
   }
@@ -419,7 +424,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   filterBtns.forEach(btn => {
     btn.addEventListener('click', () => {
+      firstView?.release();
       selectFilter(btn.dataset.filter);
+      retryMissing();
       history.replaceState(null, '', '#' + btn.id);
     });
   });
@@ -433,23 +440,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const missingImages = new Map();
   const candidates = new WeakMap();
   const retried = new WeakSet();
-  function retryImage(image) {
-    const source = missingImages.get(image);
-    if (!source || !navigator.onLine) return;
+  function relevant(image) {
+    return !document.hidden && image.isConnected && !image.closest('.page:not(.active), [hidden]');
+  }
+  function retryImage(image, failure = missingImages.get(image)) {
+    if (!failure || missingImages.get(image) !== failure || !relevant(image) || !navigator.onLine) return;
     missingImages.delete(image);
     if (candidates.has(image)) image.srcset = candidates.get(image);
-    image.src = source;
+    image.src = failure.source;
   }
   function recoverImage(image) {
-    if (image.srcset) {
+    if (missingImages.has(image)) {
+      if (image.src.startsWith('data:')) figureFailed(image);
+      return;
+    }
+    if (image.srcset && relevant(image)) {
       candidates.set(image, image.srcset);
       image.removeAttribute('srcset');
       return;
     }
     const source = image.getAttribute('src');
-    if (!source?.startsWith('assets/') || missingImages.has(image)) return;
-    missingImages.set(image, source);
-    if (location.protocol === 'file:' || !navigator.onLine) return;
+    if (!source?.startsWith('assets/')) return;
+    // Compare the attempt itself: a return visit may fail at the identical URL.
+    const failure = {source};
+    missingImages.set(image, failure);
+    if (!relevant(image)) return;
+    if (location.protocol === 'file:' || !navigator.onLine) return figureFailed(image);
     const folder = source.slice(0, source.lastIndexOf('/') + 1);
     if (!backupLists.has(folder)) {
       const request = fetch(folder + 'fallbacks.json').then(response => {
@@ -460,13 +476,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     backupLists.get(folder).then(list => {
       const thumbnail = list?.[source.slice(folder.length)];
-      if (missingImages.get(image) !== source) return;
+      if (missingImages.get(image) !== failure || !relevant(image)) return;
       if (thumbnail) image.src = thumbnail;
       else if (!retried.has(image)) {
         // A brief outage can also affect the backup. Retry once without a reload.
         retried.add(image);
-        setTimeout(() => retryImage(image), 1500);
-      }
+        setTimeout(() => retryImage(image, failure), 1500);
+      } else figureFailed(image);
     });
   }
   document.addEventListener('error', event => {
@@ -476,22 +492,22 @@ document.addEventListener('DOMContentLoaded', () => {
     for (const image of missingImages.keys()) retryImage(image);
   }
   window.addEventListener('online', retryMissing);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) retryMissing();
+  });
   window.addEventListener('pageshow', event => {
     if (event.persisted) retryMissing();
   });
 
-  // The logo may have failed before the deferred script started.
-  for (const image of document.images) {
-    if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
-  }
-
   function prioritize(image) {
+    image.parentElement.classList.remove('await-cover');
     image.fetchPriority = 'high';
     image.loading = 'eager';
   }
 
   // Keep the working preview visible while the full-size figure downloads.
   const figureFile = document.getElementById('figureFile');
+  let zoomVersion = 0;
   document.getElementById('resultsScroll').addEventListener('click', event => {
     const link = event.target.closest('.figure-zoom');
     if (!link || !viewer.showModal || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -503,11 +519,13 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('figureSource').href = link.dataset.source;
     figureFile.href = link.href;
     viewerImage.alt = image.alt;
-    viewerImage.src = image.currentSrc || image.srcset || image.src;
+    const version = ++zoomVersion;
+    viewerImage.src = image.currentSrc || image.src;
     viewer.showModal();
     const original = new Image();
-    original.onload = () => {
-      if (viewer.open && figureFile.href === link.href) {
+    original.onload = async () => {
+      try { await original.decode?.(); } catch { return; }
+      if (version === zoomVersion && viewer.open && figureFile.href === link.href) {
         viewerImage.src = original.src;
       }
     };
@@ -521,7 +539,10 @@ document.addEventListener('DOMContentLoaded', () => {
         event.clientY < box.top || event.clientY > box.bottom) viewer.close();
   });
   viewer.addEventListener('close', () => {
-    if (!viewer.open) viewerImage.removeAttribute('src');
+    if (!viewer.open) {
+      zoomVersion++;
+      viewerImage.removeAttribute('src');
+    }
   });
 
   // Use normal links so opening a paper preserves the current scroll and filters.
@@ -774,6 +795,17 @@ document.addEventListener('DOMContentLoaded', () => {
   let selectedTopic = 0;
   let shownTopic = 0;
   let topicHoverTimer;
+  const failedTopics = new Set();
+  const homePage = research.closest('.page');
+  const onHome = () => homePage.classList.contains('active');
+
+  function nextAvailable() {
+    for (let offset = 1; offset < tabs.length; offset++) {
+      const index = (selectedTopic + offset) % tabs.length;
+      if (!failedTopics.has(index)) return index;
+    }
+    return -1;
+  }
 
   // The progress line is the clock. Pause it in place while the reader inspects a figure.
   let inspecting = false;
@@ -785,7 +817,10 @@ document.addEventListener('DOMContentLoaded', () => {
   rotation?.pause();
   if (rotation) rotation.onfinish = () => {
     // A click can reset the clock before a queued finish event is delivered.
-    if (rotation.playState === 'finished') selectTopic((selectedTopic + 1) % tabs.length);
+    if (rotation.playState === 'finished' && onHome()) {
+      const next = nextAvailable();
+      if (next !== -1) selectTopic(next);
+    }
   };
 
   function updateRotation() {
@@ -793,8 +828,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const reading = document.activeElement?.matches(
       '.research-tab:focus-visible, .research-link:focus-visible, .research-preview:focus-visible'
     );
-    const paused = document.hidden || reducedMotion.matches || !research.classList.contains('in-view') ||
-      inspecting || reading || shownTopic !== selectedTopic || !figures[selectedTopic].naturalWidth;
+    const paused = document.hidden || !onHome() || reducedMotion.matches || !research.classList.contains('in-view') ||
+      inspecting || reading || shownTopic !== selectedTopic || !isReady(figures[selectedTopic]) ||
+      researchPanel.hasAttribute('aria-busy') || nextAvailable() === -1;
     if (paused) {
       if (rotation.playState !== 'paused') rotation.pause();
     } else if (rotation.playState !== 'running') rotation.play();
@@ -816,33 +852,70 @@ document.addEventListener('DOMContentLoaded', () => {
   research.addEventListener('focusout', updateRotation);
   reducedMotion.addEventListener('change', updateRotation);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) cancelTopicHover();
+    if (document.hidden) {
+      cancelTopicHover();
+      inspecting = false;
+      decodeVersion++;
+    } else if (onHome()) showFigure(selectedTopic);
     updateRotation();
   });
 
   // Never replace a working slide with a broken image or a stale decode.
   let decodeVersion = 0;
-  async function showFigure(index) {
-    const image = figures[index];
-    if (index !== selectedTopic || !image.naturalWidth) return;
-    const version = ++decodeVersion;
-    try { await image.decode?.(); } catch { if (!image.naturalWidth) return; }
-    if (index !== selectedTopic || version !== decodeVersion) return;
+  function bindPreview(index) {
     const tab = tabs[index];
     const link = tab.nextElementSibling;
     researchPanel.setAttribute('aria-labelledby', tab.id);
     researchPanel.removeAttribute('aria-busy');
+    preview.removeAttribute('aria-disabled');
     preview.setAttribute('href', link.hash);
     preview.setAttribute('aria-labelledby', link.getAttribute('aria-labelledby'));
-    slides[shownTopic].classList.remove('is-current');
-    slides[index].classList.add('is-current');
-    shownTopic = index;
+  }
+  function disablePreview() {
+    preview.removeAttribute('href');
+    preview.setAttribute('aria-disabled', 'true');
+  }
+  function figureFailed(image) {
+    const index = figures.indexOf(image);
+    if (index < 0) return;
+    failedTopics.add(index);
+    if (!onHome() || index !== selectedTopic) return;
+    const previous = isReady(figures[shownTopic]) && !failedTopics.has(shownTopic);
+    const next = previous ? shownTopic : nextAvailable();
+    if (next !== -1) selectTopic(next);
+    else {
+      // Keep the topic links usable even when every source is offline.
+      disablePreview();
+      researchPanel.removeAttribute('aria-busy');
+      updateRotation();
+    }
+  }
+  async function showFigure(index) {
+    const image = figures[index];
+    if (!onHome() || document.hidden || index !== selectedTopic || !isReady(image)) return;
+    const version = ++decodeVersion;
+    const source = image.currentSrc;
+    try { await image.decode?.(); } catch { if (!isReady(image)) return; }
+    if (version !== decodeVersion || index !== selectedTopic || source !== image.currentSrc ||
+        !onHome() || document.hidden || !isReady(image)) return;
+    bindPreview(index);
+    if (shownTopic !== index) {
+      slides[shownTopic].classList.remove('is-current');
+      slides[index].classList.add('is-current');
+      shownTopic = index;
+    }
+    // Let the remaining native lazy images compete only once the selected one is ready.
+    if (canAnticipate()) researchPanel.classList.add('loaded');
     updateRotation();
   }
   figures.forEach((image, index) => {
-    image.addEventListener('load', () => showFigure(index));
-    image.addEventListener('error', () => {
-      if (selectedTopic === index && missingImages.has(image)) researchPanel.removeAttribute('aria-busy');
+    image.addEventListener('load', () => {
+      failedTopics.delete(index);
+      if (index === selectedTopic) showFigure(index);
+      // While retrying, keep the user's choice even if a different image arrives first.
+      else if (onHome() && failedTopics.has(selectedTopic) && missingImages.has(figures[selectedTopic]) &&
+               !researchPanel.hasAttribute('aria-busy')) selectTopic(index);
+      else if (onHome()) updateRotation();
     });
   });
 
@@ -856,7 +929,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const image = figures[index];
     prioritize(image);
     if (index === selectedTopic) {
-      retryImage(image);
+      if (missingImages.has(image)) retryImage(image);
+      else showFigure(index);
       return;
     }
     if (rotation) {
@@ -873,12 +947,12 @@ document.addEventListener('DOMContentLoaded', () => {
     tab.setAttribute('aria-selected', 'true');
     tab.tabIndex = 0;
     marker.style.transform = 'translateY(' + index * 100 + '%)';
-    if (image.naturalWidth) {
-      showFigure(index);
-    } else {
-      researchPanel.setAttribute('aria-busy', 'true');
-      retryImage(image);
-    }
+    // Keep the previous artwork until decode completes, without a stale navigation target.
+    researchPanel.setAttribute('aria-busy', 'true');
+    disablePreview();
+    if (isReady(image)) showFigure(index);
+    else if (missingImages.has(image) && !navigator.onLine) figureFailed(image);
+    else retryImage(image);
   }
 
   tabs.forEach((tab, index) => {
@@ -907,11 +981,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (window.IntersectionObserver) {
     const researchObserver = new IntersectionObserver(([entry]) => {
-      research.classList.toggle('in-view', entry.intersectionRatio >= .25);
+      const visible = onHome() && entry.intersectionRatio >= .25;
+      research.classList.toggle('in-view', visible);
+      if (visible) prioritize(figures[selectedTopic]);
       if (entry.intersectionRatio < .25) cancelTopicHover();
       if (!entry.isIntersecting) inspecting = false;
       updateRotation();
-    }, {threshold: .25});
+    }, {threshold: [0, .25]});
     researchObserver.observe(research);
   }
 
@@ -1055,6 +1131,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     const name = page.dataset.page;
     const section = target && !target.dataset.filter;
+    if (page !== activePage || section || target?.dataset.filter) firstView?.release();
+    // Start the destination before translating and measuring. Anchor visits skip
+    // the off-screen header until the user actually scrolls back up to it.
+    if (!section) photos?.prime(name, 'high');
+    if (target === research) prioritize(figures[selectedTopic]);
     if (viewer.open) viewer.close();
     clearFileNotice();
     closeNavigation();
@@ -1065,6 +1146,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (page !== activePage || !activeCover) {
       if (page !== activePage) {
         if (activePage.dataset.page === 'home') {
+          decodeVersion++;
+          inspecting = false;
           cancelTopicHover();
           research.classList.remove('in-view');
           updateRotation();
@@ -1080,9 +1163,8 @@ document.addEventListener('DOMContentLoaded', () => {
       updateTitle();
       showCover(page, section);
     }
-    for (const image of missingImages.keys()) {
-      if (page.contains(image)) retryImage(image);
-    }
+    retryMissing();
+    if (onHome()) showFigure(selectedTopic);
 
     clearTimeout(highlightTimer);
     document.querySelector('.nav-arrival')?.classList.remove('nav-arrival');
@@ -1098,11 +1180,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (section) target.scrollIntoView({block: 'start'});
     else if (window.scrollY) window.scrollTo({top: 0});
     measureLayout();
+    if (moveFocus && !section && !window.scrollY && photos) firstView?.start(page, photos.get(name));
   }
 
   document.addEventListener('click', event => {
     const link = event.target.closest('a[data-nav], .nav-options a');
-    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!link || !link.hasAttribute('href') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     // On touch, the first tap previews the section. Tapping its title again follows the link.
     if (compact.matches && link.matches('.nav-link[aria-expanded="false"]') &&
@@ -1216,6 +1299,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   applyLang(document.documentElement.dataset.lang || 'en');
   switchPage(location.hash, false);
+  // The logo or a fast failed request may predate the deferred script.
+  for (const image of document.images) {
+    if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
+  }
   document.documentElement.classList.remove('i18n-boot');
   if (typeof showStaticPage === 'function') window.removeEventListener('hashchange', showStaticPage);
 });
