@@ -57,6 +57,9 @@
       };
       // Keep the original news aspect ratio as the common header height reference.
       const wideNews = ['autumn-wide', photo, 3822, 6431];
+      // Independent of the app release. After replacing a photo under its
+      // existing name, run node tools/build_images.mjs --versions-only.
+      const revisions = {home: '57d937d3', news: 'd9595ccf', directions: '214ee0b4', results: '4c4c410d', members: 'd5f8d620'};
       const images = new Map();
       let useWideNews = false, wideFailed = false;
       let portraitWidth = 0, portraitFailed = false;
@@ -114,11 +117,12 @@
         if (image.srcset) image.srcset = sourceSet('home');
       }
       function sourceSet(page) {
-        if (page === 'home' && portraitWidth) return 'assets/campus/aerial-portrait-' + portraitWidth + '.webp';
+        const version = location.protocol === 'file:' ? '' : '?v=' + revisions[page];
+        if (page === 'home' && portraitWidth) return 'assets/campus/aerial-portrait-' + portraitWidth + '.webp' + version;
         const [file, widths,, originalWidth] = page === 'news' && useWideNews ? wideNews : sources[page];
         const base = 'assets/campus/' + file + '-';
-        const candidates = widths.map(w => base + w + '.webp ' + w + 'w');
-        if (originalWidth) candidates.push(base + originalWidth + '.jpg ' + originalWidth + 'w');
+        const candidates = widths.map(w => base + w + '.webp' + version + ' ' + w + 'w');
+        if (originalWidth) candidates.push(base + originalWidth + '.jpg' + version + ' ' + originalWidth + 'w');
         return candidates.join(', ');
       }
       function retryPanorama(image) {
@@ -192,7 +196,6 @@
         return image;
       }
       if (Object.prototype.hasOwnProperty.call(sources, initialRoute.name)) prime(initialRoute.name, 'high');
-      // Keep get() available until cached copies of the previous script expire.
       return {get, attach, size, load, prime, cancel, retryPanorama};
     })();
     // The header can render in the saved language before the deferred app arrives.
@@ -228,7 +231,7 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css?v=20261220-92">
-  <script src="script.js?v=20261220-93" defer></script>
+  <script src="script.js?v=20261220-94" defer></script>
 </head>
 <body>
 
@@ -1251,11 +1254,19 @@
         let observer, timer;
         function watch(margin) {
           observer?.disconnect();
+          // The first research slide can warm up just below the fold. Keep
+          // the other two out of the download queue until scrolling begins.
+          const deferSlides = page.dataset.page === 'home' && !window.scrollY;
+          if (deferSlides && margin) window.addEventListener('scroll', ready, {once:true, passive:true});
           observer = new IntersectionObserver((entries, owner) => {
             if (owner !== observer) return;
             for (const {target, isIntersecting} of entries) {
               if (!isIntersecting) continue;
+              if (deferSlides && target.matches('.research-slide:not(.is-current)')) continue;
               if (target.classList.contains('paper-figure')) {
+                // One visible figure can load beside the cover. Release the
+                // rest on scroll, cover completion or the slow-network timeout.
+                if (margin === 0 && target !== firstPaper) continue;
                 target.querySelector('img').fetchPriority = target === firstPaper ? 'high' : 'auto';
               }
               target.classList.remove('await-cover');
@@ -1268,6 +1279,7 @@
         }
         function ready() {
           clearTimeout(timer);
+          window.removeEventListener('scroll', ready);
           cover.removeEventListener('load', ready);
           cover.removeEventListener('error', ready);
           if (slots.size) watch(400);
@@ -1284,7 +1296,8 @@
         for (const slot of slots) slot.classList.add('await-cover');
         current = {cover, stop};
         if (cover.hasAttribute('src') && !cover.complete) {
-          watch(32);
+          watch(0);
+          window.addEventListener('scroll', ready, {once:true, passive:true});
           cover.addEventListener('load', ready);
           cover.addEventListener('error', ready);
           timer = setTimeout(ready, 2400);

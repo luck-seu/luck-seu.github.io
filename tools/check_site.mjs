@@ -31,7 +31,7 @@ const base = 'http://127.0.0.1:' + server.address().port + '/';
 async function check(mobile, hash, test) {
   const viewport = mobile ? {width:390,height:844} : {width:1440,height:900};
   const page = await browser.newPage({viewport, deviceScaleFactor:mobile ? 3 : 1,
-    isMobile:mobile, hasTouch:mobile, reducedMotion:'reduce'});
+    isMobile:mobile, hasTouch:mobile, reducedMotion:'reduce', serviceWorkers:'block'});
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   page.setDefaultTimeout(8000);
@@ -124,7 +124,7 @@ async function paperRequests(page, url) {
     });
     assert.ok(await page.locator('#page-results .paper-figure.await-cover').count(), 'No previews deferred');
     early = requested.slice().sort();
-    assert.ok(early.length && early.length <= 2, 'Unexpected number of previews before cover: ' + early.length);
+    assert.ok(early.length === 1, 'Unexpected number of previews before cover: ' + early.length);
   } finally { release(); }
   await page.locator('#page-results .campus-photo img.ready').waitFor();
   await page.locator('#page-results .paper-figure').last().scrollIntoViewIfNeeded();
@@ -154,24 +154,28 @@ async function newsCover(page, url) {
   assert.equal(await image.evaluate(el => getComputedStyle(el).opacity), '1');
   const src = await image.evaluate(img => img.currentSrc);
   assert.deepEqual(requested, [src], 'A direct visit should fetch only the selected cover');
-  assert.match(src, wide ? /\/autumn-wide-\d+\.webp$/ : /\/autumn-\d+\.webp$/);
+  assert.match(new URL(src).pathname, wide ? /\/autumn-wide-\d+\.webp$/ : /\/autumn-\d+\.webp$/);
   if (!wide) return;
 
   await page.route(base + 'assets/campus/autumn-wide-*', route => route.abort());
   await page.reload();
   await image.waitFor();
-  assert.match(await image.evaluate(img => img.currentSrc), /\/autumn-\d+\.webp$/);
+  assert.match(await image.evaluate(img => new URL(img.currentSrc).pathname), /\/autumn-\d+\.webp$/);
   assert.equal(requested.length, 3, 'A missing wide cover should retry the original once');
 }
 
 async function warmNews(page, url) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {value:{downlink:2,effectiveType:'4g'}, configurable:true});
+  });
   const requested = [];
   page.on('request', r => {
     if (r.url().startsWith(base + 'assets/campus/autumn-')) requested.push(r.url());
   });
-  await page.goto(url);
+  const release = await hold(page, 'assets/campus/aerial-*');
+  const releaseNews = await hold(page, 'assets/campus/autumn-*');
+  await page.goto(url, {waitUntil:'domcontentloaded'});
   await page.evaluate(() => {
-    Object.defineProperty(navigator, 'connection', {value: {effectiveType:'4g'}});
     const decode = HTMLImageElement.prototype.decode;
     HTMLImageElement.prototype.decode = async function () {
       await decode.call(this);
@@ -184,6 +188,20 @@ async function warmNews(page, url) {
     await page.locator('#navToggle').tap();
     await news.tap();
   } else await news.hover();
+  // Keep the pointer on News while the home cover is still arriving.
+  await page.waitForTimeout(160);
+  assert.equal(requested.length, 0);
+  const started = page.waitForRequest(base + 'assets/campus/autumn-*');
+  release();
+  await started;
+  if (!touch) {
+    // Move out and back inside the grace period. Keep the same transfer.
+    await page.mouse.move(3, 700);
+    await page.waitForTimeout(60);
+    await news.hover();
+    await page.waitForTimeout(150);
+  }
+  releaseNews();
   await page.waitForFunction(() => window.warmedNews);
   assert.ok(await page.locator('#page-home.active').count());
   if (touch) await news.tap();
@@ -191,6 +209,43 @@ async function warmNews(page, url) {
   const image = page.locator('#page-news.active .campus-photo img.ready');
   assert.ok(await image.evaluate(img => img === window.warmedNews));
   assert.deepEqual(requested, [await image.evaluate(img => img.currentSrc)]);
+}
+
+async function idleQueue(page, url) {
+  await page.addInitScript(() => {
+    const connection = Object.assign(new EventTarget(), {effectiveType:'4g', downlink:8, rtt:80, saveData:true});
+    Object.defineProperty(navigator, 'connection', {value:connection});
+  });
+  const requests = [];
+  page.on('request', r => {
+    if (r.url().startsWith(base + 'assets/campus/')) requests.push(new URL(r.url()).pathname.split('/').pop().split('-')[0]);
+  });
+  const releaseNews = await hold(page, 'assets/campus/autumn-*');
+  const releaseTeam = await hold(page, 'assets/campus/motto-*');
+  try {
+    await page.goto(url);
+    await page.waitForTimeout(300);
+    assert.deepEqual(requests, ['aerial'], 'No speculative data in data saver mode');
+    const first = page.waitForRequest(base + 'assets/campus/autumn-*');
+    await page.evaluate(() => {
+      navigator.connection.saveData = false;
+      navigator.connection.dispatchEvent(new Event('change'));
+    });
+    await first;
+    await page.waitForTimeout(150);
+    assert.deepEqual(requests, ['aerial','autumn'], 'Only one background request at a time');
+    const last = page.waitForRequest(base + 'assets/campus/motto-*');
+    releaseNews();
+    await last;
+    // Switching between ready pages must not cancel a different idle transfer.
+    for (const id of ['news','directions','results','members']) {
+      await page.evaluate(id => document.querySelector('.nav-link[data-nav="' + id + '"]').click(), id);
+      if (id !== 'members') await page.locator('#page-' + id + '.active .campus-photo img.ready').waitFor();
+    }
+    releaseTeam();
+    await page.locator('#page-members.active .campus-photo img.ready').waitFor();
+    assert.deepEqual(requests, ['aerial','autumn','arch','sunset','motto']);
+  } finally { releaseNews(); releaseTeam(); }
 }
 
 async function photoAnchor(page, url) {
@@ -219,7 +274,7 @@ async function newsAnchor(page, url) {
 }
 
 async function navigate(page, url) {
-  await page.route(base + 'assets/campus/arch-*.webp', r => r.abort());
+  await page.route(base + 'assets/campus/arch-*.webp*', r => r.abort());
   await page.goto(url);
   const preview = page.locator('#newsStack .news-preview-link').first();
   const anchor = await preview.getAttribute('href');
@@ -269,6 +324,7 @@ try {
     assert.deepEqual(await check(mobile, 'results-paper', paperRequests), initial);
     await check(mobile, 'news', newsCover);
     await check(mobile, 'home', warmNews);
+    await check(mobile, 'home', idleQueue);
     await check(mobile, 'home-research', photoAnchor);
     await check(mobile, 'members-photos', photoAnchor);
     await check(mobile, 'news-tool-use', newsAnchor);

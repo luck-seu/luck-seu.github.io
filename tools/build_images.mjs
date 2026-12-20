@@ -1,7 +1,8 @@
 // With Node and sharp (tested with 0.34.5), run:
 // node tools/build_images.mjs --portraits-only or --wide-news-only
+// After a manual replacement, --versions-only updates only the HTML cache keys.
 // Omit the flag for all images (also requires playwright-core and CHROME_BIN).
-import sharp from 'sharp';
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,9 +10,10 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../assets/', import.meta.url));
 const photoWidths = [960, 1440, 1920, 2880, 3840];
 const mode = process.argv[2];
-if (mode && !['--wide-news-only', '--portraits-only'].includes(mode)) {
+if (mode && !['--wide-news-only', '--portraits-only', '--versions-only'].includes(mode)) {
   throw Error('Unknown image build option ' + mode);
 }
+const sharp = mode === '--versions-only' ? null : (await import('sharp')).default;
 if (!mode || mode === '--wide-news-only') await buildWideNews();
 if (!mode || mode === '--portraits-only') await buildPortraits();
 if (!mode) {
@@ -23,6 +25,25 @@ if (!mode) {
     await browser.close();
   }
 }
+
+// Hash each family separately so text edits and unrelated photos don't
+// invalidate already downloaded variants. No image tools needed for this step.
+const index = join(root, '../index.html');
+const html = readFileSync(index, 'utf8');
+const campus = join(root, 'campus');
+const photos = readdirSync(campus).filter(name => /-\d+\.(webp|jpg)$/.test(name)).sort();
+const families = {home:'aerial', news:'autumn', directions:'arch', results:'sunset', members:'motto'};
+const keys = Object.entries(families).map(([key, prefix]) => {
+  const hash = createHash('sha256');
+  for (const name of photos) {
+    if (name.startsWith(prefix + '-')) hash.update(name).update(readFileSync(join(campus, name)));
+  }
+  return key + ": '" + hash.digest('hex').slice(0, 8) + "'";
+});
+const pattern = /const revisions = \{[^}]+\};/;
+if (!pattern.test(html)) throw Error('Missing cover revisions in index.html');
+const updated = html.replace(pattern, 'const revisions = {' + keys.join(', ') + '};');
+if (updated !== html) writeFileSync(index, updated);
 
 async function buildWideNews() {
   const source = join(root, 'campus/autumn-5917.jpg');
