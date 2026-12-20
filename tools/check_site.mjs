@@ -1,0 +1,203 @@
+// Run with playwright-core and CHROME_BIN set to a local Chromium executable.
+// node tools/check_site.mjs [site-root]
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { resolve, extname, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const root = resolve(process.argv[2] || fileURLToPath(new URL('..', import.meta.url)));
+const types = {'.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript',
+  '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg',
+  '.json':'application/json', '.woff2':'font/woff2'};
+const server = createServer(async (req, res) => {
+  const path = new URL(req.url, 'http://localhost').pathname;
+  const file = resolve(root, path === '/' ? 'index.html' : '.' + path);
+  const type = types[extname(file)];
+  if (!file.startsWith(root + sep) || !type) return res.writeHead(404).end();
+  try {
+    const data = await readFile(file);
+    res.writeHead(200, {'Content-Type': type}).end(data);
+  } catch { res.writeHead(404).end(); }
+});
+const browser = await chromium.launch({executablePath:process.env.CHROME_BIN, headless:true,
+  args:['--disable-gpu','--no-zygote']});
+server.listen(0, '127.0.0.1');
+await once(server, 'listening');
+const base = 'http://127.0.0.1:' + server.address().port + '/';
+
+async function check(mobile, hash, test) {
+  const viewport = mobile ? {width:390,height:844} : {width:1440,height:900};
+  const page = await browser.newPage({viewport, deviceScaleFactor:mobile ? 3 : 1,
+    isMobile:mobile, hasTouch:mobile, reducedMotion:'reduce'});
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.setDefaultTimeout(8000);
+  await page.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+  console.log(viewport.width, hash);
+  try {
+    const value = await test(page, base + '#' + hash);
+    assert.deepEqual(errors, []);
+    return value;
+  } finally { await page.close(); }
+}
+
+// Hold requests until assertions on the intermediate page state have finished.
+async function hold(page, pattern, fail = false) {
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(base + pattern, async route => {
+    await gate;
+    if (fail) await route.abort();
+    else await route.continue();
+  });
+  return release;
+}
+
+async function checkFilter(page, kind) {
+  await page.locator('#page-results.active #results-' + kind).waitFor();
+  for (const selector of ['.nav-link', '.footer-links a']) {
+    const current = page.locator(selector + '[aria-current="page"]');
+    assert.equal(await current.count(), 1);
+    assert.equal(await current.getAttribute('data-nav'), 'results');
+  }
+  const filters = await page.locator('.filter-btn').evaluateAll(buttons => buttons.map(button =>
+    [button.dataset.filter, button.classList.contains('active'), button.getAttribute('aria-pressed')]));
+  for (const [name, active, pressed] of filters) {
+    assert.equal(active, name === kind, name + ' highlight');
+    assert.equal(pressed, String(name === kind), name + ' aria-pressed');
+  }
+  const visible = await page.locator('[data-results-kind]:visible').evaluateAll(groups =>
+    groups.map(group => group.dataset.resultsKind));
+  assert.deepEqual([...new Set(visible)], [kind]);
+}
+
+async function staticResults(page, url) {
+  const kind = url.split('-').at(-1);
+  const release = await hold(page, 'script.js*', kind === 'project');
+  try {
+    await page.goto(url, {waitUntil:'commit'});
+    // The deferred script is still pending when the static fallback becomes visible.
+    await page.waitForFunction(() => performance.now() > 1200 && !document.documentElement.classList.contains('i18n-boot'));
+    await checkFilter(page, kind);
+  } finally { release(); }
+  await page.waitForLoadState('domcontentloaded');
+  await checkFilter(page, kind);
+  if (kind === 'award') {
+    await page.locator('#results-project').click();
+    await checkFilter(page, 'project');
+    await page.locator('[data-lang-opt="zh"]').click();
+    await page.locator('#results-paper').click();
+    await checkFilter(page, 'paper');
+    const link = page.locator('#page-results [data-paper="tool-use"] a.paper-link');
+    assert.match(await link.getAttribute('href'), /paper=tool-use&lang=zh$/);
+    await page.locator('[data-lang-opt="en"]').click();
+    assert.match(await link.getAttribute('href'), /paper=tool-use&lang=en$/);
+    await page.locator('.figure-zoom').first().click();
+    await page.locator('#paperViewer[open] img').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#paperViewer').waitFor({state:'hidden'});
+  } else {
+    // No deferred script. Browser history still needs to restore the paper tab.
+    await page.evaluate(() => { location.hash = 'results'; });
+    await page.locator('#results-paper.active').waitFor();
+    await checkFilter(page, 'paper');
+  }
+}
+
+async function paperRequests(page, url) {
+  const requested = [];
+  page.on('request', r => {
+    if (r.resourceType() === 'image' && r.url().includes('/assets/papers/')) requested.push(r.url());
+  });
+  const release = await hold(page, 'assets/campus/*');
+  let early;
+  try {
+    await page.goto(url, {waitUntil:'domcontentloaded'});
+    await checkFilter(page, 'paper');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => {
+      const shown = document.querySelectorAll('#page-results .paper-figure:not(.await-cover) img');
+      return shown.length && [...shown].every(img => img.complete && img.naturalWidth);
+    });
+    assert.ok(await page.locator('#page-results .paper-figure.await-cover').count(), 'No previews deferred');
+    early = requested.slice().sort();
+    assert.ok(early.length && early.length <= 2, 'Unexpected number of previews before cover: ' + early.length);
+  } finally { release(); }
+  await page.locator('#page-results .campus-photo img.ready').waitFor();
+  await page.locator('#page-results .paper-figure').last().scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll('#page-results .paper-figure img')].at(-1)?.naturalWidth);
+  assert.ok(requested.length > early.length, 'Deferred previews did not load');
+  return early;
+}
+
+async function newsAnchor(page, url) {
+  await page.goto(url);
+  const entry = page.locator('#page-news.active #news-tool-use');
+  await entry.waitFor();
+  assert.ok(await entry.evaluate(el => el.getBoundingClientRect().top < innerHeight));
+  assert.match(await entry.locator('.paper-link').getAttribute('href'), /paper=tool-use&lang=en$/);
+  await page.evaluate(() => { location.hash = 'news-retired-post'; });
+  await page.locator('#page-news.active .campus-photo img.ready').waitFor();
+  await page.waitForFunction(() => !scrollY);
+}
+
+async function navigate(page, url) {
+  await page.route(base + 'assets/campus/arch-*.webp', r => r.abort());
+  await page.goto(url);
+  const preview = page.locator('#newsStack .news-preview-link').first();
+  const anchor = await preview.getAttribute('href');
+  await preview.click();
+  await page.locator('#page-news.active ' + anchor).waitFor();
+  assert.equal(new URL(page.url()).hash, anchor);
+  await page.locator('[data-news-type="award"]').click();
+  const awards = page.locator('#newsList .news-entry:visible');
+  const year = await awards.first().evaluate(el => el.closest('[data-year]').dataset.year);
+  await page.selectOption('#newsYear', year);
+  assert.ok(await awards.count());
+  assert.ok(await awards.evaluateAll((rows, y) => rows.every(el =>
+    el.dataset.kind.split(' ').includes('award') && el.closest('[data-year]').dataset.year === y), year));
+  await page.goBack();
+  await page.locator('#page-news.active [data-news-type="award"][aria-pressed="true"]').waitFor();
+  assert.equal(await page.locator('#newsYear').inputValue(), 'all');
+
+  const visit = names => page.evaluate(names => {
+    for (const name of names) document.querySelector('.footer-links [data-nav="' + name + '"]').click();
+  }, names);
+  const fonts = [];
+  page.on('request', r => {
+    if (r.resourceType() === 'font') fonts.push(new URL(r.url()).pathname);
+  });
+  await visit(['results', 'directions', 'members']);
+  await page.locator('#page-members.active .campus-photo img.ready').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(!fonts.some(path => path.endsWith('/noto-sans-sc-site.woff2')),
+    'Switching between English pages loaded the full Chinese font');
+  assert.equal(await page.locator('.page.active').count(), 1);
+  const names = page.locator('#page-members [data-name-en]');
+  assert.ok(await names.count());
+  await page.locator('[data-lang-opt="zh"]').click();
+  assert.ok(await names.evaluateAll(list => list.every(el => /\p{Script=Han}/u.test(el.textContent))));
+  await page.locator('[data-lang-opt="en"]').click();
+  assert.ok(await names.evaluateAll(list => list.every(el => el.textContent === el.dataset.nameEn)));
+  await visit(['directions']);
+  const image = page.locator('#page-directions.active .campus-photo img.ready');
+  await image.waitFor();
+  assert.match(await image.evaluate(img => img.currentSrc), /-fallback\.jpg$/);
+}
+
+try {
+  for (const mobile of [false, true]) {
+    for (const kind of ['award', 'project']) await check(mobile, 'results-' + kind, staticResults);
+    const initial = await check(mobile, 'results', paperRequests);
+    assert.deepEqual(await check(mobile, 'results-paper', paperRequests), initial);
+    await check(mobile, 'news-tool-use', newsAnchor);
+    await check(mobile, 'home-news', navigate);
+  }
+  console.log('Site checks passed');
+} finally {
+  server.close();
+  await browser.close();
+}

@@ -7,6 +7,24 @@
   <title>LUCK 研究组 | 东南大学</title>
   <link rel="icon" href="assets/luck-mark.svg" type="image/svg+xml">
   <script>
+    // This part of routing must run before the DOM exists. A section link
+    // intentionally has no cover to preload (it may be far above the target).
+    function readRoute(hash) {
+      const [id, query] = (hash.slice(1) || 'home').split('?');
+      const filter = /^results-(paper|project|award)$/.exec(id)?.[1];
+      return {id, query, filter, name: filter ? 'results' : id};
+    }
+    const initialRoute = readRoute(location.hash);
+
+    function setAttr(element, name, value) {
+      if (element.getAttribute(name) !== String(value)) element.setAttribute(name, value);
+    }
+    function setLanguage(lang) {
+      const root = document.documentElement;
+      setAttr(root, 'data-lang', lang);
+      setAttr(root, 'lang', lang === 'zh' ? 'zh-CN' : 'en');
+    }
+
     // Start only the current page's photo, without waiting for CSS or the deferred script.
     // The same Image is adopted by the header, including when navigation was anticipated.
     const campusPhotos = (() => {
@@ -47,7 +65,8 @@
         }
         const ratio = image.getAttribute('width') / image.getAttribute('height');
         const mobileWidth = navigator.connection?.saveData ? 1920 : Math.max(1920, 900 * ratio);
-        const limit = width <= 680 ? Math.floor(mobileWidth / (devicePixelRatio || 1)) : Infinity;
+        // A cropped photo may be wider than the phone displaying it.
+        const limit = innerWidth <= 680 ? Math.floor(mobileWidth / (devicePixelRatio || 1)) : Infinity;
         const pixels = Math.ceil(Math.min(Math.max(width, height * ratio), limit));
         if (image.sizes !== pixels + 'px') image.sizes = pixels + 'px';
         if (image !== images.get('home') || portraitFailed) return;
@@ -79,7 +98,7 @@
       }
       function load(page, priority) {
         const image = get(page);
-        image.fetchPriority = priority;
+        setAttr(image, 'fetchpriority', priority);
         if (image.hasAttribute('src')) return;
         image.srcset = sourceSet(page);
         image.src = 'assets/campus/' + sources[page][0] + '-fallback.jpg';
@@ -98,35 +117,47 @@
         const w = innerWidth, h = innerHeight;
         const image = get(page);
         if (image.hasAttribute('src')) {
-          if (priority === 'high') image.fetchPriority = priority;
+          if (priority === 'high') setAttr(image, 'fetchpriority', priority);
           return image;
         }
         if (!w || !h) return;
         const widths = sources[page][1];
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
-        let height = clamp(320, Math.min(.64 * h, .43 * h + .15 * w), 768);
-        if (w <= 680) height = clamp(268, Math.min(.53 * h, 1.06 * w), 480);
-        const shortLandscape = w > h && h <= 500;
-        if (shortLandscape) height = clamp(232, .68 * h, 320);
-        if (page === 'news' && !shortLandscape) {
-          height = clamp(Math.max(w <= 680 ? 268 : 320, height * .9), w * 3822 / 5917, height * 1.1);
+        let height;
+        if (page === 'home') {
+          height = Math.min(Math.max(380, h), w * 5 / 3);
+        } else if (w > h && h <= 500) {
+          height = clamp(232, .68 * h, 320);
+        } else {
+          const mobile = w <= 680;
+          const floor = mobile ? 268 : 320;
+          const base = mobile
+            ? clamp(floor, Math.min(.53 * h, 1.06 * w), 480)
+            : clamp(floor, Math.min(.64 * h, .43 * h + .15 * w), 768);
+          const [, , newsHeight, newsWidth] = sources.news;
+          height = clamp(Math.max(floor, base * .9), w * newsHeight / newsWidth, base * 1.1);
         }
         if (page === 'directions') height = clamp(height, 2 * height - w * 2 / 3, height * 1.03);
-        if (page === 'home') height = Math.min(Math.max(380, h), w * 5 / 3);
         // If browser chrome changes the small viewport or a gutter is reserved,
         // defer ambiguous candidates to the measured layout.
         if (matchMedia('(forced-colors:active)').matches ||
             (!matchMedia('(height:100svh)').matches && w * devicePixelRatio <= widths[widths.length - 2])) return;
-        const width = page === 'results' ? Math.round(w * 1.11) : w;
-        size(image, width, Math.round(height));
+        let width = w;
+        if (page === 'results') width = w * 1.11;
+        if (page === 'members') width = Math.max(w, Math.min(1.74 * w, 750));
+        size(image, Math.round(width), Math.round(height));
         load(page, priority);
         return image;
       }
 
-      const id = location.hash.slice(1).split('?')[0] || 'home';
-      const page = /^results-(paper|project|award)$/.test(id) ? 'results' : id;
-      if (Object.prototype.hasOwnProperty.call(sources, page)) prime(page, 'high');
-      return {get, size, load, prime, cancel, retryPanorama};
+      function attach(page) {
+        const image = get(page.dataset.page);
+        if (!image.isConnected) page.querySelector('.campus-photo').append(image);
+        return image;
+      }
+      if (Object.prototype.hasOwnProperty.call(sources, initialRoute.name)) prime(initialRoute.name, 'high');
+      // Keep get() available until cached copies of the previous script expire.
+      return {get, attach, size, load, prime, cancel, retryPanorama};
     })();
     // The header can render in the saved language before the deferred app arrives.
     const headerEnglish = {
@@ -142,13 +173,11 @@
       let lang = 'en';
       try { if (localStorage.getItem('luck-lang') === 'zh') lang = 'zh'; } catch (e) {}
       const d = document.documentElement;
-      d.dataset.lang = lang;
-      d.lang = lang === 'zh' ? 'zh-CN' : 'en';
+      setLanguage(lang);
       d.classList.add('i18n-boot');
       // The home cover fills the viewport. The news feed uses the same Latin
       // face as the header, so neither route needs the full body fonts yet.
-      const route = location.hash.slice(1).split('?')[0] || 'home';
-      if (route === 'home' || route === 'news') {
+      if (initialRoute.name === 'home' || initialRoute.name === 'news') {
         d.classList.add('intro-fonts');
         if (location.protocol !== 'file:') {
           // Only the title face should compete with the stylesheet.
@@ -162,8 +191,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261218-83">
-  <script src="script.js?v=20261218-83" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261220-85">
+  <script src="script.js?v=20261220-85" defer></script>
 </head>
 <body>
 
@@ -1158,7 +1187,7 @@
     }
     html.classList.add('header-ready');
     // Restore access to the static content if the main script cannot load.
-    setTimeout(() => {
+    const bootTimeout = setTimeout(() => {
       if (html.classList.contains('i18n-boot')) html.classList.remove('i18n-boot', 'header-ready', 'intro-fonts');
     }, 1200);
 
@@ -1226,45 +1255,81 @@
       return {start, release};
     })();
 
-    // Show the requested section and its cover even if the deferred app is slow or unavailable.
-    function showStaticPage(event) {
-      const id = location.hash.slice(1).split('?')[0] || 'home';
-      const target = document.getElementById(id);
-      const newsAnchor = /^(news-|title-|year-)/.test(id);
-      const page = target?.closest('.page') || document.getElementById('page-' + (newsAnchor ? 'news' : id));
-      if (!page) return;
-      const previous = document.querySelector('.page.active');
-      if (previous !== page) {
-        campusPhotos.cancel(previous.dataset.page);
-        previous.classList.remove('active');
-        page.classList.add('active');
+    // Both the static first paint and subsequent navigation use the same
+    // selection. Handing off to the app must not release deferred previews.
+    const siteView = (() => {
+      const links = document.querySelectorAll('.nav-link[data-nav], .footer-links a[data-nav]');
+      const filters = document.querySelectorAll('.filter-btn');
+      const groups = document.querySelectorAll('[data-results-kind]');
+      let current = document.querySelector('.page.active');
+      let selected = document.querySelector('.filter-btn.active').dataset.filter;
+
+      function resolve(hash, renderNews) {
+        const {id, name, query, filter} = readRoute(hash);
+        const newsAnchor = /^(news-|title-|year-)/.test(id);
+        if (newsAnchor) renderNews?.();
+        const target = document.getElementById(id);
+        const page = target?.closest('.page') || document.getElementById('page-' + (newsAnchor ? 'news' : name));
+        if (!page) return;
+        // Only the static pass can still be waiting for a generated row.
+        // A retired news anchor should open the archive once it is rendered.
+        const section = !filter && (!!target || (newsAnchor && !renderNews));
+        return {page, target, query, filter: filter || 'paper', section};
       }
-      for (const link of document.querySelectorAll('.nav-link[data-nav]')) {
-        if (link.dataset.nav === page.dataset.page) link.setAttribute('aria-current', 'page');
-        else link.removeAttribute('aria-current');
-      }
-      if (newsAnchor && !target) return;
-      if (event) {
+
+      function selectResults(kind) {
+        if (selected === kind) return;
         firstScreen.release();
-        if (target && !target.dataset.filter) target.scrollIntoView({block: 'start'});
-        else window.scrollTo(0, 0);
-      }
-      if (!event && target && !target.dataset.filter) return;
-      if (target?.dataset.filter) {
-        for (const group of page.querySelectorAll('[data-results-kind]')) {
-          group.hidden = group.dataset.resultsKind !== target.dataset.filter;
+        selected = kind;
+        for (const button of filters) {
+          const active = button.dataset.filter === kind;
+          button.classList.toggle('active', active);
+          setAttr(button, 'aria-pressed', active);
+        }
+        for (const group of groups) {
+          const hidden = group.dataset.resultsKind !== kind;
+          if (group.hidden !== hidden) group.hidden = hidden;
         }
       }
 
-      const name = page.dataset.page;
-      const image = campusPhotos.get(name);
-      if (!image.isConnected) page.querySelector('.campus-photo').append(image);
+      function activate({page, section, filter}) {
+        if (page !== current || section) firstScreen.release();
+        if (page !== current) {
+          campusPhotos.cancel(current.dataset.page);
+          current.classList.remove('active');
+          current = page;
+          page.classList.add('active');
+          for (const link of links) {
+            if (link.dataset.nav === page.dataset.page) setAttr(link, 'aria-current', 'page');
+            else if (link.hasAttribute('aria-current')) link.removeAttribute('aria-current');
+          }
+        }
+        if (page.dataset.page === 'results') selectResults(filter);
+      }
+      return {
+        resolve, activate, selectResults, filters, groups,
+        get page() { return current; },
+        get filter() { return selected; }
+      };
+    })();
+
+    // Show the requested page even if the deferred app is slow or unavailable.
+    function showStaticPage(event) {
+      const route = siteView.resolve(location.hash);
+      if (!route) return;
+      siteView.activate(route);
+      const {page, section, target} = route;
+      if (section) {
+        if (event) target?.scrollIntoView({block: 'start'});
+        return;
+      }
+      if (event && scrollY) window.scrollTo(0, 0);
+      const image = campusPhotos.attach(page);
       if (!image.hasAttribute('src')) {
         campusPhotos.size(image, image.clientWidth, image.clientHeight);
-        campusPhotos.load(name, 'high');
+        campusPhotos.load(page.dataset.page, 'high');
       }
-
-      if (!scrollY && (!target || target.dataset.filter)) firstScreen.start(page, image);
+      if (!scrollY) firstScreen.start(page, image);
     }
     showStaticPage();
     // The main router takes over these events once it has initialized.

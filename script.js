@@ -42,7 +42,6 @@ const I18N = {
     'home.agents': 'Detecting knowledge conflicts, using tools and managing agent memory',
     'home.graphs': 'Cleaning large graphs and sharing computation across CPUs and GPUs',
     'home.urban': 'Forecasting traffic, modeling urban regions and recommending places',
-    'news.latest': 'LUCK News',
     'news.viewAll': 'View all news',
     'news.category': 'News category',
     'news.year': 'Filter by year',
@@ -244,14 +243,13 @@ const NEWS = [
 ].sort((a, b) => b.date.localeCompare(a.date));
 
 document.addEventListener('DOMContentLoaded', () => {
-
-  // Upgrade a cached copy of the previous markup. New pages always have real
-  // src/srcset attributes, so discovery and lazy loading work without our JS.
-  for (const image of document.querySelectorAll('img[data-src]')) {
-    image.srcset = image.dataset.srcset;
-    image.src = image.dataset.src;
-    delete image.dataset.srcset;
-    delete image.dataset.src;
+  // A static host can serve this script for an older HTML file's versioned URL.
+  // Revalidate that document once. A reload or offline visit keeps its own
+  // static navigation if the host still hasn't delivered the matching HTML.
+  if (typeof siteView === 'undefined') {
+    const navigation = performance.getEntriesByType('navigation')[0];
+    if (/^https?:$/.test(location.protocol) && navigation?.type === 'navigate') location.reload();
+    return;
   }
 
   // ---------- DOM refs ----------
@@ -264,7 +262,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }));
   const pageRegions = document.querySelectorAll('main, .footer');
   const footerLinks = document.querySelector('.footer-links');
-  const pageLinks = [...menuItems.map(item => item.link), ...footerLinks.querySelectorAll('a[data-nav]')];
   const compact = window.matchMedia('(max-width: 960px), (hover: none)');
   const newsPage = document.getElementById('page-news');
   // ---------- Navigation ----------
@@ -272,7 +269,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // Give the first screen and explicit navigation priority over speculative requests.
   let intentTimer, warming;
   const isReady = image => image.complete && image.naturalWidth > 0;
-  const firstView = typeof firstScreen === 'undefined' ? null : firstScreen;
   // Keep the small glyph sets as fallback while the full faces are fetched.
   function useBodyFonts() {
     document.documentElement.classList.replace('intro-fonts', 'body-fonts');
@@ -284,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
       !(connection?.downlink < 1.5 || connection?.rtt >= 500);
   }
   function stopWarming(destination) {
-    if (warming && warming !== destination) photos?.cancel?.(warming);
+    if (warming && warming !== destination) campusPhotos.cancel(warming);
     warming = null;
   }
   function prefetchCover(link) {
@@ -292,19 +288,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (warming === name) return;
     stopWarming();
     if (document.readyState !== 'complete' || !canAnticipate()) return;
-    const current = activeCover?.querySelector('img');
+    const current = activeCover?.image;
     if (!current || (current.hasAttribute('src') && !isReady(current)) ||
         link.getAttribute('aria-current') === 'page') return;
-    const image = photos?.prime(name, 'low');
+    const image = campusPhotos.prime(name, 'low');
     if (image && !image.complete) warming = name;
   }
   function anticipate(link) {
     clearTimeout(intentTimer);
     intentTimer = setTimeout(() => prefetchCover(link), 180);
-  }
-
-  function setFlag(element, name, value) {
-    if (element.getAttribute(name) !== String(value)) element.setAttribute(name, value);
   }
 
   let hoverTimer, expandedLink;
@@ -320,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     expandedLink = activeLink;
     menuItems.forEach(({link, panel}) => {
       const expanded = link === activeLink;
-      setFlag(link, 'aria-expanded', expanded);
+      setAttr(link, 'aria-expanded', expanded);
       if (panel.inert !== !expanded) panel.inert = !expanded;
     });
   }
@@ -328,13 +320,13 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateToggleLabel() {
     const en = document.documentElement.lang === 'en';
     const open = navLinks.classList.contains('mobile-open');
-    setFlag(navToggle, 'aria-label', open
+    setAttr(navToggle, 'aria-label', open
       ? (en ? 'Close navigation' : '关闭导航') : (en ? 'Open navigation' : '打开导航'));
   }
 
   function setMobileOpen(open) {
     if (open) useBodyFonts();
-    setFlag(navToggle, 'aria-expanded', open);
+    setAttr(navToggle, 'aria-expanded', open);
     navLinks.classList.toggle('mobile-open', open);
     const inert = compact.matches && !open;
     if (navLinks.inert !== inert) navLinks.inert = inert;
@@ -432,7 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
     image.src = failure.source;
   }
   function recoverImage(image) {
-    if (!image.hasAttribute('src') || photos?.retryPanorama?.(image)) return;
+    if (!image.hasAttribute('src') || campusPhotos.retryPanorama(image)) return;
     if (missingImages.has(image)) {
       if (image.src.startsWith('data:')) home?.figureFailed(image);
       return;
@@ -525,31 +517,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const resultsPage = document.getElementById('page-results');
   function initResults() {
-    const filterBtns = document.querySelectorAll('.filter-btn');
-    const resultGroups = document.querySelectorAll('[data-results-kind]');
     const fileError = document.getElementById('pdfFileError');
     const retryFile = document.getElementById('pdfRetry');
 
-    // ---------- Results: the header shortcuts and the page filters share this state ----------
-    function selectFilter(filter) {
-      filterBtns.forEach(btn => {
-        const selected = btn.dataset.filter === filter;
-        btn.classList.toggle('active', selected);
-        setFlag(btn, 'aria-pressed', selected);
-      });
-      resultGroups.forEach(group => {
-        const hidden = group.dataset.resultsKind !== filter;
-        if (!hidden && filter !== 'paper') translate(group);
-        if (group.hidden !== hidden) group.hidden = hidden;
-      });
-      clearFileNotice();
-    }
-    filterBtns.forEach(btn => {
+    siteView.filters.forEach(btn => {
       btn.addEventListener('click', () => {
-        firstView?.release();
-        selectFilter(btn.dataset.filter);
+        siteView.selectResults(btn.dataset.filter);
+        translateResults();
+        clearFileNotice();
+        if (siteView.filter === 'paper' && !window.scrollY) firstScreen.start(resultsPage, activeCover.image);
         retryMissing();
-        history.replaceState(null, '', '#' + btn.id);
+        const hash = '#' + btn.id;
+        if (location.hash !== hash) history.replaceState(null, '', hash);
       });
     });
 
@@ -592,8 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
-    const canDropPdf = () => resultsPage.classList.contains('active') &&
-      !document.getElementById('results-project').classList.contains('active');
+    const canDropPdf = () => siteView.page === resultsPage && siteView.filter !== 'project';
 
     function clearFileNotice() {
       if (!fileError.hidden) fileError.hidden = true;
@@ -604,7 +582,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // A dropped file stays on this device. Send it only to the tab created for this drop.
     function openDroppedFile(file) {
       clearFileNotice();
-      const lang = document.documentElement.lang === 'en' ? 'en' : 'zh';
+      const lang = language;
       const url = sourceCheckout
         ? URL.createObjectURL(file.slice(0, file.size, 'application/pdf'))
         : 'assets/reader/index.html?local=1&lang=' + lang;
@@ -667,7 +645,7 @@ document.addEventListener('DOMContentLoaded', () => {
       previewLocalFile(event.dataTransfer.files[0]);
     });
 
-    return {selectFilter, clearFileNotice, resultGroups};
+    return {clearFileNotice};
   }
 
   // ---------- News: the home preview and yearly archive use the same records ----------
@@ -780,7 +758,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const year = byYear.has(params.get('year')) ? params.get('year') : 'all';
       if (newsFilter?.type === type && newsFilter.year === year && newsFilter.language === language) return;
       newsFilter = {type, year, language};
-      newsTypes.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.newsType === type));
+      newsTypes.forEach(btn => setAttr(btn, 'aria-pressed', btn.dataset.newsType === type));
       if (newsYear.value !== year) newsYear.value = year;
       let count = 0;
       for (const {group, rows} of newsGroups) {
@@ -836,7 +814,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let topicHoverTimer;
     const failedTopics = new Set();
     const homePage = research.closest('.page');
-    const onHome = () => homePage.classList.contains('active');
+    const onHome = () => siteView.page === homePage;
 
     function nextAvailable() {
       for (let offset = 1; offset < tabs.length; offset++) {
@@ -1046,42 +1024,24 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  const photos = typeof campusPhotos === 'undefined' ? null : campusPhotos;
-  let activeCover;
-  let pendingCover;
-  let coverBottom;
-  function showCover(page, sectionLink) {
-    const hero = page.querySelector('.page-hero');
+  // Reuse the image primed by the head or the navigation panel. Only the
+  // active header and its title need resize notifications.
+  let activeCover, pendingCover, coverBottom;
+  function showCover(page, section) {
     if (activeCover && headerSizes) {
-      headerSizes.unobserve(activeCover);
-      headerSizes.unobserve(activeCover.querySelector('.hero-copy'));
+      headerSizes.unobserve(activeCover.hero);
+      headerSizes.unobserve(activeCover.copy);
     }
-    activeCover = hero;
+    const hero = page.querySelector('.page-hero');
+    const copy = hero.querySelector('.hero-copy');
+    const image = campusPhotos.attach(page);
+    activeCover = {hero, copy, image};
     headerSizes?.observe(hero);
-    headerSizes?.observe(hero.querySelector('.hero-copy'));
-    const name = page.dataset.page;
-    const holder = hero.querySelector('.campus-photo');
-    // A cached pre-preload HTML document may still request the current script.
-    if (!photos) {
-      if (!holder.firstElementChild) {
-        const file = {home:'aerial-3840', news:'autumn-1920', directions:'arch-1920',
-          results:'sunset-1440', members:'motto-1920'}[name];
-        const legacy = new Image();
-        legacy.alt = '';
-        legacy.className = 'ready';
-        legacy.srcset = 'assets/campus/' + file + '.webp';
-        legacy.src = 'assets/campus/' + file.split('-')[0] + '-fallback.jpg';
-        holder.append(legacy);
-      }
-      return;
-    }
-    const image = photos.get(name);
-    if (!image.isConnected) {
-      holder.append(image);
-      if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
-    }
-    // Wait for the first layout read to use the actual cropped size, even on deep links.
-    pendingCover = sectionLink && image.hasAttribute('src') ? null : name;
+    headerSizes?.observe(copy);
+    if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
+    // An anchor can land near the top on a tall screen. Measure before deciding
+    // whether to start a previously skipped cover.
+    pendingCover = section && image.hasAttribute('src') ? null : page.dataset.page;
   }
 
   // Measure geometry on navigation and resize. Ordinary scroll frames only read scrollY.
@@ -1099,18 +1059,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function measureLayout() {
     layoutDirty = false;
     const root = document.documentElement;
-    const image = activeCover.querySelector('img');
+    const {hero, copy, image} = activeCover;
     const width = image.clientWidth, height = image.clientHeight;
-    const top = activeCover.offsetTop;
-    coverBottom = top + activeCover.offsetHeight - 60;
-    headerBoundary = top + activeCover.querySelector('.hero-copy').offsetTop - navbar.offsetHeight - 40;
+    const top = hero.offsetTop;
+    coverBottom = top + hero.offsetHeight - 60;
+    headerBoundary = top + copy.offsetTop - navbar.offsetHeight - 40;
     const track = Math.max(0, root.clientHeight - 8);
     const total = root.scrollHeight;
     const length = Math.max(32, track * root.clientHeight / total);
     scrollRange = Math.max(0, total - root.clientHeight);
     thumbScale = scrollRange && length < track ? (track - length) / scrollRange : 0;
     const y = window.scrollY;
-    photos?.size(image, width, height);
+    campusPhotos.size(image, width, height);
     if (thumb.hidden !== !thumbScale) thumb.hidden = !thumbScale;
     if (Math.abs(parseFloat(thumb.style.height || '0') - length) > .01) thumb.style.height = length + 'px';
     syncScroll(y);
@@ -1119,7 +1079,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncScroll(y) {
     if (y > 0 && document.documentElement.classList.contains('intro-fonts')) useBodyFonts();
     if (pendingCover && y < coverBottom) {
-      photos.load(pendingCover, 'high');
+      campusPhotos.load(pendingCover, 'high');
       pendingCover = null;
     }
     navbar.classList.toggle('over-campus', y < headerBoundary);
@@ -1176,54 +1136,46 @@ document.addEventListener('DOMContentLoaded', () => {
   // Build each page's controls once, on first entry. Plain hash links and the
   // offline ZIP use the same synchronous route, without a second script fetch.
   let home, results, filterNews;
-  let activePage = document.querySelector('.page.active');
   let highlightTimer;
+
+  function ensureNews() {
+    filterNews ??= initNews();
+  }
+
   function switchPage(hash, moveFocus = true) {
-    const [id, query] = (hash.slice(1) || 'home').split('?');
-    // Resolve generated news anchors before looking them up in the document.
-    if (/^(news-|title-|year-)/.test(id)) filterNews ??= initNews();
-    const target = document.getElementById(id);
-    const page = target?.closest('.page') || document.getElementById('page-' + id);
-    if (!page) {
+    const route = siteView.resolve(hash, ensureNews);
+    if (!route) {
       if (!activeCover) switchPage('#home', false);
       return;
     }
+    const {page, target, section, query} = route;
+    const previous = siteView.page;
     const name = page.dataset.page;
-    const section = target && !target.dataset.filter;
-    if (page !== activePage || section || target?.dataset.filter) firstView?.release();
-    // Consume the matching hover request before closing the menu. Completed
-    // covers stay in the image map for instant back/forward navigation.
+    // Keep a matching hover request alive when the navigation panel closes.
     stopWarming(section ? null : name);
-    if (page !== activePage) {
-      photos?.cancel?.(activePage.dataset.page);
-      suspendPreviews(activePage);
-      resumePreviews(page);
+    if (page !== previous) {
+      suspendPreviews(previous);
+      if (previous.dataset.page === 'home') home?.leave();
+      if (previous === resultsPage) results?.clearFileNotice();
     }
-    // Start the destination before translating and measuring. Anchor visits skip
-    // the off-screen header until the user actually scrolls back up to it.
-    if (!section) photos?.prime(name, 'high');
+    if (!section) campusPhotos.prime(name, 'high');
     if (section || (name !== 'home' && name !== 'news')) useBodyFonts();
     if (name === 'home') home ??= initHome();
-    if (page === newsPage) filterNews ??= initNews();
-    if (page === resultsPage) results ??= initResults();
+    if (page === newsPage) ensureNews();
+    if (page === resultsPage) {
+      results ??= initResults();
+      results.clearFileNotice();
+    }
     if (viewer.open) viewer.close();
-    if (activePage === resultsPage && page !== activePage) results?.clearFileNotice();
     closeNavigation();
-    translate(page);
+    // Translate while the destination is still hidden. Measuring a visible
+    // Chinese template on the way to an English page can fetch both fonts.
+    translatePage(page, route.filter);
     if (page === newsPage) filterNews(new URLSearchParams(query));
-    if (page === resultsPage) results.selectFilter(target?.dataset.filter || 'paper');
+    siteView.activate(route);
+    if (page !== previous) resumePreviews(page);
 
-    if (page !== activePage || !activeCover) {
-      if (page !== activePage) {
-        if (activePage.dataset.page === 'home') home?.leave();
-        activePage.classList.remove('active');
-        page.classList.add('active');
-        activePage = page;
-      }
-      for (const link of pageLinks) {
-        if (link.dataset.nav !== name) link.removeAttribute('aria-current');
-        else if (!link.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
-      }
+    if (page !== previous || !activeCover) {
       updateTitle();
       showCover(page, section);
     }
@@ -1244,7 +1196,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (section) target.scrollIntoView({block: 'start'});
     else if (window.scrollY) window.scrollTo({top: 0});
     measureLayout();
-    if (moveFocus && !section && !window.scrollY && photos) firstView?.start(page, photos.get(name));
+    if (!section && !window.scrollY) firstScreen.start(page, activeCover.image);
   }
 
   document.addEventListener('click', event => {
@@ -1262,9 +1214,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
     switchPage(link.hash);
   });
-  window.addEventListener('popstate', () => {
-    if (!location.href.endsWith('#')) switchPage(location.hash);
-  });
+  window.addEventListener('popstate', () => switchPage(location.hash));
 
   // ---------- Footer Year ----------
   const yearEl = document.getElementById('year');
@@ -1281,19 +1231,20 @@ document.addEventListener('DOMContentLoaded', () => {
   function translate(root) {
     let copy = translations.get(root);
     if (!copy) {
-      // The project and award lists are independent panels, translated when selected.
-      const labels = root === resultsPage
-        ? '[data-i18n]:not([data-results-kind="project"] *, [data-results-kind="award"] *)'
-        : '[data-i18n], [data-name-en]';
+      // Keep hidden result panels out of the translation cache until selected.
+      const nodes = selector => {
+        const items = root.querySelectorAll(selector);
+        return root === resultsPage ? [...items].filter(el => !el.closest('[data-results-kind]')) : items;
+      };
       copy = {
-        labels: Array.from(root.querySelectorAll(labels), el => {
+        labels: Array.from(nodes('[data-i18n], [data-name-en]'), el => {
           const zh = el.dataset.i18nOrig ?? el.textContent;
           return {el, zh, en: el.dataset.nameEn ?? I18N.en[el.dataset.i18n] ?? zh};
         }),
-        images: Array.from(root.querySelectorAll('[data-alt-en]'), el => (
+        images: Array.from(nodes('[data-alt-en]'), el => (
           {el, zh: el.alt, en: el.dataset.altEn}
         )),
-        papers: Array.from(root.querySelectorAll('.paper-link[href^="assets/reader/"]'), link => (
+        papers: Array.from(nodes('.paper-link[href^="assets/reader/"]'), link => (
           {link, id: link.closest('[data-paper]').dataset.paper}
         ))
       };
@@ -1317,15 +1268,22 @@ document.addEventListener('DOMContentLoaded', () => {
         link.href = link.href.split('?')[0] + '?subject=' + encodeURIComponent(subject);
       }
     }
-    if (root === resultsPage) {
-      for (const group of results.resultGroups) {
-        if (!group.hidden && group.dataset.resultsKind !== 'paper') translate(group);
-      }
-    }
     copy.language = language;
   }
 
+  function translateResults(kind = siteView.filter) {
+    for (const group of siteView.groups) {
+      if (group.dataset.resultsKind === kind) translate(group);
+    }
+  }
+
+  function translatePage(page, kind) {
+    translate(page);
+    if (page === resultsPage) translateResults(kind);
+  }
+
   function updateTitle() {
+    const activePage = siteView.page;
     const site = language === 'en' ? I18N.en['doc.title'] : ZH_TITLE;
     const title = activePage.dataset.page === 'home' ? site : activePage.querySelector('h1').textContent + ' | ' + site;
     if (document.title !== title) document.title = title;
@@ -1335,16 +1293,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (language === lang) return;
     const first = !language;
     language = lang;
-    const root = document.documentElement;
-    root.dataset.lang = lang;
-    root.lang = lang === 'en' ? 'en' : 'zh-CN';
+    setLanguage(lang);
     shared.forEach(translate);
-    langBtns.forEach(btn => setFlag(btn, 'aria-pressed', btn.dataset.langOpt === lang));
-    navLinks.setAttribute('aria-label', lang === 'en' ? 'Main navigation' : '主导航');
-    footerLinks.setAttribute('aria-label', lang === 'en' ? 'Footer navigation' : '页脚导航');
+    langBtns.forEach(btn => setAttr(btn, 'aria-pressed', btn.dataset.langOpt === lang));
+    setAttr(navLinks, 'aria-label', lang === 'en' ? 'Main navigation' : '主导航');
+    setAttr(footerLinks, 'aria-label', lang === 'en' ? 'Footer navigation' : '页脚导航');
     if (first) return;
-    translate(activePage);
-    if (activePage === newsPage) filterNews(new URLSearchParams(location.hash.split('?')[1]));
+    translatePage(siteView.page);
+    if (siteView.page === newsPage) filterNews(new URLSearchParams(readRoute(location.hash).query));
     updateTitle();
     if (navLinks.classList.contains('mobile-open')) updateToggleLabel();
     else closeNavigation();
@@ -1364,6 +1320,7 @@ document.addEventListener('DOMContentLoaded', () => {
   for (const image of document.images) {
     if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
   }
+  clearTimeout(bootTimeout);
   document.documentElement.classList.remove('i18n-boot', 'header-ready');
-  if (typeof showStaticPage === 'function') window.removeEventListener('hashchange', showStaticPage);
+  window.removeEventListener('hashchange', showStaticPage);
 });

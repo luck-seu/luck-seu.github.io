@@ -58,9 +58,11 @@ async function withPage(device, measure) {
 async function cold(device, route, lang = 'en') {
   return withPage(device, async (page, cdp) => {
     const covers = new Set();
+    const paperImages = new Set();
     let cancelled = 0;
     page.on('request', request => {
       if (request.url().includes('/assets/campus/')) covers.add(request);
+      if (request.resourceType() === 'image' && request.url().includes('/assets/papers/')) paperImages.add(request.url());
     });
     page.on('requestfailed', request => {
       if (covers.has(request) && request.failure()?.errorText === 'net::ERR_ABORTED') cancelled++;
@@ -93,7 +95,7 @@ async function cold(device, route, lang = 'en') {
         }
         start = performance.now();
       }
-      // Completion plus visible opacity, not just the end of a resource request.
+      // Keep the opacity timestamp and measure a paint opportunity after decoding.
       async function visible(selector) {
         while (performance.now() - start < 12000) {
           const img = document.querySelector(selector);
@@ -102,8 +104,14 @@ async function cold(device, route, lang = 'en') {
               getComputedStyle(img).opacity >= .995) {
             const rect = img.getBoundingClientRect();
             if (rect.bottom > 0 && rect.top < innerHeight && rect.width && rect.height) {
-              const timing = performance.getEntriesByName(img.currentSrc).at(-1);
-              return {visible:Math.round(performance.now() - start), bytes:timing?.encodedBodySize,
+              const src = img.currentSrc;
+              const visible = Math.round(performance.now() - start);
+              await img.decode();
+              await frame();
+              await frame();
+              if (src !== img.currentSrc || !img.matches(selector)) continue;
+              const timing = performance.getEntriesByName(src).at(-1);
+              return {visible, decodedFrame:Math.round(performance.now() - start), bytes:timing?.encodedBodySize,
                 transfer:timing && Math.round(timing.responseEnd - start),
                 file:new URL(img.currentSrc).pathname.split('/').pop()};
             }
@@ -114,17 +122,17 @@ async function cold(device, route, lang = 'en') {
       }
       const [main, paper] = await Promise.all([
         visible(route === 'home-research' ? '.research-slide.is-current img' : '.page.active .campus-photo img'),
-        route === 'results' ? visible('.paper-figure img') : null
+        route === 'results' || route === 'results-paper' ? visible('.paper-figure img') : null
       ]);
       const title = performance.getEntriesByName('readable-title')[0];
       const fontBytes = performance.getEntriesByType('resource')
         .filter(entry => entry.name.includes('/assets/fonts/'))
         .reduce((sum, entry) => sum + entry.encodedBodySize, 0);
-      return {visibleMs:main.visible, transferEndMs:main.transfer, file:main.file, bytes:main.bytes,
+      return {visibleMs:main.visible, decodedFrameMs:main.decodedFrame, transferEndMs:main.transfer, file:main.file, bytes:main.bytes,
         ...(title && {titleMs:Math.round(title.startTime), fontBytes}),
-        ...(paper && {firstPaperMs:paper.visible})};
+        ...(paper && {firstPaperMs:paper.visible, firstPaperFrameMs:paper.decodedFrame})};
     }, route);
-    return {...result, coverRequests:covers.size, cancelledCovers:cancelled};
+    return {...result, coverRequests:covers.size, cancelledCovers:cancelled, paperImageRequests:paperImages.size};
   });
 }
 
@@ -184,8 +192,7 @@ const output = {browser:browser.version(), profile, network, runs, medians:{}, s
 try {
   for (let i=0; i<runs; i++) {
     for (const device of Object.keys(profile)) {
-      const routes = device === 'mobile' ?
-        ['home','news','directions','results','members','home-research','rapid'] : ['home','results'];
+      const routes = ['home','news','directions','results','results-paper','members','home-research','rapid'];
       const cases = device === 'mobile' ? [...routes,'home:zh','news:zh','motion'] : [...routes,'motion'];
       for (const test of cases) {
         const [route, lang] = test.split(':');
