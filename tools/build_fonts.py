@@ -67,3 +67,4 @@ if __name__ == '__main__':
     # Keep FreeType's CJK alignment references consistent with the body font.
     chinese += '进理自对我来'
     build('noto-sans-sc-site', 'noto-sans-sc', ''.join(c for c in chinese if ord(c) >= 0x2e80))
+    build('noto-sans-sc-site', 'noto-sans-reader', '正在加载')

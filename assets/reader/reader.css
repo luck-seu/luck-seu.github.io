@@ -3,6 +3,10 @@
   font-family:"Noto Sans SC";src:url("../fonts/noto-sans-sc-site.woff2?v=6") format("woff2");
   font-weight:100 900;font-display:swap;unicode-range:U+2E80-9FFF,U+F900-FAFF,U+FF00-FFEF;
 }
+@font-face{
+  font-family:"Reader caption";src:url("../fonts/noto-sans-reader-critical.woff2") format("woff2");
+  font-weight:100 900;font-display:swap;unicode-range:U+52A0,U+5728,U+6B63,U+8F7D;
+}
 :root{
   --desk:#2b2f36;--toolbar:#1f2329;--active:#3d7bfd;--muted:#adb2bc;
   --page-gap:16px;--button:30px;
@@ -80,7 +84,9 @@ button:enabled:active,#download[href]:active{background:#345ea7}
   position:absolute;inset:0;background:var(--desk);display:flex;align-items:center;
   justify-content:center;flex-direction:column;gap:12px;padding:20px;text-align:center;font-size:14px;
 }
+/* Only four Chinese glyphs are needed before the first page renders. */
 #message{margin:0}
+#status:has(#original[hidden]) #message{font-family:Inter,"Reader caption",system-ui,sans-serif}
 #original{color:#b3cdff;text-underline-offset:4px}
 @media(max-width:760px),(max-height:560px){
   :root{--page-gap:8px;--button:36px}

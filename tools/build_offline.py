@@ -17,6 +17,12 @@ def encode(data):
     return base64.b64encode(data).decode('ascii')
 
 
+def offline_html(path):
+    # file: uses bundled Blob modules, with no HTTP cache or range requests.
+    return ''.join(line for line in path.read_text(encoding='utf-8').splitlines(keepends=True)
+                   if 'rel="modulepreload"' not in line and 'content.js' not in line)
+
+
 def build(out):
     # Keep the original PDFs for direct links, downloads and print. file: blocks fetch()
     # and ES module requests, so supply lazy, local-only copies in the ZIP as well.
@@ -24,16 +30,15 @@ def build(out):
         papers = list(csv.DictReader(manifest))
     with ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=4) as archive:
         for path in sorted((ROOT / 'assets').rglob('*')):
-            if path.is_file() and path not in (READER / 'index.html', ROOT / 'assets/jiahui-jin.jpg'):
+            if path.is_file() and path not in (READER / 'index.html', ROOT / 'assets/jiahui-jin.jpg',
+                                               ROOT / 'assets/content.js'):
                 archive.write(path, path.relative_to(ROOT))
         for filename in ('.nojekyll', 'script.js', 'styles.css'):
             archive.write(ROOT / filename, filename)
-        index = (ROOT / 'index.html').read_text(encoding='utf-8')
+        index = offline_html(ROOT / 'index.html')
         archive.writestr('index.html', index.replace('<html ', '<html data-offline ', 1))
 
-        reader = (READER / 'index.html').read_text(encoding='utf-8')
-        # file: readers use the bundled Blob modules. Skip HTTP-only preload requests.
-        reader = ''.join(line for line in reader.splitlines(keepends=True) if 'rel="modulepreload"' not in line)
+        reader = offline_html(READER / 'index.html')
         start = reader.index('<script type="module" src="reader.mjs')
         end = reader.index('</script>', start)
         code = (READER / 'reader.mjs').read_text(encoding='utf-8')

@@ -1,5 +1,4 @@
-// Only versioned header photographs. Documents, scripts, PDFs, other sites on
-// the same origin and unversioned fallbacks retain their normal HTTP behavior.
+// Covers and page content have independent cache policies and storage budgets.
 const store = 'luck-covers-v1';
 const limit = 30_000_000;
 const folder = new URL('assets/campus/', self.registration.scope).href;
@@ -56,4 +55,43 @@ self.addEventListener('message', event => {
   if (event.origin !== self.location.origin || !family(url)) return;
   writes = writes.then(() => remember(url)).catch(() => {});
   event.waitUntil(writes);
+});
+
+// The shared catalogue limits the second cache to the site's versioned
+// previews and PDF reader files. PDF ranges are handled by the reader itself.
+importScripts('assets/content.js?v=e41fb02299f94ad7');
+
+self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+
+const originals = new Map();
+const originalPath = new URL('assets/', self.registration.scope).href;
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = request.url;
+  if (request.method !== 'GET' || request.headers.has('range') || !url.startsWith(originalPath)) return;
+  if (luckContent.files.has(url)) {
+    const result = luckContent.match(url).then(async hit => {
+      if (hit) return {response:hit};
+      const response = await fetch(request);
+      return {response, saved:luckContent.remember(url, response.clone()).catch(() => {})};
+    });
+    event.respondWith(result.then(({response}) => response));
+    event.waitUntil(result.then(({saved}) => saved).catch(() => {}));
+    return;
+  }
+  // A new tab can join an in-progress image hover. Keep originals in memory
+  // only while they are loading. Leave other navigations and HTML untouched.
+  const name = url.slice(originalPath.length);
+  if (!/^(?:tuanjian\/[1-5]\.(?:jpg|png)|research-[234]\.jpg|papers\/[a-z0-9-]+\.png)$/.test(name)) return;
+  const pending = originals.get(url);
+  if (pending) {
+    event.respondWith(pending.then(response => response.clone()).catch(() => fetch(request)));
+  } else if (request.destination === 'image') {
+    const response = fetch(request);
+    originals.set(url, response);
+    event.respondWith(response.then(value => value.clone()));
+    event.waitUntil(response.then(async value => {
+      await value.clone().arrayBuffer();
+    }).catch(() => {}).finally(() => originals.delete(url)));
+  }
 });

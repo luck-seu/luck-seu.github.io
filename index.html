@@ -19,11 +19,11 @@
     // Section URLs skip the offscreen cover. Start the first visible picture
     // while the HTML, stylesheet and application are still arriving.
     const sectionPhotos = new Map([
-      ['home-research', 'assets/research-4.webp'],
-      ['dir-agent', 'assets/research-4.webp'],
-      ['dir-bigdata', 'assets/research-3.webp'],
-      ['dir-urban', 'assets/research-2.webp'],
-      ['members-photos', 'assets/tuanjian/1-preview.webp']
+      ['home-research', 'assets/research-4.webp?v=83d764127aa89be9'],
+      ['dir-agent', 'assets/research-4.webp?v=83d764127aa89be9'],
+      ['dir-bigdata', 'assets/research-3.webp?v=b3588ac7812478f3'],
+      ['dir-urban', 'assets/research-2.webp?v=e9f8a74095a7dcea'],
+      ['members-photos', 'assets/tuanjian/1-preview.webp?v=9c04e42ea00c817b']
     ]);
     if (sectionPhotos.has(initialRoute.id)) {
       const link = document.createElement('link');
@@ -230,8 +230,9 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261220-92">
-  <script src="script.js?v=20261220-94" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261220-95">
+  <script src="assets/content.js?v=e41fb02299f94ad7" async fetchpriority="low"></script>
+  <script src="script.js?v=20261220-95" defer></script>
 </head>
 <body>
 
@@ -412,21 +413,21 @@
             <div class="research-media" id="researchPanel" role="tabpanel" aria-labelledby="topic-agent">
               <a class="research-preview" data-nav="directions" href="#dir-agent" aria-labelledby="researchMore topic-agent-label">
                 <span class="research-slide is-current" aria-hidden="true">
-                  <img loading="lazy" fetchpriority="low" src="assets/research-4.jpg" srcset="assets/research-4.webp" alt="" width="701" height="770" decoding="async">
+                  <img loading="lazy" fetchpriority="low" src="assets/research-4.jpg" srcset="assets/research-4.webp?v=83d764127aa89be9" alt="" width="701" height="770" decoding="async">
                   <span class="research-caption">
                     <span class="research-caption-title" data-i18n="dirs.dir1.caption">多源信息冲突如何影响智能体的回答</span>
                     <span class="research-count">01 / 03</span>
                   </span>
                 </span>
                 <span class="research-slide" aria-hidden="true">
-                  <img loading="lazy" fetchpriority="low" src="assets/research-3.jpg" srcset="assets/research-3.webp" alt="" width="1138" height="776" decoding="async">
+                  <img loading="lazy" fetchpriority="low" src="assets/research-3.jpg" srcset="assets/research-3.webp?v=b3588ac7812478f3" alt="" width="1138" height="776" decoding="async">
                   <span class="research-caption">
                     <span class="research-caption-title" data-i18n="dirs.dir2.caption">图清洗任务在主机与 GPU 之间的调度和数据传输</span>
                     <span class="research-count">02 / 03</span>
                   </span>
                 </span>
                 <span class="research-slide" aria-hidden="true">
-                  <img loading="lazy" fetchpriority="low" src="assets/research-2.jpg" srcset="assets/research-2.webp" alt="" width="834" height="666" decoding="async">
+                  <img loading="lazy" fetchpriority="low" src="assets/research-2.jpg" srcset="assets/research-2.webp?v=e9f8a74095a7dcea" alt="" width="834" height="666" decoding="async">
                   <span class="research-caption">
                     <span class="research-caption-title" data-i18n="dirs.dir3.caption">不同预测任务关注的城市空间特征</span>
                     <span class="research-count">03 / 03</span>
@@ -502,7 +503,7 @@
             </div>
             <figure class="research-figure">
               <a class="research-image" href="assets/research-4.jpg" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-labelledby="agent-caption agent-original">
-                <img src="assets/research-4.jpg" srcset="assets/research-4.webp" alt="" width="701" height="770" loading="lazy" decoding="async">
+                <img src="assets/research-4.jpg" srcset="assets/research-4.webp?v=83d764127aa89be9" alt="" width="701" height="770" loading="lazy" decoding="async">
               </a>
               <figcaption>
                 <span id="agent-caption" data-i18n="dirs.dir1.caption">多源信息冲突如何影响智能体的回答</span>
@@ -555,7 +556,7 @@
             </div>
             <figure class="research-figure">
               <a class="research-image" href="assets/research-3.jpg" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-labelledby="bigdata-caption bigdata-original">
-                <img src="assets/research-3.jpg" srcset="assets/research-3.webp" alt="" width="1138" height="776" loading="lazy" decoding="async">
+                <img src="assets/research-3.jpg" srcset="assets/research-3.webp?v=b3588ac7812478f3" alt="" width="1138" height="776" loading="lazy" decoding="async">
               </a>
               <figcaption>
                 <span id="bigdata-caption" data-i18n="dirs.dir2.caption">图清洗任务在主机与 GPU 之间的调度和数据传输</span>
@@ -602,7 +603,7 @@
             </div>
             <figure class="research-figure">
               <a class="research-image" href="assets/research-2.jpg" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-labelledby="urban-caption urban-original">
-                <img src="assets/research-2.jpg" srcset="assets/research-2.webp" alt="" width="834" height="666" loading="lazy" decoding="async">
+                <img src="assets/research-2.jpg" srcset="assets/research-2.webp?v=e9f8a74095a7dcea" alt="" width="834" height="666" loading="lazy" decoding="async">
               </a>
               <figcaption>
                 <span id="urban-caption" data-i18n="dirs.dir3.caption">不同预测任务关注的城市空间特征</span>
@@ -686,7 +687,7 @@
               <article class="paper paper--wide" data-type="paper" data-paper="knowledge-conflict">
                 <a class="paper-link" href="assets/reader/index.html?paper=knowledge-conflict&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-knowledge-conflict">
                   <div class="paper-figure">
-                    <img src="assets/papers/conflict-preview.png" srcset="assets/papers/conflict-preview.webp" width="2001" height="587" loading="lazy" decoding="async"
+                    <img src="assets/papers/conflict-preview.png" srcset="assets/papers/conflict-preview.webp?v=72c61c4185b6c769" width="2001" height="587" loading="lazy" decoding="async"
                          alt="GCD 的知识分组、冲突检测与评估流程" data-alt-en="How GCD groups information, detects conflicts, and evaluates the results">
                   </div>
                   <div class="paper-meta">
@@ -706,7 +707,7 @@
               <article class="paper paper--narrow" data-type="paper" data-paper="tool-use">
                 <a class="paper-link" href="assets/reader/index.html?paper=tool-use&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-tool-use">
                   <div class="paper-figure">
-                    <img src="assets/papers/optool-preview.png" srcset="assets/papers/optool-preview.webp" width="1398" height="1601" loading="lazy" decoding="async"
+                    <img src="assets/papers/optool-preview.png" srcset="assets/papers/optool-preview.webp?v=a4f130665d5ae2d5" width="1398" height="1601" loading="lazy" decoding="async"
                          alt="OpTool 如何改进工具说明，帮助智能体选对查询工具" data-alt-en="How OpTool refines tool descriptions to help an agent choose the right tool for a citation query">
                   </div>
                   <div class="paper-meta">
@@ -726,7 +727,7 @@
               <article class="paper paper--narrow" data-type="paper" data-paper="llm-pricing">
                 <a class="paper-link" href="assets/reader/index.html?paper=llm-pricing&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-llm-pricing">
                   <div class="paper-figure">
-                    <img src="assets/papers/pricing-preview.png" srcset="assets/papers/pricing-preview.webp" width="2001" height="1042" loading="lazy" decoding="async"
+                    <img src="assets/papers/pricing-preview.png" srcset="assets/papers/pricing-preview.webp?v=cb7757c8f7e6a4b7" width="2001" height="1042" loading="lazy" decoding="async"
                          alt="大模型路由系统在用户请求和服务商之间分配流量的示例" data-alt-en="An LLM router matching requests to service providers">
                   </div>
                   <div class="paper-meta">
@@ -746,7 +747,7 @@
               <article class="paper paper--wide" data-type="paper" data-paper="aggregation">
                 <a class="paper-link" href="assets/reader/index.html?paper=aggregation&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-aggregation">
                   <div class="paper-figure">
-                    <img src="assets/papers/aggbench-preview.png" srcset="assets/papers/aggbench-preview.webp" width="2001" height="995" loading="lazy" decoding="async"
+                    <img src="assets/papers/aggbench-preview.png" srcset="assets/papers/aggbench-preview.webp?v=20d85b747eed9597" width="2001" height="995" loading="lazy" decoding="async"
                          alt="AGGBench 从文档选择、查询构造到答案标注的流程" data-alt-en="Document selection, query construction, and answer annotation in AGGBench">
                   </div>
                   <div class="paper-meta">
@@ -766,7 +767,7 @@
               <article class="paper paper--wide" id="paper-fcosd" data-type="paper" data-paper="spatial-dynamics">
                 <a class="paper-link" href="https://dl.acm.org/doi/epdf/10.1145/3770855.3817629" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-spatial-dynamics">
                   <div class="paper-figure">
-                    <img src="assets/papers/fcosd.png" srcset="assets/papers/fcosd-preview.webp" width="1404" height="682" loading="lazy" decoding="async"
+                    <img src="assets/papers/fcosd.png" srcset="assets/papers/fcosd-preview.webp?v=037955c889a48b7e" width="1404" height="682" loading="lazy" decoding="async"
                          alt="FCoSD 长期时空预测模型的整体架构" data-alt-en="FCoSD architecture for long-term spatiotemporal forecasting">
                   </div>
                   <div class="paper-meta">
@@ -786,7 +787,7 @@
               <article class="paper paper--narrow" data-type="paper" data-paper="casugc">
                 <a class="paper-link" href="assets/reader/index.html?paper=casugc&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-casugc">
                   <div class="paper-figure">
-                    <img src="assets/papers/casugc-preview.png" srcset="assets/papers/casugc-preview.webp" width="2001" height="1115" loading="lazy" decoding="async"
+                    <img src="assets/papers/casugc-preview.png" srcset="assets/papers/casugc-preview.webp?v=8f2da46835987584" width="2001" height="1115" loading="lazy" decoding="async"
                          alt="CasUGC 联合建模评论变化和信息传播级联的架构" data-alt-en="CasUGC architecture for modeling comment evolution and information cascades">
                   </div>
                   <div class="paper-meta">
@@ -811,7 +812,7 @@
               <article class="paper paper--wide" data-type="paper" data-paper="urban">
                 <a class="paper-link" href="assets/reader/index.html?paper=urban&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-urban">
                   <div class="paper-figure">
-                    <img src="assets/papers/urban-preview.png" srcset="assets/papers/urban-preview.webp" width="2001" height="1238" loading="lazy" decoding="async"
+                    <img src="assets/papers/urban-preview.png" srcset="assets/papers/urban-preview.webp?v=4a93e75846e77ca1" width="2001" height="1238" loading="lazy" decoding="async"
                          alt="GURPP 的城市区域图构建、预训练和任务提示" data-alt-en="Graph construction, pretraining, and task-specific prompts in GURPP">
                   </div>
                   <div class="paper-meta">
@@ -831,7 +832,7 @@
               <article class="paper paper--narrow" data-type="paper" data-paper="im-poi">
                 <a class="paper-link" href="assets/reader/index.html?paper=im-poi&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-im-poi">
                   <div class="paper-figure">
-                    <img src="assets/papers/im-poi-preview.png" srcset="assets/papers/im-poi-preview.webp" width="1797" height="1601" loading="lazy" decoding="async"
+                    <img src="assets/papers/im-poi-preview.png" srcset="assets/papers/im-poi-preview.webp?v=c8a9aaea11ca48ce" width="1797" height="1601" loading="lazy" decoding="async"
                          alt="用地点编号和多模态信息预测下一兴趣点的两种示例" data-alt-en="Two examples of how location IDs and multimodal data help predict the next place a user will visit">
                   </div>
                   <div class="paper-meta">
@@ -851,7 +852,7 @@
               <article class="paper paper--narrow" data-type="paper" data-paper="riding-the-wave">
                 <a class="paper-link" href="assets/reader/index.html?paper=riding-the-wave&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-riding-the-wave">
                   <div class="paper-figure">
-                    <img src="assets/papers/traffic-preview.png" srcset="assets/papers/traffic-preview.webp" width="2001" height="1549" loading="lazy" decoding="async"
+                    <img src="assets/papers/traffic-preview.png" srcset="assets/papers/traffic-preview.webp?v=084fcaa23a31b63e" width="2001" height="1549" loading="lazy" decoding="async"
                          alt="G56 高速公路路段结构、交织区和异常车流示例" data-alt-en="Road layout, weaving section, and unusual traffic patterns on the G56 Expressway">
                   </div>
                   <div class="paper-meta">
@@ -871,7 +872,7 @@
               <article class="paper paper--wide" data-type="paper" data-paper="graph-cleaning">
                 <a class="paper-link" href="assets/reader/index.html?paper=graph-cleaning&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-graph-cleaning">
                   <div class="paper-figure">
-                    <img src="assets/papers/gpu-preview.png" srcset="assets/papers/gpu-preview.webp" width="2001" height="784" loading="lazy" decoding="async"
+                    <img src="assets/papers/gpu-preview.png" srcset="assets/papers/gpu-preview.webp?v=25643835cc5547dd" width="2001" height="784" loading="lazy" decoding="async"
                          alt="MiniClean 在主机和 GPU 之间执行图清洗的流水线架构" data-alt-en="How MiniClean divides graph cleaning tasks between the host and the GPU">
                   </div>
                   <div class="paper-meta">
@@ -891,7 +892,7 @@
               <article class="paper paper--center" data-type="paper" data-paper="ger-llm">
                 <a class="paper-link" href="assets/reader/index.html?paper=ger-llm&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-ger-llm">
                   <div class="paper-figure">
-                    <img src="assets/papers/ger-preview.png" srcset="assets/papers/ger-preview.webp" width="2001" height="1077" loading="lazy" decoding="async"
+                    <img src="assets/papers/ger-preview.png" srcset="assets/papers/ger-preview.webp?v=d5d0cc3972549ac0" width="2001" height="1077" loading="lazy" decoding="async"
                          alt="GER-LLM 的空间分块与基于大模型的分组匹配" data-alt-en="How GER-LLM groups nearby locations and uses a language model to match entities">
                   </div>
                   <div class="paper-meta">
@@ -1157,19 +1158,19 @@
           <h2 class="section-title" id="photosTitle" data-i18n="photo.title">团队合影</h2>
           <div class="photo-track" id="photoTrack">
             <a href="assets/tuanjian/1.jpg" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/1.jpg" srcset="assets/tuanjian/1-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="研究组成员在夜晚的旋转木马前合影" data-alt-en="Group photo in front of a carousel at night">
+              <img src="assets/tuanjian/1.jpg" srcset="assets/tuanjian/1-preview.webp?v=9c04e42ea00c817b" width="960" height="720" loading="lazy" decoding="async" alt="研究组成员在夜晚的旋转木马前合影" data-alt-en="Group photo in front of a carousel at night">
             </a>
             <a href="assets/tuanjian/2.jpg" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/2.jpg" srcset="assets/tuanjian/2-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="团队聚餐时的合影" data-alt-en="Group members at dinner">
+              <img src="assets/tuanjian/2.jpg" srcset="assets/tuanjian/2-preview.webp?v=da7d2179af2f88ac" width="960" height="720" loading="lazy" decoding="async" alt="团队聚餐时的合影" data-alt-en="Group members at dinner">
             </a>
             <a href="assets/tuanjian/3.jpg" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/3.jpg" srcset="assets/tuanjian/3-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="师生在餐厅内合影" data-alt-en="Students and faculty at a restaurant">
+              <img src="assets/tuanjian/3.jpg" srcset="assets/tuanjian/3-preview.webp?v=bcd757827214ba13" width="960" height="720" loading="lazy" decoding="async" alt="师生在餐厅内合影" data-alt-en="Students and faculty at a restaurant">
             </a>
             <a href="assets/tuanjian/4.jpg" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/4.jpg" srcset="assets/tuanjian/4-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="团队成员在户外活动展板前合影" data-alt-en="Group members at an outdoor event">
+              <img src="assets/tuanjian/4.jpg" srcset="assets/tuanjian/4-preview.webp?v=5f6784b15122fa3e" width="960" height="720" loading="lazy" decoding="async" alt="团队成员在户外活动展板前合影" data-alt-en="Group members at an outdoor event">
             </a>
             <a href="assets/tuanjian/5.png" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/5.png" srcset="assets/tuanjian/5-preview.webp" width="409" height="307" loading="lazy" decoding="async" alt="同学们手捧鲜花在树下合影" data-alt-en="Students with bouquets under the trees">
+              <img src="assets/tuanjian/5.png" srcset="assets/tuanjian/5-preview.webp?v=bf16d5aa909112e8" width="409" height="307" loading="lazy" decoding="async" alt="同学们手捧鲜花在树下合影" data-alt-en="Students with bouquets under the trees">
             </a>
           </div>
         </section>
@@ -1235,15 +1236,24 @@
     const firstScreen = (() => {
       let current;
       function release() { current?.stop(); }
-      function start(page, cover) {
-        if (current?.cover === cover) return;
+      function start(page, cover, target) {
+        if (current?.page === page && current.cover === cover && current.target === target) return;
         release();
         if (!window.IntersectionObserver) return;
+        // A direct anchor has no cover. Give the first photo a head start
+        // through the handoff from static layout to the main router.
+        const lead = target?.querySelector('.photo-track img');
+        const gate = lead || cover;
+        if (lead) {
+          lead.fetchPriority = 'high';
+          lead.loading = 'eager';
+        }
         const slots = new Set();
         const images = page.querySelectorAll(':is(.paper-figure, .photo-track, .research-image, .research-slide) img[loading="lazy"]');
         for (const image of images) {
           if (image.complete || image.closest('[hidden]')) continue;
           const slot = image.parentElement;
+          if (slot.matches('.research-slide:not(.is-current)')) continue;
           const w = image.getAttribute('width'), h = image.getAttribute('height');
           if (!w || !h) continue;
           slot.style.setProperty('--image-ratio', w + '/' + h);
@@ -1251,18 +1261,17 @@
           slots.add(slot);
         }
         if (!slots.size) return;
-        let observer, timer;
-        function watch(margin) {
+        let observer, timer, rowTimer;
+        function watch(margin, firstRow = false) {
           observer?.disconnect();
-          // The first research slide can warm up just below the fold. Keep
-          // the other two out of the download queue until scrolling begins.
-          const deferSlides = page.dataset.page === 'home' && !window.scrollY;
-          if (deferSlides && margin) window.addEventListener('scroll', ready, {once:true, passive:true});
           observer = new IntersectionObserver((entries, owner) => {
             if (owner !== observer) return;
             for (const {target, isIntersecting} of entries) {
               if (!isIntersecting) continue;
-              if (deferSlides && target.matches('.research-slide:not(.is-current)')) continue;
+              if (lead && !margin) {
+                const first = lead.getBoundingClientRect();
+                if (first.bottom > 0 && (!firstRow || target.getBoundingClientRect().top > first.top + 1)) continue;
+              }
               if (target.classList.contains('paper-figure')) {
                 // One visible figure can load beside the cover. Release the
                 // rest on scroll, cover completion or the slow-network timeout.
@@ -1279,10 +1288,11 @@
         }
         function ready() {
           clearTimeout(timer);
+          clearTimeout(rowTimer);
           window.removeEventListener('scroll', ready);
-          cover.removeEventListener('load', ready);
-          cover.removeEventListener('error', ready);
-          if (slots.size) watch(400);
+          gate?.removeEventListener('load', ready);
+          gate?.removeEventListener('error', ready);
+          if (slots.size) watch(page.dataset.page === 'home' ? 400 : 100);
         }
         function stop() {
           current = null;
@@ -1294,16 +1304,19 @@
         }
         const firstPaper = page.querySelector('.paper-figure');
         for (const slot of slots) slot.classList.add('await-cover');
-        current = {cover, stop};
-        if (cover.hasAttribute('src') && !cover.complete) {
+        current = {page, cover, target, stop};
+        if (gate?.hasAttribute('src') && !gate.complete) {
           watch(0);
-          window.addEventListener('scroll', ready, {once:true, passive:true});
-          cover.addEventListener('load', ready);
-          cover.addEventListener('error', ready);
-          timer = setTimeout(ready, 2400);
-        } else {
-          watch(400);
-        }
+          if (!lead) window.addEventListener('scroll', ready, {once:true, passive:true});
+          gate.addEventListener('load', ready);
+          gate.addEventListener('error', ready);
+          // A slow first photo must never block the rest of the gallery.
+          if (lead) {
+            const multiColumn = innerWidth > 680;
+            if (multiColumn) rowTimer = setTimeout(() => watch(0, true), 270);
+            timer = setTimeout(ready, multiColumn ? 450 : 300);
+          } else timer = setTimeout(ready, 2400);
+        } else ready();
       }
       return {start, release};
     })();
@@ -1345,9 +1358,9 @@
         }
       }
 
-      function activate({page, section, filter}) {
-        if (page !== current || section) firstScreen.release();
+      function activate({page, filter}) {
         if (page !== current) {
+          firstScreen.release();
           campusPhotos.cancel(current.dataset.page);
           current.classList.remove('active');
           current = page;
@@ -1373,6 +1386,7 @@
       siteView.activate(route);
       const {page, section, target} = route;
       if (section) {
+        firstScreen.start(page, null, target);
         if (event) target?.scrollIntoView({block: 'start'});
         return;
       }

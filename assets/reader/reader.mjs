@@ -140,9 +140,53 @@ if (!window.ResizeObserver) {
   };
 }
 
+// PDF.js has no rejection callback for a failed range. A single full-file
+// fallback can feed every outstanding read without resetting the viewer.
+function paperTransport(pdfjs, session, url, fail) {
+  const controller = new AbortController();
+  let full;
+  async function original() {
+    const response = await fetch(url, {signal: controller.signal});
+    if (response.status !== 200) throw new Error('PDF download failed');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length !== session.length) throw new Error('PDF length changed');
+    return bytes;
+  }
+  class PaperTransport extends pdfjs.PDFDataRangeTransport {
+    async requestDataRange(begin, end) {
+      try {
+        let bytes;
+        if (!full) {
+          try {
+            bytes = await session.read(begin, end);
+          } catch {
+            if (controller.signal.aborted) return;
+            full ??= original();
+          }
+        }
+        // The worker takes ownership of each buffer sent to onDataRange.
+        bytes ??= (await full).slice(begin, end);
+        if (!controller.signal.aborted) this.onDataRange(begin, bytes);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          this.abort();
+          fail(error);
+        }
+      }
+    }
+    abort() {
+      if (controller.signal.aborted) return;
+      controller.abort();
+      session.close();
+    }
+  }
+  return new PaperTransport(session.length, session.initialData, true);
+}
+
 async function loadDocument() {
   if (!local && !Object.hasOwn(papers, paper)) throw new Error('Unknown paper ID');
   const source = {};
+  let opening;
   if (local) {
     const file = await receiveFile();
     const href = URL.createObjectURL(file.slice(0, file.size, 'application/pdf'));
@@ -158,16 +202,17 @@ async function loadDocument() {
       delete window.offlinePaper;
     } else {
       source.url = href;
-      // Let PDF.js request only the ranges needed for the visible pages.
-      // Without range support PDF.js keeps the original, full response.
+      // Fetch the first ranges while PDF.js and the worker are downloading.
+      // If this path is unavailable PDF.js handles the original URL itself.
+      opening = window.luckContent?.openPaper(paper).catch(() => null);
       source.disableStream = true;
       source.disableAutoFetch = true;
     }
   }
 
-  let core = '../pdfjs/build/pdf.min.mjs';
-  let worker = '../pdfjs/build/pdf.worker.min.mjs';
-  let ui = '../pdfjs/web/pdf_viewer.mjs';
+  let core = '../pdfjs/build/pdf.min.mjs?v=522ad2c83bc8a001';
+  let worker = '../pdfjs/build/pdf.worker.min.mjs?v=b4c8353ded0d88d2';
+  let ui = '../pdfjs/web/pdf_viewer.mjs?v=ea80bb58e03d4065';
   if (offline) {
     await loadOfflineScript('pdfjs');
     const files = window.offlineReader;
@@ -187,11 +232,23 @@ async function loadDocument() {
   // Local files have opaque origins. Use PDF.js's in-page worker on those pages.
   if (offline) await import(worker);
   else pdfjs.GlobalWorkerOptions.workerSrc = new URL(worker, import.meta.url).href;
+  const session = await opening;
+  if (session?.data) {
+    source.data = session.data;
+  } else if (session) {
+    // Own the worker so a failed full-file fallback can terminate an
+    // outstanding request even though PDFDataRangeTransport cannot reject it.
+    source.worker = pdfjs.PDFWorker.create();
+    source.range = paperTransport(pdfjs, session, source.url, error => {
+      source.worker.destroy();
+      showError(error);
+    });
+  }
   // The UI reads the initialized core. Its evaluation can overlap worker startup
   // and PDF.js's own streaming/range requests for the document.
   const loading = pdfjs.getDocument(source);
   const [doc, components] = await Promise.all([loading.promise, import(ui)]).catch(error => {
-    loading.destroy().catch(() => {});
+    loading.destroy().catch(() => {}).finally(() => source.worker?.destroy());
     throw error;
   });
   const {EventBus, PDFViewer, PDFLinkService, PDFFindController, FindState, LinkTarget} = components;
@@ -208,7 +265,7 @@ async function loadDocument() {
   setupSearch(eventBus, FindState);
   eventBus.on('pagerendered', event => {
     if (event.error) return showError(event.error);
-    $('status').hidden = true;
+    if ($('original').hidden) $('status').hidden = true;
   });
   linkService.setDocument(doc);
   viewer.setDocument(doc);
