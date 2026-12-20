@@ -265,14 +265,18 @@ document.addEventListener('DOMContentLoaded', () => {
   const compact = window.matchMedia('(max-width: 960px), (hover: none)');
   const newsPage = document.getElementById('page-news');
   // ---------- Navigation ----------
-  // Desktop panels and the compact menu share one set of links.
-  // Share one speculative slot between the idle queue and explicit intent.
-  // Navigation always takes over a matching Image without waiting for decode().
-  const coverOrder = ['news', 'directions', 'results', 'members'];
+  // Share one low-priority transfer between automatic loading and pointer intent.
+  const coverOrder = ['home', 'news', 'directions', 'results', 'members'];
   const isReady = image => image.complete && image.naturalWidth > 0;
-  const failedIdle = new Set();
-  let intentTimer, leaveTimer, idleTimer, intent, warming;
-  let homeShown = false, atSection = false, usedLookahead = false;
+  const failedCovers = new Set();
+  // Each display image has one versioned WebP. Research slides and direction
+  // pages share the same URLs. Never enqueue the full-size links or PDFs.
+  const displayImages = document.querySelectorAll('.page img[loading][srcset]');
+  const previews = new Set(Array.from(displayImages, image => image.srcset));
+  for (const image of displayImages) {
+    if (isReady(image)) previews.delete(image.srcset);
+  }
+  let intentTimer, leaveTimer, intent, warming, queued = false;
   let readerPause, readerChannel;
   let preparing, readerReady = false;
   let previousY = 0, scrollingDown = true;
@@ -282,20 +286,29 @@ document.addEventListener('DOMContentLoaded', () => {
   function useBodyFonts() {
     document.documentElement.classList.replace('intro-fonts', 'body-fonts');
   }
+  function canLoadImages() {
+    return !readerPause && !document.hidden && !navigator.connection?.saveData && (localPage || navigator.onLine);
+  }
   function canAnticipate() {
-    if (localPage || readerPause || document.hidden) return false;
+    if (localPage || !canLoadImages()) return false;
     const mode = delivery.mode();
     return mode === 'full' || mode === 'next';
   }
-  function canRunQueue() {
-    return canAnticipate() && (!usedLookahead || delivery.mode() === 'full');
-  }
   function screenReady() {
     const image = activeCover?.image;
-    return document.readyState === 'complete' && image && (isReady(image) || !image.hasAttribute('src'));
+    return image && (isReady(image) || !image.hasAttribute('src') || missingImages.has(image));
   }
-  // Only examine the active page, at idle. The observer in the static
-  // document handles visible images even without this lookahead.
+  function foregroundPending(page) {
+    for (const image of page.querySelectorAll('img[loading][src]')) {
+      if (image.complete || image.closest('[hidden], .research-slide:not(.is-current)')) continue;
+      // A visible slot may still be waiting for the first-screen observer.
+      const slot = image.parentElement;
+      if (!slot.classList.contains('await-cover')) return true;
+      const box = slot.getBoundingClientRect();
+      if (box.height && box.bottom > 0 && box.top < innerHeight) return true;
+    }
+    return false;
+  }
   function nextPreview(page) {
     if (page.dataset.page === 'home') return home?.nextFigure();
     const pending = [...page.querySelectorAll('.await-cover > img[loading="lazy"]')]
@@ -324,51 +337,60 @@ document.addEventListener('DOMContentLoaded', () => {
       scheduleQueue();
     });
   }
-  function idleAllowed() {
-    return !warming && !preparing && !intent && !activeCover?.painting && screenReady() && canRunQueue();
-  }
   function scheduleQueue() {
-    if (idleTimer || !idleAllowed()) return;
-    const run = () => {
-      idleTimer = null;
-      if (!idleAllowed()) return;
+    if (queued || warming || preparing || !canLoadImages() || !screenReady()) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      if (warming || preparing || intent || !canLoadImages() || !screenReady()) return;
       const page = siteView.page;
-      if ([...page.querySelectorAll('img[loading][src]')].some(img =>
-          !img.complete && !img.closest('.await-cover,[hidden]') &&
-          !img.matches('.research-slide:not(.is-current) img[loading="lazy"]'))) return;
+      if (foregroundPending(page)) return;
+      for (const key of coverOrder) {
+        if (key === page.dataset.page || failedCovers.has(key) || isReady(campusPhotos.get(key))) continue;
+        // An Image started during document loading can postpone window.load.
+        // A responsive preload starts now without holding the page open.
+        const hint = document.readyState !== 'complete' && 'imageSrcset' in HTMLLinkElement.prototype
+          ? document.createElement('link') : null;
+        const image = campusPhotos.prime(key, 'low', hint);
+        if (!image) continue;
+        if (image === hint) {
+          hint.rel = 'preload';
+          hint.as = 'image';
+          hint.fetchPriority = 'low';
+          document.head.append(hint);
+        }
+        return watchWarmImage(key, image, 'cover', true);
+      }
       const next = nextPreview(page);
       if (next) {
-        usedLookahead = true;
         prioritize(next, 'low');
         return;
       }
-      if (delivery.mode() === 'full' && !readerReady && window.luckContent && [...page.querySelectorAll(localPaper)].some(link =>
-          !link.closest('[hidden]') && link.getBoundingClientRect().top < 2 * innerHeight)) {
-        prepareReading();
-        return;
+      // Detached images leave the other pages' lazy layout and fallback
+      // handling untouched. A failed preload never hides the real image.
+      const url = previews.values().next().value;
+      if (url) {
+        const image = new Image();
+        image.fetchPriority = 'low';
+        image.decoding = 'async';
+        image.src = url;
+        return watchWarmImage(url, image, 'preview', true);
       }
-      if (!homeShown || atSection || window.scrollY >= coverBottom) return;
-      for (const key of coverOrder) {
-        if (key === siteView.page.dataset.page || failedIdle.has(key) || isReady(campusPhotos.get(key))) continue;
-        const image = campusPhotos.prime(key, 'low');
-        if (image) {
-          usedLookahead = true;
-          watchWarmImage(key, image, false, true);
-          break;
-        }
-      }
-    };
-    idleTimer = window.requestIdleCallback ? requestIdleCallback(run, {timeout:500}) : setTimeout(run, 50);
+      if (!localPage && delivery.mode() === 'full' && !readerReady && window.luckContent &&
+          [...page.querySelectorAll(localPaper)].some(link =>
+            !link.closest('[hidden]') && link.getBoundingClientRect().top < 2 * innerHeight)) prepareReading();
+    });
   }
   function detachWarmImage(destination) {
     if (!warming) return;
-    const {key, image, section, pressed} = warming;
+    const {key, image, kind, pressed} = warming;
     warming = null;
     image.removeEventListener('load', finishWarming);
     image.removeEventListener('error', finishWarming);
-    if (key !== destination && !image.complete && !pressed) {
-      if (section) image.removeAttribute('src');
-      else campusPhotos.cancel(key);
+    if (image instanceof HTMLLinkElement) image.remove();
+    else if (key !== destination && !image.complete && !pressed) {
+      if (kind === 'cover') campusPhotos.cancel(key);
+      else image.removeAttribute('src');
     }
   }
   function stopWarming(destination) {
@@ -380,36 +402,46 @@ document.addEventListener('DOMContentLoaded', () => {
     if (destination || !preparing?.paper || (!document.hidden && !readerPause)) preparing?.controller.abort();
     // A ready destination needs no bandwidth. Keep the next photo in flight
     // through a rapid series of visits to already downloaded pages.
-    if (destination && warming?.idle && delivery.mode() === 'full' && !atSection && warming.key !== destination &&
-        isReady(campusPhotos.get(destination))) return;
+    if (destination && warming) {
+      if (warming.key === sectionPhotos.get(destination)) return;
+      if (warming.automatic && warming.key !== destination &&
+          coverOrder.includes(destination) && isReady(campusPhotos.get(destination))) return;
+    }
     detachWarmImage(destination);
   }
   function leaveDestination() {
     clearTimeout(intentTimer);
     intent = null;
-    if (warming && !warming.idle) {
+    if (warming && !warming.automatic) {
       clearTimeout(leaveTimer);
       leaveTimer = setTimeout(() => {
-        if (warming && !warming.idle) {
-          if (delivery.mode() === 'full' && canRunQueue() && homeShown && !atSection && !warming.section && coverOrder.includes(warming.key)) warming.idle = true;
+        if (warming && !warming.automatic) {
+          if (canLoadImages() && warming.kind !== 'original') warming.automatic = true;
           else detachWarmImage();
         }
         scheduleQueue();
       }, 180);
     } else scheduleQueue();
   }
-  function finishWarming() {
+  function finishWarming(event) {
     if (!warming) return;
-    const {image, key, section} = warming;
+    const {image, key, kind, automatic} = warming;
     detachWarmImage(key);
-    if (!section) {
-      if (!isReady(image)) failedIdle.add(key);
-      else if (canAnticipate() && key !== siteView.page.dataset.page) image.decode?.().catch(() => {});
+    if (image instanceof HTMLLinkElement && event.type === 'load') {
+      campusPhotos.load(key, 'low');
+      return watchWarmImage(key, campusPhotos.get(key), kind, automatic);
+    }
+    if (kind === 'cover') {
+      if (!isReady(image)) failedCovers.add(key);
+      else if (key !== siteView.page.dataset.page) image.decode?.().catch(() => {});
+    } else if (kind === 'preview') {
+      previews.delete(key);
+      if (isReady(image)) window.luckContent?.copyPreview?.(image.currentSrc);
     }
     scheduleQueue();
   }
-  function watchWarmImage(key, image, section, idle, pressed = false) {
-    warming = {key, image, section, idle, pressed};
+  function watchWarmImage(key, image, kind, automatic = false, pressed = false) {
+    warming = {key, image, kind, automatic, pressed};
     if (image.complete) finishWarming();
     else {
       image.addEventListener('load', finishWarming);
@@ -432,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const image = new Image();
           image.fetchPriority = priority;
           image.src = link.href;
-          watchWarmImage(link.href, image, true, false, priority === 'high');
+          watchWarmImage(link.href, image, 'original', false, priority === 'high');
         } else if (priority === 'high') {
           warming.image.fetchPriority = 'high';
           warming.pressed = true;
@@ -443,13 +475,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const route = siteView.resolve(link.hash);
     if (!route) return;
     const {page, section, target} = route;
-    const key = section ? target?.id : page.dataset.page;
-    if (warming?.key === key) {
-      warming.idle = false;
+    const key = section ? sectionPhotos.get(target?.id) : page.dataset.page;
+    if (warming && warming.key === key) {
+      warming.automatic = false;
       if (priority === 'high') warming.image.fetchPriority = 'high';
       return;
     }
-    if (section && (typeof sectionPhotos === 'undefined' || !sectionPhotos.has(key) || target.querySelector('img')?.currentSrc)) {
+    if (section && (!previews.has(key) || target.querySelector('img')?.currentSrc)) {
       scheduleQueue();
       return;
     }
@@ -464,9 +496,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (section) {
       image = new Image();
       image.fetchPriority = priority;
-      image.src = sectionPhotos.get(key);
+      image.src = key;
     } else image = campusPhotos.prime(key, priority);
-    if (image) watchWarmImage(key, image, section, false);
+    if (image) watchWarmImage(key, image, section ? 'preview' : 'cover');
   }
   function anticipate(link, pressed = false, delay = 100) {
     clearTimeout(intentTimer);
@@ -481,7 +513,11 @@ document.addEventListener('DOMContentLoaded', () => {
     else intentTimer = setTimeout(start, delay);
   }
   function resumeWarming() {
-    if (!canAnticipate()) return stopWarming();
+    if (!canLoadImages()) return stopWarming();
+    if (!canAnticipate()) {
+      intent = null;
+      if (warming && !warming.automatic) detachWarmImage();
+    }
     if (preparing && !preparing.paper && delivery.mode() !== 'full') preparing.controller.abort();
     tryIntent();
     scheduleQueue();
@@ -493,7 +529,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (localPage || !window.isSecureContext || !('serviceWorker' in navigator)) return;
     navigator.serviceWorker.register('./cover-sw.js').then(() => navigator.serviceWorker.ready)
       .then(registration => {
-        for (const key of ['home', ...coverOrder]) {
+        for (const key of coverOrder) {
           const image = campusPhotos.get(key);
           const remember = () => {
             if (image.currentSrc.includes('?v=')) registration.active?.postMessage({cover: image.currentSrc});
@@ -507,24 +543,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!screenReady()) return;
     const image = activeCover.image;
     if (isReady(image)) delivery.measure(image);
-    if (!canAnticipate()) stopWarming();
-    else tryIntent();
-    // On a cold visit let the header finish decoding and painting before
-    // scheduling any lookahead. Explicit navigation above still takes priority.
-    const cover = activeCover;
-    if (cover.painting) return;
-    if (isReady(image) && !cover.painted) {
-      cover.painting = true;
-      const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-        cover.painting = false;
-        if (activeCover !== cover || !isReady(image)) return;
-        cover.painted = true;
-        if (!atSection && siteView.page.dataset.page === 'home') homeShown = true;
-        scheduleQueue();
-      }));
-      if (image.decode) image.decode().then(afterPaint, afterPaint);
-      else afterPaint();
-    } else scheduleQueue();
+    resumeWarming();
   }
   window.addEventListener('load', () => {
     coverReady();
@@ -532,7 +551,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }, {once:true});
   document.addEventListener('load', event => {
     if (event.target === activeCover?.image) coverReady();
-    else if (event.target.matches?.('.page.active img[loading]')) scheduleQueue();
+    else if (event.target.matches?.('.page img[loading]')) {
+      previews.delete(event.target.srcset);
+      scheduleQueue();
+    }
   }, true);
   // Give the new reader tab the connection. Preserve a matching PDF transfer
   // so the new tab can join it, even when this page becomes hidden.
@@ -569,10 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('focus', () => { if (readerPause) resumePage(); });
   window.addEventListener('online', resumeWarming);
   window.addEventListener('offline', resumeWarming);
-  window.addEventListener('scrollend', () => {
-    if (window.scrollY >= coverBottom) usedLookahead = false;
-    scheduleQueue();
-  });
+  window.addEventListener('scrollend', scheduleQueue);
   navigator.connection?.addEventListener?.('change', resumeWarming);
 
   // Ignore quick passes. A deliberate press can start before the click event.
@@ -761,7 +780,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   document.addEventListener('error', event => {
-    if (event.target instanceof HTMLImageElement && event.target !== viewerImage) recoverImage(event.target);
+    if (event.target instanceof HTMLImageElement && event.target !== viewerImage) {
+      recoverImage(event.target);
+      scheduleQueue();
+    }
   }, true);
   function retryMissing() {
     for (const image of missingImages.keys()) retryImage(image);
@@ -1470,8 +1492,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const previous = siteView.page;
     const name = page.dataset.page;
     // Keep a matching hover request alive when the navigation panel closes.
-    atSection = section;
-    usedLookahead = false;
     if (readerPause) {
       clearReaderPause();
       firstScreen.pause(false);

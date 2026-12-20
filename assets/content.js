@@ -189,6 +189,7 @@
 
   // On the first visit the worker may not control this page yet. Copy only
   // responses that the browser already has. Never download a second copy.
+  let copyPreview;
   const controlled = !!navigator.serviceWorker?.controller;
   if (!controlled && isSecureContext) {
     const seen = new Set();
@@ -200,6 +201,8 @@
       fetch(url, {mode:'same-origin', cache:'only-if-cached', redirect:'error'})
         .then(response => remember(url, response)).catch(() => {});
     }
+    // Detached previews do not bubble load events to the document.
+    copyPreview = copy;
     document.addEventListener('load', event => {
       if (event.target instanceof HTMLImageElement) copy(event.target.currentSrc);
     }, true);
@@ -350,5 +353,5 @@
       return null; // The reader retains its ordinary PDF.js URL path.
     }
   }
-  self.luckContent = {prepareReader, preparePaper:(id, signal) => openPaper(id, signal, true), openPaper};
+  self.luckContent = {copyPreview, prepareReader, preparePaper:(id, signal) => openPaper(id, signal, true), openPaper};
 })();

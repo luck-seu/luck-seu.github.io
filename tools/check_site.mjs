@@ -149,11 +149,13 @@ async function newsCover(page, url) {
     assert.equal(await hero.locator('.campus-photo > *').count(), 1);
     assert.equal(await hero.locator('.campus-photo img').evaluate(el => getComputedStyle(el).opacity), '0');
     assert.equal(await image.count(), 0);
+    assert.equal(requested.length, 1, 'Other covers started before News was ready');
   } finally { release(); }
   await image.waitFor();
   assert.equal(await image.evaluate(el => getComputedStyle(el).opacity), '1');
   const src = await image.evaluate(img => img.currentSrc);
-  assert.deepEqual(requested, [src], 'A direct visit should fetch only the selected cover');
+  assert.equal(requested[0], src, 'The selected cover has to load first');
+  assert.equal(requested.filter(url => url.includes('/autumn-')).length, 1);
   assert.match(new URL(src).pathname, wide ? /\/autumn-wide-\d+\.webp$/ : /\/autumn-\d+\.webp$/);
   if (!wide) return;
 
@@ -161,7 +163,7 @@ async function newsCover(page, url) {
   await page.reload();
   await image.waitFor();
   assert.match(await image.evaluate(img => new URL(img.currentSrc).pathname), /\/autumn-\d+\.webp$/);
-  assert.equal(requested.length, 3, 'A missing wide cover should retry the original once');
+  assert.equal(requested.filter(url => url.includes('/autumn-')).length, 3, 'A missing wide cover should retry the original once');
 }
 
 async function warmNews(page, url) {
@@ -259,7 +261,8 @@ async function photoAnchor(page, url) {
   const source = await first.evaluate(img => img.currentSrc);
   assert.equal(resources[0], source);
   assert.equal(resources.filter(resource => resource === source).length, 1);
-  assert.ok(!resources.some(resource => resource.includes('/campus/')));
+  const skipped = new URL(url).hash === '#members-photos' ? 'motto-' : 'aerial-';
+  assert.ok(!resources.some(resource => resource.includes('/campus/' + skipped)), 'Requested an offscreen header');
 }
 
 async function researchRotation(page, url) {

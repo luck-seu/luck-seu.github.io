@@ -53,11 +53,17 @@ try {
   const page = await context.newPage();
   await gallery(page, base);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.waitForTimeout(300);
+  const expected = await page.evaluate(() => [...new Set([...document.querySelectorAll('.page img[loading][srcset]')]
+    .map(img => img.srcset.split('?')[0].slice('assets/'.length)))].sort());
+  const displays = /GET \/assets\/(?:research-\d|tuanjian\/\d-preview|papers\/[a-z0-9-]+-preview)\.webp/g;
+  for (let i = 0; i < 100 && (await inventory(page)).keys.length < expected.length; i++) {
+    await page.waitForTimeout(50);
+  }
+  assert.deepEqual((await inventory(page)).keys.sort(), expected);
+  assert.equal(count(displays), expected.length, 'Shared images should transfer only once');
   assert.equal(count(pictures), 5);
   assert.equal(count(originals), 0);
   assert.equal(count(papers), 0);
-  assert.equal((await inventory(page)).keys.length, 5);
   await clearHTTP(page);
   const repeat = await context.newPage();
   await gallery(repeat, base);
@@ -79,6 +85,7 @@ try {
   await page.waitForFunction(() => performance.getEntriesByType('resource')
     .filter(e => /\.(mjs|css)\?v=/.test(e.name) && /\/(pdfjs|reader)\//.test(e.name)).length >= 6);
   assert.equal(count(papers), 0, 'An idle visit downloaded a paper');
+  assert.equal(count(displays), expected.length, 'Display images were downloaded again after clearing HTTP cache');
   await paper.hover();
   await page.waitForFunction(() => performance.getEntriesByType('resource')
     .filter(e => e.name.includes('/tool-use.pdf')).length >= 3);
@@ -107,7 +114,15 @@ try {
     });
     const tx = db.transaction(['entries', 'bodies'], 'readwrite');
     const meta = tx.objectStore('entries');
-    const size = 40_000_000 - total;
+    // Simulate one missing preview now that every page has been warmed.
+    const missing = 'research-4.webp';
+    const entry = await new Promise(resolve => {
+      const request = meta.get(missing);
+      request.onsuccess = () => resolve(request.result);
+    });
+    meta.delete(missing);
+    tx.objectStore('bodies').delete(missing);
+    const size = 40_000_000 - total + entry.size;
     meta.put({size, version:'older', used:1}, 'old');
     meta.put(40_000_000, 'total');
     tx.objectStore('bodies').put(new ArrayBuffer(size), 'old');

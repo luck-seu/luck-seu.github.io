@@ -154,7 +154,7 @@
       }
 
       // Mirror the header's CSS only until its actual dimensions can be measured.
-      function prime(page, priority) {
+      function prime(page, priority, hint) {
         const w = innerWidth, h = innerHeight;
         const image = get(page);
         if (image.hasAttribute('src')) {
@@ -186,6 +186,11 @@
         if (page === 'results') width = w * 1.11;
         if (page === 'members') width = Math.max(w, Math.min(1.74 * w, 750));
         size(image, Math.round(width), Math.round(height));
+        if (hint) {
+          hint.imageSizes = image.sizes;
+          hint.imageSrcset = sourceSet(page);
+          return hint;
+        }
         load(page, priority);
         return image;
       }
@@ -231,8 +236,8 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css?v=20261220-97">
-  <script src="assets/content.js?v=a0aecef8f371333e" async fetchpriority="low"></script>
-  <script src="script.js?v=20261220-98" defer></script>
+  <script src="assets/content.js?v=dae48b26944959a6" async fetchpriority="low"></script>
+  <script src="script.js?v=20261220-99" defer></script>
 </head>
 <body>
 

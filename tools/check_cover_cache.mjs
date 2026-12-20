@@ -177,7 +177,7 @@ try {
   for (const name of pages.slice(1)) covers[name] = await currentCover(page, name);
   assert.deepEqual([...requests].sort(), Object.values(covers).sort(), 'Expected one download per cover');
   await verifyContents(page, Object.values(covers));
-  console.log('First visit and idle prefetch: five downloads, five cached covers');
+  console.log('First visit and automatic preloading: five downloads, five cached covers');
   await page.close();
 
   // Simulate a later visit in a new tab with an empty HTTP cache but intact Cache Storage.
@@ -210,7 +210,8 @@ try {
   replaceCover('directions', covers.directions, Buffer.from('Invalid WebP'));
   page = await open(context, 'directions', true);
   assert.match(new URL(await currentCover(page, 'directions')).pathname, /-fallback\.jpg$/);
-  assert.equal(requests.at(-2), replacement.url);
+  const directions = requests.filter(url => url.includes('/campus/arch-'));
+  assert.deepEqual(directions.slice(-2), [replacement.url, base + 'assets/campus/arch-fallback.jpg']);
   replacement.body = body;
   await page.close();
   page = await open(context, 'directions', true);

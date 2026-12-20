@@ -55,11 +55,40 @@ async function allPhotos(page) {
   });
 }
 
-async function noSpeculation(page, requests) {
+async function imageQueue(page, requests) {
+  // Count image loads separately from the only-if-cached copies into IndexedDB.
+  const previews = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (request.resourceType() === 'image' && path.endsWith('.webp') && !path.includes('/campus/')) previews.push(path);
+  });
+  // Neither a pending script nor a missing idle callback should gate the next cover.
+  await page.addInitScript(() => { window.requestIdleCallback = () => 1; });
+  const releaseContent = await hold(page, '**/assets/content.js*');
+  const releaseHome = await hold(page, '**/campus/aerial-*');
+  const releaseNews = await hold(page, '**/campus/autumn-*');
+  try {
+    await page.goto(base + '#home', {waitUntil:'domcontentloaded'});
+    assert.deepEqual(covers(requests), ['aerial']);
+    const next = page.waitForRequest('**/campus/autumn-*');
+    releaseHome();
+    await next;
+    assert.deepEqual(covers(requests), ['aerial','autumn']);
+    releaseContent();
+    await page.waitForLoadState('load');
+    assert.deepEqual(covers(requests), ['aerial','autumn'], 'Only one automatic transfer at a time');
+  } finally { releaseHome(); releaseNews(); releaseContent(); }
+  await page.waitForLoadState('networkidle');
+  assert.deepEqual(covers(requests), ['aerial','autumn','arch','sunset','motto']);
+  assert.equal(new Set(previews).size, 19);
+  assert.equal(previews.length, 19);
+}
+
+async function noOriginalsOrPapers(page, requests) {
   await page.goto(base + '#home');
   await page.locator('#page-home .campus-photo img.ready').waitFor();
   await hover(page, '.nav-link[data-nav="news"]');
-  assert.deepEqual(covers(requests), ['aerial']);
+  if (await page.evaluate(() => navigator.connection.saveData)) assert.deepEqual(covers(requests), ['aerial']);
   await page.mouse.move(0, 0);
   await page.goto(base + '#members-photos');
   await allPhotos(page);
@@ -70,7 +99,7 @@ async function noSpeculation(page, requests) {
   await hover(page, '.paper[data-paper="tool-use"] .paper-link');
   await hover(page, '.paper[data-paper="tool-use"] .figure-zoom');
   assert.deepEqual(requests.filter(path => reader.test(path) || /\/papers\/.*\.png$/.test(path)), []);
-  assert.deepEqual(covers(requests), ['aerial','sunset']);
+  if (await page.evaluate(() => navigator.connection.saveData)) assert.deepEqual(covers(requests), ['aerial','sunset']);
 }
 
 async function gallery(page, requests, fail = false) {
@@ -81,7 +110,7 @@ async function gallery(page, requests, fail = false) {
     assert.deepEqual(requests.filter(path => path.includes('/tuanjian/')), ['/assets/tuanjian/1-preview.webp']);
   } finally { release(); }
   await allPhotos(page);
-  assert.deepEqual(covers(requests), []);
+  assert.ok(!covers(requests).includes('motto'), 'The anchor should skip its own header');
 }
 
 async function galleryFailure(page, requests) {
@@ -145,27 +174,27 @@ async function changingSpeed(page, requests) {
     Object.assign(navigator.connection, {downlink:speed / 125, saveData});
     navigator.connection.dispatchEvent(new Event('change'));
   }, [speed, saveData]);
-  await page.goto(base + '#home');
-  await page.waitForTimeout(600);
-  assert.deepEqual(covers(requests), ['aerial']);
-  const first = page.waitForResponse('**/campus/autumn-*');
-  await change(750);
-  await first;
-  await page.waitForTimeout(600);
-  assert.deepEqual(covers(requests), ['aerial','autumn']);
-  await change(1250, true);
-  await page.waitForTimeout(600);
-  assert.deepEqual(covers(requests), ['aerial','autumn']);
-  const last = page.waitForResponse('**/campus/motto-*');
-  await change(1250);
-  await last;
-  assert.deepEqual(covers(requests), ['aerial','autumn','arch','sunset','motto']);
+  const release = await hold(page, '**/campus/autumn-*');
+  try {
+    const first = page.waitForRequest('**/campus/autumn-*');
+    await page.goto(base + '#home', {waitUntil:'domcontentloaded'});
+    await first;
+    await change(1250, true);
+    release();
+    await page.waitForTimeout(300);
+    assert.deepEqual(covers(requests), ['aerial','autumn']);
+    const last = page.waitForResponse('**/campus/motto-*');
+    await change(750);
+    await last;
+    assert.deepEqual([...new Set(covers(requests))], ['aerial','autumn','arch','sunset','motto']);
+  } finally { release(); }
 }
 
 try {
   base = (await once(server.stdout, 'data'))[0].toString().trim();
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN, args:['--disable-gpu','--no-zygote']});
-  for (const speed of [100,300,500]) await check(speed, noSpeculation);
+  for (const speed of [100,300,500]) await check(speed, noOriginalsOrPapers);
+  await check(300, imageQueue);
   await check(300, gallery);
   await check(300, galleryFailure);
   await check(300, results);
