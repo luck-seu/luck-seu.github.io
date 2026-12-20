@@ -421,7 +421,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const {link, priority} = intent;
     intent = null;
     if (!link.hash) {
-      if (localPage || !relevant(link)) return;
+      if (!relevant(link)) return;
       if (link.matches(localPaper)) {
         detachWarmImage();
         prepareReading(link.closest('[data-paper]').dataset.paper);
@@ -983,8 +983,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Home previews already link to the archive. Keep separate paper and award destinations.
     if (inArchive && item.type === 'paper') {
       const awardUrl = item.award?.url;
-      sentence = `<a class="news-paper paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${awardUrl ? subject : sentence}</a>`;
-      if (awardUrl) sentence += `<a class="news-source" href="${awardUrl}" target="_blank" rel="noopener noreferrer"> ${outcome}</a>`;
+      sentence = `<a class="paper-link" href="${item.url || readerHref(item.id, language)}" title="${item.title}" target="_blank" rel="noopener noreferrer">${awardUrl ? subject : sentence}</a>`;
+      if (awardUrl) sentence += `<a href="${awardUrl}" target="_blank" rel="noopener noreferrer"> ${outcome}</a>`;
     }
     return `${intro} <strong>${item.author}</strong> and coauthors! <span class="news-outcome">${sentence}${suffix}</span>`;
   }
@@ -997,7 +997,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const paper = item.title ? ` data-paper="${item.id}"` : '';
     const reference = item.type === 'award' ? `
           <p class="news-reference">
-            <a class="news-source paper-badge" href="${item.url}" target="_blank" rel="noopener noreferrer">${item.award.label || item.award.name}</a>
+            <a class="paper-badge" href="${item.url}" target="_blank" rel="noopener noreferrer">${item.award.label || item.award.name}</a>
           </p>` : '';
 
     return `
@@ -1042,7 +1042,7 @@ document.addEventListener('DOMContentLoaded', () => {
       newsList.innerHTML = Array.from(byYear, ([year, items]) => `
         <section class="news-year-group" data-year="${year}" aria-labelledby="year-${year}">
           <h2 id="year-${year}">${year}</h2>
-          <div class="news-entries">
+          <div>
             ${items.map(newsEntry).join('')}
           </div>
         </section>`).join('');
@@ -1572,7 +1572,7 @@ document.addEventListener('DOMContentLoaded', () => {
         images: Array.from(nodes('[data-alt-en]'), el => (
           {el, zh: el.alt, en: el.dataset.altEn}
         )),
-        papers: Array.from(nodes('.paper-link[href^="assets/reader/"]'), link => (
+        papers: Array.from(nodes(localPaper), link => (
           {link, id: link.closest('[data-paper]').dataset.paper}
         ))
       };
@@ -1618,7 +1618,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function applyLang(lang) {
-    if (language === lang) return;
     const first = !language;
     language = lang;
     setLanguage(lang);

@@ -354,12 +354,11 @@ function setupToolbar(viewer, bus) {
     setOptions(open);
     if (open) $('zoomControls').querySelector('button:enabled').focus();
   };
-  document.addEventListener('pointerdown', e => {
-    if (!e.target.closest('#options, #zoomControls')) setOptions(false);
-  });
-  document.addEventListener('focusin', e => {
-    if (!e.target.closest('#options, #zoomControls')) setOptions(false);
-  });
+  function closeOutsideOptions(event) {
+    if (!event.target.closest('#options, #zoomControls')) setOptions(false);
+  }
+  document.addEventListener('pointerdown', closeOutsideOptions);
+  document.addEventListener('focusin', closeOutsideOptions);
   let lastWidth = container.clientWidth;
   new ResizeObserver(() => {
     if (lastWidth === container.clientWidth) return;

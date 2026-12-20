@@ -47,8 +47,8 @@ button:is([aria-expanded=true],[aria-pressed=true]):enabled,#find{background:var
 button:enabled:active,#download[href]:active{background:#345ea7}
 #fullscreen .collapse,#reader:fullscreen #fullscreen .expand{display:none}
 #reader:fullscreen #fullscreen .collapse{display:block}
-#pageNumber,#query{height:26px;border-radius:6px;background:#31353c;color:white}
-#pageNumber{width:35px;text-align:center;appearance:textfield}
+#pageNumber,#query{border-radius:6px;background:#31353c;color:white}
+#pageNumber{width:35px;height:26px;text-align:center;appearance:textfield}
 #pageNumber::-webkit-inner-spin-button,#pageNumber::-webkit-outer-spin-button{appearance:none}
 #pages,#percentage,#matches{color:var(--muted);white-space:nowrap;text-align:center}
 #pages{min-width:26px}
@@ -59,8 +59,8 @@ button:enabled:active,#download[href]:active{background:#345ea7}
 #find{font-size:13px;width:auto;padding-inline:13px;font-weight:600}
 #matches:not(:empty){padding:0 3px}
 #workspace{position:relative;min-height:0;flex:1;display:flex}
-#sidebar,#container{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#636970 transparent}
-#sidebar{position:relative;flex:none;background:var(--toolbar);width:148px;padding-block:8px}
+#sidebar,#container{overflow:auto;overscroll-behavior:contain;scrollbar-color:#636970 transparent}
+#sidebar{position:relative;flex:none;scrollbar-width:thin;background:var(--toolbar);width:148px;padding-block:8px}
 #sidebar button{margin:0 auto 5px;display:flex;flex-direction:column;width:126px;height:auto;gap:6px;padding:4px 0 5px;color:var(--muted)}
 #sidebar .thumbnail{width:104px;background:#fff;border-radius:2px;box-shadow:0 1px 6px rgb(0 0 0 / .23)}
 #sidebar canvas{display:block;width:100%;height:100%;object-fit:contain}

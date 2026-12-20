@@ -59,7 +59,7 @@ self.addEventListener('message', event => {
 
 // The shared catalogue limits the second cache to the site's versioned
 // previews and PDF reader files. PDF ranges are handled by the reader itself.
-importScripts('assets/content.js?v=f206478f7aaf0163');
+importScripts('assets/content.js?v=a0aecef8f371333e');
 
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 

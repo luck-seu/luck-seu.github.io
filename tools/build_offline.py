@@ -8,9 +8,11 @@ import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
-READER = ROOT / 'assets/reader'
-PDFJS = ROOT / 'assets/pdfjs'
-PAPERS = ROOT / 'assets/papers/pdf'
+ASSETS = ROOT / 'assets'
+CAMPUS = ASSETS / 'campus'
+READER = ASSETS / 'reader'
+PDFJS = ASSETS / 'pdfjs'
+PAPERS = ASSETS / 'papers/pdf'
 
 
 def encode(data):
@@ -28,11 +30,19 @@ def build(out):
     # and ES module requests, so supply lazy, local-only copies in the ZIP as well.
     with (PAPERS / 'sources.csv').open(encoding='utf-8') as manifest:
         papers = list(csv.DictReader(manifest))
+    # Each active cover has a JPEG fallback. Keep its entire family, including
+    # portrait and wide variants, without copying retired photos from the repo.
+    backups = json.loads((CAMPUS / 'fallbacks.json').read_text(encoding='utf-8'))
+    covers = tuple(name.removesuffix('fallback.jpg') for name in backups)
+    skip = {READER / 'index.html', READER / 'reader.mjs', ASSETS / 'content.js',
+            ASSETS / 'jiahui-jin.jpg', ASSETS / 'luck-logo.png', ASSETS / 'luck-logo.svg'}
     with ZipFile(out, 'w', compression=ZIP_DEFLATED, compresslevel=4) as archive:
-        for path in sorted((ROOT / 'assets').rglob('*')):
-            if path.is_file() and path not in (READER / 'index.html', ROOT / 'assets/jiahui-jin.jpg',
-                                               ROOT / 'assets/content.js'):
-                archive.write(path, path.relative_to(ROOT))
+        for path in sorted(ASSETS.rglob('*')):
+            if not path.is_file() or path in skip:
+                continue
+            if path.parent == CAMPUS and path.suffix in {'.jpg', '.webp'} and not path.name.startswith(covers):
+                continue
+            archive.write(path, path.relative_to(ROOT))
         for filename in ('.nojekyll', 'script.js', 'styles.css'):
             archive.write(ROOT / filename, filename)
         index = offline_html(ROOT / 'index.html')
