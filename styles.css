@@ -221,10 +221,10 @@ html[data-lang="en"] .lang-switch [data-lang-opt="zh"]{font-family:"Noto Sans SC
 @media(width > 960px) and (hover:hover){
   .nav-link::after{
     content:"";position:absolute;inset:auto 0 calc(50% - 17px);height:1px;
-    background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .25s,opacity .25s;
+    background:currentColor;transform:scaleX(0);transform-origin:center;transition:transform .25s ease;
   }
-  .nav-link:is(:hover,:focus-visible,[aria-current],[aria-expanded="true"])::after{transform:scaleX(1)}
-  .nav-links:has([aria-expanded="true"]) .nav-link[aria-current][aria-expanded="false"]::after{opacity:.2}
+  .nav-group:is(:hover,:has(:focus-visible)) > .nav-link::after,
+  .nav-link[aria-current]::after{transform:scaleX(1)}
   .nav-panel{
     position:absolute;inset:100% 0 auto;overflow:hidden auto;
     max-height:min(430px,var(--menu-height));
@@ -394,10 +394,9 @@ html[data-lang="en"] .lang-switch [data-lang-opt="zh"]{font-family:"Noto Sans SC
 .campus-photo{overflow:clip}
 .campus-photo img{
   width:100%;height:100%;object-fit:cover;object-position:var(--focal,50% 50%);
-  opacity:0;transition:opacity .055s ease;
+  opacity:0;
 }
 .campus-photo img.ready{opacity:1}
-.campus-photo img.cached{transition:none}
 .page-hero::after{
   content:"";
   background:linear-gradient(to top,rgba(3,10,13,var(--shade)),transparent 64%);
@@ -409,19 +408,31 @@ html[data-lang="en"] .lang-switch [data-lang-opt="zh"]{font-family:"Noto Sans SC
 }
 html:lang(en) .page-hero h1{letter-spacing:-.048em}
 .page-hero h1:focus-visible{outline-color:#fff}
-#page-news .page-hero{--focal:46% 56%;--shade:.69}
-/* Move the arch down at most 52px. Where the full height is already visible,
-   anchor the photo at its top and trim up to 3% of the lawn instead. */
-#page-directions .page-hero{--focal:81% min(51%,61% + 52px);--shade:.38}
-#page-directions .campus-photo img{height:clamp(100%,200% - 100vw * 2 / 3,103%)}
+/* With cover, vertical percentages resolve against the space left after fitting
+   the photo (zero or negative). Stop at the top edge when the crop runs out. */
+/* At full width, the steps and the threshold sit about 5vw and 10vw above
+   the photo's bottom. On wide screens allow the steps to give way so the
+   plaque (29.2vw from the top) stays below the navigation where possible. */
+#page-news .page-hero{
+  /* Where the sides are cropped, leave the English title clear of the door. */
+  --focal:min(0px,46% + 40px) min(0px,clamp(100% + 5vw,80px - 29.2vw,100% + 10vw));
+  --shade:.69;
+}
+/* In the wide frame, the plaque starts 27.45vw from the top. Keep the whole
+   doorway in view when there isn't enough height to include all the steps. */
+#page-news .campus-photo .wide-news{
+  --focal:50% min(0px,clamp(100% + 4vw,80px - 27.45vw,100% + 9.4vw));
+}
+/* Reveal more lawn, stopping at the bottom edge of the photograph. */
+#page-directions .page-hero{--focal:81% max(100%,min(51% - 6px,61% + 46px));--shade:.38}
 /* Keep the photo width in sync with the 111% used by campusPhotos.prime(). */
-#page-results .page-hero{--focal:67% 24%;--shade:.69}
+#page-results .page-hero{--focal:67% min(0px,24% + 26px);--shade:.69}
 #page-results .campus-photo{right:-11%}
 /* Place the engraving clear of the shared title line, even on narrow screens. */
-#page-members .page-hero{--focal:0% 80%;--shade:.57}
+#page-members .page-hero{--motto-y:80%;--focal:0% min(0px,var(--motto-y) + 16px);--shade:.57}
 #page-members .campus-photo img{min-width:min(174vw,750px)}
 @media(min-aspect-ratio:2/1),(min-width:2160px){
-  #page-members .page-hero{--focal:0% 73%}
+  #page-members .page-hero{--motto-y:73%}
 }
 .interior > .container{padding-top:clamp(36px,4.4vw,68px)}
 .interior > .container:has(> .news-toolbar,> .filter-bar){padding-top:clamp(14px,2vw,30px)}

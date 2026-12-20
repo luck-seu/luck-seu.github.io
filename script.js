@@ -11,74 +11,74 @@ const I18N = {
   en: {
     ...(typeof headerEnglish === 'undefined' ? {} : headerEnglish),
     'doc.title': 'LUCK Research Group | Southeast University',
-    'nav.homeSummary': 'Meet the LUCK Research Group at Southeast University and read our latest news.',
+    'nav.homeSummary': 'Learn about LUCK at Southeast University and read our latest news.',
     'nav.intro': 'About LUCK',
-    'news.preview': 'Latest updates',
-    'nav.newsSummary': 'Browse paper acceptances and awards by year, with links to the original work.',
-    'news.all': 'All news',
+    'news.preview': 'Latest News',
+    'nav.newsSummary': 'Browse paper acceptances and awards by year.',
+    'news.all': 'All News',
     'news.papers': 'Papers',
     'news.awards': 'Awards',
-    'nav.researchSummary': 'See how we study the decisions agents make, process large graphs and model urban traffic.',
+    'nav.researchSummary': 'Explore our work on agent tool use, graph processing, and urban traffic forecasting.',
     'dirs.dir1.title': 'Data Agents',
     'dirs.dir2.title': 'Big Data Processing',
     'dirs.dir3.title': 'Urban Computing',
-    'nav.resultsSummary': 'Browse selected publications, research projects and awards.',
-    'nav.papers': 'Papers',
+    'nav.resultsSummary': 'Browse our publications, projects, and awards.',
+    'nav.papers': 'Publications',
     'nav.projects': 'Projects',
-    'nav.awards': 'Competitions & Awards',
-    'nav.membersSummary': 'Meet our advisor, students and alumni, and learn how to join the group.',
+    'nav.awards': 'Awards',
+    'nav.membersSummary': 'Meet our advisor, students, and alumni. Find out how to join LUCK.',
     'group.advisor': 'Advisor',
     'group.phd': 'PhD Students',
     'group.master': 'Master’s Students',
     'group.alumni': 'Alumni',
     'photo.title': 'Group Photos',
     'nav.join': 'Join Us',
-    'nav.admissions': 'Admissions',
-    'nav.contact': 'Contact Us',
+    'nav.admissions': 'Prospective Students',
+    'nav.contact': 'Contact',
     'home.lead': 'Led by ',
     'advisor.name': 'Prof. Jiahui Jin',
-    'home.focus': ', we study data agents, large-scale graph processing and urban computing.',
-    'home.details': 'View details',
-    'home.agents': 'Detecting knowledge conflicts, using tools and managing agent memory',
-    'home.graphs': 'Cleaning large graphs and sharing computation across CPUs and GPUs',
-    'home.urban': 'Forecasting traffic, modeling urban regions and recommending places',
+    'home.focus': ', our group studies data agents, large-scale graph processing, and urban computing.',
+    'home.details': 'Learn more about',
+    'home.agents': 'How agents handle conflicting evidence, use tools, and manage memory',
+    'home.graphs': 'How CPUs and GPUs work together to clean large graphs',
+    'home.urban': 'How we model urban regions, forecast traffic, and recommend places',
     'news.viewAll': 'View all news',
-    'news.category': 'News category',
+    'news.category': 'Filter by category',
     'news.year': 'Filter by year',
     'news.allYears': 'All years',
-    'news.empty': 'No news in this category for the selected year.',
+    'news.empty': 'No news matches these filters.',
     'news.clear': 'Clear filters',
-    'dirs.dir1.desc': 'How can an agent decide which evidence to trust when sources disagree? We study how agents compare sources, choose tools and learn from earlier tool calls.',
+    'dirs.dir1.desc': 'When sources disagree, which evidence should an agent trust? We study how agents verify claims, choose tools, and use past tool calls to make better decisions.',
     'dirs.dir1.topic1': 'Retrieval-augmented generation (RAG)',
     'dirs.dir1.topic2': 'Detecting and resolving conflicts across sources',
     'dirs.dir1.topic3': 'Tool use and memory management',
-    'dirs.dir1.topic4': 'Routing and pricing for language model services',
-    'dirs.dir1.caption': 'How conflicting sources affect an agent’s answer',
-    'dir.original': 'View full size',
+    'dirs.dir1.topic4': 'Routing and pricing for large language model services',
+    'dirs.dir1.caption': 'How conflicting evidence shapes an agent’s answer',
+    'dir.original': 'View full-size image',
     'figure.close': 'Close figure',
     'dir.papers': 'Related publications',
-    'dirs.dir2.desc': 'Cleaning a large graph on one machine involves moving data between disk, main memory and GPU memory. We study how to schedule these transfers alongside computation, and how to distribute storage and processing at petabyte scale.',
+    'dirs.dir2.desc': 'When we clean a large graph on a single machine, data moves between disk, main memory, and GPU memory. We study how to schedule these transfers alongside computation to reduce delays. For petabyte-scale datasets, we focus on distributed storage and scheduling.',
     'dirs.dir2.topic1': 'Large-scale graph cleaning',
-    'dirs.dir2.topic2': 'Accelerating computation with CPUs and GPUs',
+    'dirs.dir2.topic2': 'CPU–GPU co-processing',
     'dirs.dir2.topic3': 'Optimizing distributed computation and storage',
-    'dirs.dir2.topic4': 'Efficient generation of traffic simulation data',
-    'dirs.dir2.caption': 'Task scheduling and data transfers in GPU graph cleaning',
+    'dirs.dir2.topic4': 'Generating data efficiently for traffic simulations',
+    'dirs.dir2.caption': 'How the host and GPU share tasks and exchange data during graph cleaning',
     'award.bescLabel': 'Best Student Paper Award',
-    'dirs.dir3.desc': 'How does the layout of roads, shops and homes inform predictions of traffic and urban events? We extract and align information from trajectories, text and other sources, then use knowledge graphs and spatiotemporal models to study how urban areas relate to one another.',
+    'dirs.dir3.desc': 'Can the layout of roads, shops, and homes help us forecast traffic and predict urban events? We align data from travel trajectories, text, and other sources, then use knowledge graphs and spatiotemporal models to study connections between urban regions.',
     'dirs.dir3.topic1': 'Spatiotemporal forecasting and trajectory modeling',
     'dirs.dir3.topic2': 'Learning representations of urban regions',
     'dirs.dir3.topic3': 'Predicting information cascades in social networks',
     'dirs.dir3.topic4': 'Point-of-interest recommendation and place semantics',
-    'dirs.dir3.caption': 'Urban features relevant to different prediction tasks',
-    'results.filterLabel': 'Filter achievements by type',
-    'pdf.invalid': 'Could not read this file. Drop the downloaded PDF here.',
-    'pdf.retry': 'The browser blocked the new tab. Click to continue reading.',
-    'filter.paper': 'Papers',
+    'dirs.dir3.caption': 'Which urban features matter for each prediction task',
+    'results.filterLabel': 'Filter by type',
+    'pdf.invalid': 'We couldn’t open this file. Drag the original PDF here and try again.',
+    'pdf.retry': 'Your browser blocked the new tab. Try opening the PDF again.',
+    'filter.paper': 'Publications',
     'filter.project': 'Projects',
     'filter.award': 'Awards',
     'tag.toolUse': 'Tool use',
     'tag.conflict': 'Knowledge conflict detection',
-    'tag.textAgg': 'Text aggregation',
+    'tag.textAgg': 'Text aggregation queries',
     'tag.stForecast': 'Spatiotemporal forecasting',
     'tag.cascade': 'Cascade prediction',
     'tag.llmPricing': 'LLM pricing',
@@ -105,7 +105,7 @@ const I18N = {
     'proj.swarm.title': 'Collaborative Decision-Making and Continuous Control in Swarm Intelligence',
     'proj.swarm': 'Sub-project Leader · No. 2018AAA0101200 · ¥620K · 2019.12–2022.12',
     'venue.nsfcYoung': 'NSFC Young Scientists Fund',
-    'proj.subgraph.title': 'Querying Large Knowledge Graphs with Approximate Subgraph Matching',
+    'proj.subgraph.title': 'Distributed Queries on Large Knowledge Graphs Using Approximate Subgraph Matching',
     'proj.subgraph': 'PI · No. 61702096 · ¥250K · 2018.01–2020.12',
     'venue.provNsf': 'Provincial NSF',
     'proj.provKg.title': 'Distributed Queries on Knowledge Graphs with Hundreds of Millions of Vertices',
@@ -122,13 +122,13 @@ const I18N = {
     'advisor.supervisor': 'PhD Supervisor',
     'common.affil': 'School of Computer Science and Engineering, Southeast University',
     'advisor.homepage': 'Personal website',
-    'alumni.note': 'Our graduates work at Huawei, Tencent, ByteDance, Alibaba, DiDi, Meituan and Microsoft, among other companies. Others have continued their studies in Shenzhen, Hong Kong and elsewhere.',
-    'members.full': 'View the full directory',
-    'join.invitation': 'We welcome inquiries from undergraduate, master’s and doctoral students interested in data agents, big data processing or urban computing.',
+    'alumni.note': 'Our graduates have joined companies such as Huawei, Tencent, ByteDance, Alibaba, DiDi, Meituan, and Microsoft. Some have continued their studies in Shenzhen, Hong Kong, and elsewhere.',
+    'members.full': 'View all group members',
+    'join.invitation': 'We welcome inquiries from undergraduates, master’s students, and PhD students. If you’re interested in data agents, big data processing, or urban computing, please contact Prof. Jin.',
     'join.explore': 'Explore our research',
-    'join.discussion': 'Research and discussion',
-    'join.support': 'Students receive individual guidance, access to computing equipment and research funding. We hold regular seminars on algorithms, discuss papers and organize group outings. We also support students attending international conferences and entering academic competitions.',
-    'join.wechat': 'WeChat official account'
+    'join.discussion': 'Life at LUCK',
+    'join.support': 'Prof. Jin guides each student’s research, and the group provides equipment and funding. We meet regularly to discuss algorithms and recent papers. We also organize group outings and support students who attend international conferences or enter academic competitions.',
+    'join.wechat': 'Official WeChat account'
   }
 };
 
@@ -143,7 +143,7 @@ const NEWS = [
   {
     id: 'tool-use', date: '2026-09', type: 'paper', venue: 'NeurIPS 2026',
     author: 'Hanchen Qiu',
-    subject: 'Their work on agent tool use',
+    subject: 'Their paper on how agents use tools',
     title: 'Optimizing Agent Tool-Use via Trajectory-based Insight Evolution'
   },
   {
@@ -161,19 +161,19 @@ const NEWS = [
   {
     id: 'space', date: '2026-07', type: 'paper', venue: 'RecSys 2026',
     author: 'Anran Zhang',
-    subject: 'Their paper on fairness in place recommendations',
+    subject: 'Their paper on provider fairness in place recommendations',
     title: 'Give the Long-tail More SPACE: Promoting Provider Fairness in Next POI Recommendation'
   },
   {
     id: 'casugc', date: '2026-06', type: 'paper', venue: 'IJCAI 2026',
     author: 'Yifan Meng',
-    subject: 'Their CasUGC paper on popularity prediction',
+    subject: 'Their paper on predicting popularity with CasUGC',
     title: 'CasUGC: Aligning User-Generated Comment Evolution with Cascade Dynamics for Popularity Prediction'
   },
   {
     id: 'spatial-dynamics', date: '2026-05', type: 'paper', venue: 'KDD 2026',
     author: 'Xigang Sun',
-    subject: 'Their FCoSD paper on long-term forecasting',
+    subject: 'Their FCoSD paper on long-term spatiotemporal forecasting',
     title: 'Eliciting Frequency-Conditioned Spatial Dynamics for Long-Term Spatio-Temporal Forecasting',
     url: 'https://dl.acm.org/doi/epdf/10.1145/3770855.3817629'
   },
@@ -187,7 +187,7 @@ const NEWS = [
     id: 'im-poi', date: '2025-10', type: 'paper', venue: 'ACM MM 2025',
     author: 'Siyuan Huang',
     award: {
-      name: 'Outstanding Paper award in the Engagement Theme',
+      name: 'Outstanding Paper Award in the Engagement Theme',
       url: 'https://acmmm2025.org/awards/'
     },
     subject: 'IM-POI',
@@ -196,13 +196,13 @@ const NEWS = [
   {
     id: 'riding-the-wave', date: '2025-08', type: 'paper', venue: 'IJCAI 2025',
     author: 'Xigang Sun',
-    subject: 'Their work on highway traffic forecasting',
+    subject: 'Their paper on forecasting highway traffic',
     title: 'Riding the Wave: Multi-Scale Spatial-Temporal Graph Learning for Highway Traffic Flow Prediction Under Overload Scenarios'
   },
   {
     id: 'graph-cleaning', date: '2025-06', type: 'paper', venue: 'SIGMOD 2025',
     author: 'Wenchao Bai',
-    subject: 'Their paper on graph cleaning with GPUs',
+    subject: 'Their paper on using GPUs to clean graphs',
     title: 'Rule-Based Graph Cleaning with GPUs on a Single Machine'
   },
   {
@@ -279,33 +279,92 @@ document.addEventListener('DOMContentLoaded', () => {
       !/^(slow-2g|2g|3g)$/.test(connection?.effectiveType) &&
       !(connection?.downlink < 1.5 || connection?.rtt >= 500);
   }
+  // Decode only while the intended destination is still offscreen. A click
+  // never waits for this promise, and a source change can safely abort it.
+  function decodeWarmCover() {
+    if (!warming || warming.section || !canAnticipate()) return;
+    const {image, key} = warming;
+    if (key === siteView.page.dataset.page || !isReady(image)) return;
+    image.decode?.().catch(() => {});
+  }
   function stopWarming(destination) {
-    if (warming && warming !== destination) campusPhotos.cancel(warming);
+    clearTimeout(intentTimer);
+    if (!warming) return;
+    warming.image.removeEventListener('load', decodeWarmCover);
+    if (warming.key !== destination) {
+      if (warming.section) warming.image.removeAttribute('src');
+      else campusPhotos.cancel(warming.key);
+    }
     warming = null;
   }
-  function prefetchCover(link) {
-    const name = link.dataset.nav;
-    if (warming === name) return;
+  function anticipate(link, pressed = false) {
+    clearTimeout(intentTimer);
+    if (!pressed) {
+      intentTimer = setTimeout(() => warmDestination(link, 'low'), 100);
+      return;
+    }
+    warmDestination(link, 'high');
+  }
+  function warmDestination(link, priority) {
+    const route = siteView.resolve(link.hash);
+    if (!route) return;
+    const {page, section, target} = route;
+    const key = section ? target?.id : page.dataset.page;
+    if (warming && warming.key === key) {
+      if (priority === 'high') warming.image.fetchPriority = 'high';
+      return;
+    }
     stopWarming();
     if (document.readyState !== 'complete' || !canAnticipate()) return;
     const current = activeCover?.image;
-    if (!current || (current.hasAttribute('src') && !isReady(current)) ||
-        link.getAttribute('aria-current') === 'page') return;
-    const image = campusPhotos.prime(name, 'low');
-    if (image && !image.complete) warming = name;
+    if (!current || (current.hasAttribute('src') && !isReady(current))) return;
+    let image;
+    if (section) {
+      // The deferred script can run with a previously cached HTML document.
+      if (typeof sectionPhotos === 'undefined' || !sectionPhotos.has(key)) return;
+      const shown = target.querySelector('img');
+      if (shown?.currentSrc) return;
+      image = new Image();
+      image.fetchPriority = priority;
+      image.src = sectionPhotos.get(key);
+    } else {
+      if (page === siteView.page) return;
+      image = campusPhotos.prime(key, priority);
+    }
+    if (!image) return;
+    warming = {key, section, image};
+    if (!section) {
+      if (image.complete) decodeWarmCover();
+      else image.addEventListener('load', decodeWarmCover, {once:true});
+    }
   }
-  function anticipate(link) {
-    clearTimeout(intentTimer);
-    intentTimer = setTimeout(() => prefetchCover(link), 180);
+
+  // Ignore quick passes. A deliberate press can start before the click event.
+  for (const link of document.querySelectorAll('.nav-link, .nav-options a, .nav-shortcuts a, .footer-links a, .news-link')) {
+    link.addEventListener('pointerenter', event => {
+      if (event.pointerType !== 'touch') anticipate(link);
+    });
+    link.addEventListener('focus', () => {
+      if (link.matches(':focus-visible')) anticipate(link);
+    });
+    link.addEventListener('pointerdown', event => {
+      if (event.button === 0 && event.isPrimary && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        anticipate(link, true);
+      }
+    });
+    const leave = () => {
+      clearTimeout(intentTimer);
+      if (!navbar.contains(link)) stopWarming();
+    };
+    link.addEventListener('pointerleave', leave);
+    link.addEventListener('blur', leave);
+    link.addEventListener('pointercancel', () => stopWarming());
   }
 
   let hoverTimer, expandedLink;
   function showPanel(activeLink) {
     clearTimeout(hoverTimer);
-    if (!activeLink) {
-      clearTimeout(intentTimer);
-      stopWarming();
-    }
+    if (!activeLink && expandedLink) stopWarming();
     if (activeLink === expandedLink) return;
     // The desktop English panel is already covered by the initial Latin font.
     if (activeLink && language === 'zh') useBodyFonts();
@@ -321,7 +380,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const en = document.documentElement.lang === 'en';
     const open = navLinks.classList.contains('mobile-open');
     setAttr(navToggle, 'aria-label', open
-      ? (en ? 'Close navigation' : '关闭导航') : (en ? 'Open navigation' : '打开导航'));
+      ? (en ? 'Close menu' : '关闭导航') : (en ? 'Open menu' : '打开导航'));
   }
 
   function setMobileOpen(open) {
@@ -349,24 +408,14 @@ document.addEventListener('DOMContentLoaded', () => {
       clearTimeout(hoverTimer);
       hoverTimer = setTimeout(() => showPanel(link), 90);
     }
-    link.addEventListener('pointerenter', event => {
-      previewPanel(event);
-      if (event.pointerType !== 'touch') anticipate(link);
-    });
+    link.addEventListener('pointerenter', previewPanel);
     link.addEventListener('pointermove', event => {
       // Defer switching rows while the pointer travels diagonally to the left column.
       if (compact.matches && event.movementX < 0) previewPanel(event);
     });
-    link.addEventListener('pointerleave', () => {
-      clearTimeout(hoverTimer);
-      clearTimeout(intentTimer);
-    });
-    link.addEventListener('blur', () => clearTimeout(intentTimer));
+    link.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
     link.addEventListener('focus', () => {
-      if (link.matches(':focus-visible')) {
-        showPanel(link);
-        anticipate(link);
-      }
+      if (link.matches(':focus-visible')) showPanel(link);
     });
     link.addEventListener('keydown', event => {
       if (event.key !== (compact.matches ? 'ArrowLeft' : 'ArrowDown')) return;
@@ -662,19 +711,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const suffix = detail ? `&nbsp;${newsEmoji(detail)}` : '';
     const venue = `<span class="news-venue">${item.venue}</span>`;
     if (item.reviewer) {
-      return `${intro} <strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February cycle of ${venue}!${suffix}`;
+      return `${intro} <strong class="advisor-name">${item.reviewer}</strong> on being named an ${item.award.name} for the February review cycle of ${venue}!${suffix}`;
     }
     if (item.advisor) {
-      return `${intro} the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} in the ${venue}!${suffix}`;
+      return `${intro} the team advised by <strong class="advisor-name">${item.advisor}</strong> on winning ${item.award.name} at the ${venue}!${suffix}`;
     }
     // An acceptance can be announced before the paper has a public title or PDF.
     if (item.type === 'paper' && !item.title) {
-      return `${intro} <strong>${item.author}</strong> on having a paper accepted at ${venue}!`;
+      return `${intro} <strong>${item.author}</strong>, whose paper was accepted at ${venue}!`;
     }
     let outcome = `was accepted at ${venue}.`;
     if (item.award) outcome = `won the ${item.award.name} at ${venue}.`;
-    else if (item.format === 'Oral') outcome = `was selected for an oral presentation at ${venue}.`;
-    else if (item.track === 'Main Conference') outcome = `was accepted to the ${venue} main&nbsp;conference.`;
+    else if (item.format === 'Oral') outcome = `was selected for oral presentation at ${venue}.`;
+    else if (item.track === 'Main Conference') outcome = `was accepted for the main conference at ${venue}.`;
 
     // Keep hyphenated names like IM-POI and GER-LLM intact without grouping the whole phrase.
     const subject = item.subject.replace(/\b\w+(?:-\w+)+\b/g, '<span class="news-term">$&</span>');
@@ -1152,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const previous = siteView.page;
     const name = page.dataset.page;
     // Keep a matching hover request alive when the navigation panel closes.
-    stopWarming(section ? null : name);
+    stopWarming(section ? target.id : name);
     if (page !== previous) {
       suspendPreviews(previous);
       if (previous.dataset.page === 'home') home?.leave();
@@ -1174,6 +1223,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (page === newsPage) filterNews(new URLSearchParams(query));
     siteView.activate(route);
     if (page !== previous) resumePreviews(page);
+    if (section) {
+      const first = target.querySelector('.research-image img, .photo-track img');
+      if (first) prioritize(first);
+    }
 
     if (page !== previous || !activeCover) {
       updateTitle();
@@ -1207,7 +1260,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (compact.matches && link.matches('.nav-link[aria-expanded="false"]') &&
         (event.pointerType === 'touch' || (event.detail && matchMedia('(hover: none)').matches))) {
       showPanel(link);
-      prefetchCover(link);
+      anticipate(link, true);
       document.getElementById(link.getAttribute('aria-controls')).scrollIntoView({block: 'nearest'});
       return;
     }

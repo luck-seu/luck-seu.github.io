@@ -1,41 +1,72 @@
-// Build only the lossless phone covers with Node and sharp (tested with 0.34.5):
-// node tools/build_images.mjs --portraits-only
-// Omit the flag to also rebuild previews with playwright-core and CHROME_BIN.
-// Only resize and encode existing local images. Originals and PDF links stay untouched.
+// With Node and sharp (tested with 0.34.5), run:
+// node tools/build_images.mjs --portraits-only or --wide-news-only
+// Omit the flag for all images (also requires playwright-core and CHROME_BIN).
 import sharp from 'sharp';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../assets/', import.meta.url));
-
-// Keep the full 3:5 view at the 48% focal point, plus a few pixels for filtering.
-for (const [size, height] of [[1920, 600], [2880, 900]]) {
-  const source = readFileSync(join(root, 'campus/aerial-' + size + '.webp'));
-  const visible = height * 3 / 5;
-  const left = Math.floor((size - visible) * .48) - 3;
-  const width = visible + 7;
-  const region = {left, top: 0, width, height};
-  const pixels = await sharp(source).extract(region).raw().toBuffer();
-  // Preserve the original canvas geometry. Rescaling a narrower canvas rounds
-  // CSS object-fit to different device pixels on fractional screen sizes.
-  const result = await sharp(pixels, {raw: {width, height, channels: 3}})
-    .extend({left, right: size - width - left, top: 0, bottom: 0})
-    .webp({lossless: true, quality: 100, effort: 6}).toBuffer();
-  const decoded = await sharp(result).extract(region).raw().toBuffer();
-  if (!pixels.equals(decoded) || result.length >= source.length) {
-    throw Error('Expected a smaller, pixel-identical portrait for aerial-' + size);
-  }
-  writeFileSync(join(root, 'campus/aerial-portrait-' + size + '.webp'), result);
+const photoWidths = [960, 1440, 1920, 2880, 3840];
+const mode = process.argv[2];
+if (mode && !['--wide-news-only', '--portraits-only'].includes(mode)) {
+  throw Error('Unknown image build option ' + mode);
 }
-
-if (!process.argv.includes('--portraits-only')) {
+if (!mode || mode === '--wide-news-only') await buildWideNews();
+if (!mode || mode === '--portraits-only') await buildPortraits();
+if (!mode) {
   const { chromium } = await import('playwright-core');
   const browser = await chromium.launch({executablePath: process.env.CHROME_BIN});
   try {
     await buildPreviews(browser);
   } finally {
     await browser.close();
+  }
+}
+
+async function buildWideNews() {
+  const source = join(root, 'campus/autumn-5917.jpg');
+  const output = join(root, 'campus/autumn-wide-');
+  // Two generated margins, stored left then right. Never overlay the photograph.
+  const edges = sharp(join(root, '../tools/autumn-edges.webp'));
+  const {width, height} = await sharp(source).metadata();
+  const margin = (await edges.metadata()).width / 2;
+  const strip = left => edges.clone().extract({left, top: 0, width: margin, height}).png().toBuffer();
+  const {data, info} = await sharp(source)
+    .extend({left: margin, right: margin, top: 0, bottom: 0})
+    .composite([
+      {input: await strip(0), left: 0, top: 0},
+      {input: await strip(margin), left: width + margin, top: 0}
+    ]).raw().toBuffer({resolveWithObject: true});
+  const master = sharp(data, {raw: info}).removeAlpha();
+  const center = await master.clone().extract({left: margin, top: 0, width, height}).raw().toBuffer();
+  if (!center.equals(await sharp(source).raw().toBuffer())) throw Error('News photo changed before encoding');
+  for (const size of photoWidths) {
+    await master.clone().resize(size).webp({quality: 93, effort: 5, smartSubsample: true})
+      .toFile(output + size + '.webp');
+  }
+  await master.jpeg({quality: 94, mozjpeg: true}).toFile(output + info.width + '.jpg');
+}
+
+async function buildPortraits() {
+  // Keep the full 3:5 view at the 48% focal point, plus a few pixels for filtering.
+  for (const [size, height] of [[1920, 600], [2880, 900]]) {
+    const source = readFileSync(join(root, 'campus/aerial-' + size + '.webp'));
+    const visible = height * 3 / 5;
+    const left = Math.floor((size - visible) * .48) - 3;
+    const width = visible + 7;
+    const region = {left, top: 0, width, height};
+    const pixels = await sharp(source).extract(region).raw().toBuffer();
+    // Preserve the original canvas geometry. Rescaling a narrower canvas rounds
+    // CSS object-fit to different device pixels on fractional screen sizes.
+    const result = await sharp(pixels, {raw: {width, height, channels: 3}})
+      .extend({left, right: size - width - left, top: 0, bottom: 0})
+      .webp({lossless: true, quality: 100, effort: 6}).toBuffer();
+    const decoded = await sharp(result).extract(region).raw().toBuffer();
+    if (!pixels.equals(decoded) || result.length >= source.length) {
+      throw Error('Expected a smaller, pixel-identical portrait for aerial-' + size);
+    }
+    writeFileSync(join(root, 'campus/aerial-portrait-' + size + '.webp'), result);
   }
 }
 
@@ -73,7 +104,6 @@ async function buildPreviews(browser) {
     const key = source.startsWith('campus/') ? output : source;
     (backups[dirname(key)] ??= {})[basename(key)] = backup;
   }
-
   for (const file of readdirSync(join(root, 'papers')).sort()) {
     if (!file.endsWith('-preview.png') && file !== 'fcosd.png') continue;
     const name = file.replace(/(-preview)?\.png$/, '-preview.webp');
@@ -88,7 +118,6 @@ async function buildPreviews(browser) {
     await encode('campus/' + file + '.webp', 'campus/' + name + '-fallback.jpg', width === '3840' ? 1400 : 900, .74, 420);
   }
   // Derive each cover directly from the original. Only the JPEG fallback needs a backup.
-  const photoWidths = [960, 1440, 1920, 2880, 3840];
   for (const [file, widths] of [
     ['arch-6240.jpg', photoWidths], ['motto-5383.jpg', photoWidths], ['autumn-5917.jpg', photoWidths],
     // The original sunset JPEG is smaller than its 1920px WebP.

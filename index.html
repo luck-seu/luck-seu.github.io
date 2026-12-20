@@ -16,6 +16,25 @@
     }
     const initialRoute = readRoute(location.hash);
 
+    // Section URLs skip the offscreen cover. Start the first visible picture
+    // while the HTML, stylesheet and application are still arriving.
+    const sectionPhotos = new Map([
+      ['home-research', 'assets/research-4.webp'],
+      ['dir-agent', 'assets/research-4.webp'],
+      ['dir-bigdata', 'assets/research-3.webp'],
+      ['dir-urban', 'assets/research-2.webp'],
+      ['members-photos', 'assets/tuanjian/1-preview.webp']
+    ]);
+    if (sectionPhotos.has(initialRoute.id)) {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'image';
+      link.type = 'image/webp';
+      link.fetchPriority = 'high';
+      link.href = sectionPhotos.get(initialRoute.id);
+      document.head.append(link);
+    }
+
     function setAttr(element, name, value) {
       if (element.getAttribute(name) !== String(value)) element.setAttribute(name, value);
     }
@@ -36,7 +55,10 @@
         results: ['sunset', [960, 1440], 1185, 2053],
         members: ['motto', photo, 3034, 5383]
       };
+      // Keep the original news aspect ratio as the common header height reference.
+      const wideNews = ['autumn-wide', photo, 3822, 6431];
       const images = new Map();
+      let useWideNews = false, wideFailed = false;
       let portraitWidth = 0, portraitFailed = false;
       function get(page) {
         if (!images.has(page)) {
@@ -45,19 +67,29 @@
           image.alt = '';
           image.decoding = 'async';
           image.addEventListener('load', () => {
-            // A primed or cached image can be painted immediately on entry.
-            image.classList.toggle('portrait-strip', image.currentSrc.includes('/aerial-portrait-'));
+            const source = image.currentSrc;
+            image.classList.toggle('portrait-strip', source.includes('/aerial-portrait-'));
+            if (page === 'news') image.classList.toggle('wide-news', source.includes('/autumn-wide-'));
             image.classList.add('ready');
-            const timing = performance.getEntriesByName(image.currentSrc).at(-1);
-            image.classList.toggle('cached', !image.isConnected || timing?.transferSize === 0);
           });
           images.set(page, image);
         }
         return images.get(page);
       }
 
+      function setNewsWidth(image, wide) {
+        if (wide === useWideNews) return;
+        useWideNews = wide;
+        image.width = (wide ? wideNews : sources.news)[3];
+        if (image.srcset) image.srcset = sourceSet('news');
+      }
+
       // On phones, allow enough vertical detail for wide panoramas cropped to portrait.
       function size(image, width, height) {
+        // Use both margins only when the full width fits without cropping either side.
+        if (image === images.get('news') && width && height) {
+          setNewsWidth(image, !wideFailed && width * wideNews[2] >= height * wideNews[3]);
+        }
         // During rotation the previously painted strip still needs to fill the
         // screen. Select its replacement using the viewport, not that strip.
         if (image.classList.contains('portrait-strip') && image.parentElement) {
@@ -83,13 +115,18 @@
       }
       function sourceSet(page) {
         if (page === 'home' && portraitWidth) return 'assets/campus/aerial-portrait-' + portraitWidth + '.webp';
-        const [file, widths,, originalWidth] = sources[page];
+        const [file, widths,, originalWidth] = page === 'news' && useWideNews ? wideNews : sources[page];
         const base = 'assets/campus/' + file + '-';
         const candidates = widths.map(w => base + w + '.webp ' + w + 'w');
         if (originalWidth) candidates.push(base + originalWidth + '.jpg ' + originalWidth + 'w');
         return candidates.join(', ');
       }
       function retryPanorama(image) {
+        if (useWideNews && image === images.get('news') && image.srcset) {
+          wideFailed = true;
+          setNewsWidth(image, false);
+          return true;
+        }
         if (!portraitWidth || image !== images.get('home') || !image.srcset) return false;
         portraitFailed = true;
         portraitWidth = 0;
@@ -109,7 +146,7 @@
         // Clear both attributes together so cancellation cannot select the JPEG.
         image.removeAttribute('src');
         image.removeAttribute('srcset');
-        image.classList.remove('ready', 'cached', 'portrait-strip');
+        image.classList.remove('ready', 'portrait-strip', 'wide-news');
       }
 
       // Mirror the header's CSS only until its actual dimensions can be measured.
@@ -137,7 +174,6 @@
           const [, , newsHeight, newsWidth] = sources.news;
           height = clamp(Math.max(floor, base * .9), w * newsHeight / newsWidth, base * 1.1);
         }
-        if (page === 'directions') height = clamp(height, 2 * height - w * 2 / 3, height * 1.03);
         // If browser chrome changes the small viewport or a gutter is reserved,
         // defer ambiguous candidates to the measured layout.
         if (matchMedia('(forced-colors:active)').matches ||
@@ -162,10 +198,10 @@
     // The header can render in the saved language before the deferred app arrives.
     const headerEnglish = {
       'nav.home': 'Home',
-      'nav.news': 'News Preview',
+      'nav.news': 'News',
       'nav.directions': 'Research',
       'nav.results': 'Achievements',
-      'nav.members': 'Research Team',
+      'nav.members': 'Team',
       'home.affiliation': 'School of Computer Science and Engineering, Southeast University',
       'home.heroTitle': 'LUCK Research Group'
     };
@@ -191,8 +227,8 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261220-85">
-  <script src="script.js?v=20261220-85" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261220-92">
+  <script src="script.js?v=20261220-93" defer></script>
 </head>
 <body>
 
@@ -648,7 +684,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=knowledge-conflict&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-knowledge-conflict">
                   <div class="paper-figure">
                     <img src="assets/papers/conflict-preview.png" srcset="assets/papers/conflict-preview.webp" width="2001" height="587" loading="lazy" decoding="async"
-                         alt="GCD 的知识分组、冲突检测与评估流程" data-alt-en="Knowledge grouping, conflict detection and evaluation in GCD">
+                         alt="GCD 的知识分组、冲突检测与评估流程" data-alt-en="How GCD groups information, detects conflicts, and evaluates the results">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">NeurIPS 2026</span> <span class="rs-level ccf-a">CCF-A</span>
@@ -668,7 +704,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=tool-use&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-tool-use">
                   <div class="paper-figure">
                     <img src="assets/papers/optool-preview.png" srcset="assets/papers/optool-preview.webp" width="1398" height="1601" loading="lazy" decoding="async"
-                         alt="OpTool 如何改进工具说明，帮助智能体选对查询工具" data-alt-en="How OpTool improves tool descriptions for an agent answering a citation query">
+                         alt="OpTool 如何改进工具说明，帮助智能体选对查询工具" data-alt-en="How OpTool refines tool descriptions to help an agent choose the right tool for a citation query">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">NeurIPS 2026</span> <span class="rs-level ccf-a">CCF-A</span>
@@ -708,7 +744,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=aggregation&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-aggregation">
                   <div class="paper-figure">
                     <img src="assets/papers/aggbench-preview.png" srcset="assets/papers/aggbench-preview.webp" width="2001" height="995" loading="lazy" decoding="async"
-                         alt="AGGBench 从文档选择、查询构造到答案标注的流程" data-alt-en="AGGBench construction, from selecting documents to annotating answers">
+                         alt="AGGBench 从文档选择、查询构造到答案标注的流程" data-alt-en="Document selection, query construction, and answer annotation in AGGBench">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">EMNLP 2026</span> <span class="rs-level ccf-b">CCF-B</span>
@@ -773,7 +809,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=urban&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-urban">
                   <div class="paper-figure">
                     <img src="assets/papers/urban-preview.png" srcset="assets/papers/urban-preview.webp" width="2001" height="1238" loading="lazy" decoding="async"
-                         alt="GURPP 的城市区域图构建、预训练和任务提示" data-alt-en="Urban region graphs, pre-training and task-specific prompts in GURPP">
+                         alt="GURPP 的城市区域图构建、预训练和任务提示" data-alt-en="Graph construction, pretraining, and task-specific prompts in GURPP">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">KDD 2025</span> <span class="rs-level ccf-a">CCF-A</span>
@@ -793,7 +829,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=im-poi&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-im-poi">
                   <div class="paper-figure">
                     <img src="assets/papers/im-poi-preview.png" srcset="assets/papers/im-poi-preview.webp" width="1797" height="1601" loading="lazy" decoding="async"
-                         alt="用地点编号和多模态信息预测下一兴趣点的两种示例" data-alt-en="Two examples of next-place prediction using location IDs and multimodal information">
+                         alt="用地点编号和多模态信息预测下一兴趣点的两种示例" data-alt-en="Two examples of how location IDs and multimodal data help predict the next place a user will visit">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">ACM MM 2025</span> <span class="rs-level ccf-a">CCF-A</span> <span class="paper-badge" lang="en">Outstanding Paper</span>
@@ -813,7 +849,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=riding-the-wave&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-riding-the-wave">
                   <div class="paper-figure">
                     <img src="assets/papers/traffic-preview.png" srcset="assets/papers/traffic-preview.webp" width="2001" height="1549" loading="lazy" decoding="async"
-                         alt="G56 高速公路路段结构、交织区和异常车流示例" data-alt-en="G56 highway layout, weaving area and irregular traffic patterns">
+                         alt="G56 高速公路路段结构、交织区和异常车流示例" data-alt-en="Road layout, weaving section, and unusual traffic patterns on the G56 Expressway">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">IJCAI 2025</span> <span class="rs-level ccf-a">CCF-A</span>
@@ -833,7 +869,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=graph-cleaning&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-graph-cleaning">
                   <div class="paper-figure">
                     <img src="assets/papers/gpu-preview.png" srcset="assets/papers/gpu-preview.webp" width="2001" height="784" loading="lazy" decoding="async"
-                         alt="MiniClean 在主机和 GPU 之间执行图清洗的流水线架构" data-alt-en="MiniClean pipeline for graph cleaning across the host and GPU">
+                         alt="MiniClean 在主机和 GPU 之间执行图清洗的流水线架构" data-alt-en="How MiniClean divides graph cleaning tasks between the host and the GPU">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">SIGMOD 2025</span> <span class="rs-level ccf-a">CCF-A</span>
@@ -853,7 +889,7 @@
                 <a class="paper-link" href="assets/reader/index.html?paper=ger-llm&amp;lang=zh" target="_blank" rel="noopener noreferrer" aria-labelledby="paper-title-ger-llm">
                   <div class="paper-figure">
                     <img src="assets/papers/ger-preview.png" srcset="assets/papers/ger-preview.webp" width="2001" height="1077" loading="lazy" decoding="async"
-                         alt="GER-LLM 的空间分块与基于大模型的分组匹配" data-alt-en="Spatial blocking and group-wise matching in GER-LLM">
+                         alt="GER-LLM 的空间分块与基于大模型的分组匹配" data-alt-en="How GER-LLM groups nearby locations and uses a language model to match entities">
                   </div>
                   <div class="paper-meta">
                     <span class="rs-venue">EMNLP 2025</span> <span class="rs-level ccf-b">CCF-B</span>
@@ -1121,10 +1157,10 @@
               <img src="assets/tuanjian/1.jpg" srcset="assets/tuanjian/1-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="研究组成员在夜晚的旋转木马前合影" data-alt-en="Group photo in front of a carousel at night">
             </a>
             <a href="assets/tuanjian/2.jpg" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/2.jpg" srcset="assets/tuanjian/2-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="团队聚餐时的合影" data-alt-en="The group at a team dinner">
+              <img src="assets/tuanjian/2.jpg" srcset="assets/tuanjian/2-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="团队聚餐时的合影" data-alt-en="Group members at dinner">
             </a>
             <a href="assets/tuanjian/3.jpg" target="_blank" rel="noopener noreferrer">
-              <img src="assets/tuanjian/3.jpg" srcset="assets/tuanjian/3-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="师生在餐厅内合影" data-alt-en="Students and faculty together at a restaurant">
+              <img src="assets/tuanjian/3.jpg" srcset="assets/tuanjian/3-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="师生在餐厅内合影" data-alt-en="Students and faculty at a restaurant">
             </a>
             <a href="assets/tuanjian/4.jpg" target="_blank" rel="noopener noreferrer">
               <img src="assets/tuanjian/4.jpg" srcset="assets/tuanjian/4-preview.webp" width="960" height="720" loading="lazy" decoding="async" alt="团队成员在户外活动展板前合影" data-alt-en="Group members at an outdoor event">
@@ -1219,6 +1255,9 @@
             if (owner !== observer) return;
             for (const {target, isIntersecting} of entries) {
               if (!isIntersecting) continue;
+              if (target.classList.contains('paper-figure')) {
+                target.querySelector('img').fetchPriority = target === firstPaper ? 'high' : 'auto';
+              }
               target.classList.remove('await-cover');
               slots.delete(target);
               owner.unobserve(target);
@@ -1241,6 +1280,7 @@
           slots.clear();
           ready();
         }
+        const firstPaper = page.querySelector('.paper-figure');
         for (const slot of slots) slot.classList.add('await-cover');
         current = {cover, stop};
         if (cover.hasAttribute('src') && !cover.complete) {

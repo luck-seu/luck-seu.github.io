@@ -1,5 +1,6 @@
 // Run with playwright-core and CHROME_BIN set to a local Chromium executable.
-// node tools/measure_performance.mjs [site-root] [runs=5] > results.json
+// node tools/measure_performance.mjs [site-root] [runs=5] [--covers-only] > results.json
+// --covers-only compares the five covers on three displays plus two direct section links.
 import { chromium } from 'playwright-core';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -8,8 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { once } from 'node:events';
 
-const root = resolve(process.argv[2] || fileURLToPath(new URL('..', import.meta.url)));
-const runs = Number(process.argv[3] || 5);
+const coversOnly = process.argv.includes('--covers-only');
+const [site, count] = process.argv.slice(2).filter(arg => arg !== '--covers-only');
+const root = resolve(site || fileURLToPath(new URL('..', import.meta.url)));
+const runs = Number(count ?? 5);
 if (!Number.isInteger(runs) || runs < 1) throw Error('Expected a positive run count');
 const types = {'.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript',
   '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg',
@@ -38,6 +41,7 @@ server.listen(0, '127.0.0.1');
 await once(server, 'listening');
 const base = 'http://127.0.0.1:' + server.address().port + '/#';
 const profile = {mobile: {width:390, height:844, dpr:3}, desktop: {width:1440, height:900, dpr:1}};
+if (coversOnly) profile.retina = {width:1440, height:900, dpr:2};
 const network = {offline:false, latency:100, downloadThroughput:5e6 / 8, uploadThroughput:2e6 / 8};
 
 async function withPage(device, measure) {
@@ -95,40 +99,45 @@ async function cold(device, route, lang = 'en') {
         }
         start = performance.now();
       }
+      function onScreen(el) {
+        if (!el?.checkVisibility({checkVisibilityCSS:true, checkOpacity:true})) return false;
+        const rect = el.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth &&
+          rect.width > 0 && rect.height > 0;
+      }
       // Keep the opacity timestamp and measure a paint opportunity after decoding.
       async function visible(selector) {
         while (performance.now() - start < 12000) {
           const img = document.querySelector(selector);
-          if (img?.complete && img.naturalWidth && img.currentSrc &&
-              img.checkVisibility({checkVisibilityCSS:true, checkOpacity:true}) &&
+          if (img?.complete && img.naturalWidth && img.currentSrc && onScreen(img) &&
               getComputedStyle(img).opacity >= .995) {
-            const rect = img.getBoundingClientRect();
-            if (rect.bottom > 0 && rect.top < innerHeight && rect.width && rect.height) {
-              const src = img.currentSrc;
-              const visible = Math.round(performance.now() - start);
-              await img.decode();
-              await frame();
-              await frame();
-              if (src !== img.currentSrc || !img.matches(selector)) continue;
-              const timing = performance.getEntriesByName(src).at(-1);
-              return {visible, decodedFrame:Math.round(performance.now() - start), bytes:timing?.encodedBodySize,
-                transfer:timing && Math.round(timing.responseEnd - start),
-                file:new URL(img.currentSrc).pathname.split('/').pop()};
-            }
+            const src = img.currentSrc;
+            const visible = Math.round(performance.now() - start);
+            await img.decode();
+            await frame();
+            await frame();
+            if (src !== img.currentSrc || !img.matches(selector) || !onScreen(img)) continue;
+            const timing = performance.getEntriesByName(src).at(-1);
+            return {visible, decodedFrame:Math.round(performance.now() - start), bytes:timing?.encodedBodySize,
+              transfer:timing && Math.round(timing.responseEnd - start),
+              file:new URL(img.currentSrc).pathname.split('/').pop()};
           }
           await frame();
         }
         throw Error('Image never visible on ' + location.hash + ': ' + selector);
       }
+      const sectionImage = route === 'home-research' ? '.research-slide.is-current img' :
+        route === 'members-photos' ? '#members-photos .photo-track img' : null;
       const [main, paper] = await Promise.all([
-        visible(route === 'home-research' ? '.research-slide.is-current img' : '.page.active .campus-photo img'),
+        visible(sectionImage || '.page.active .campus-photo img'),
         route === 'results' || route === 'results-paper' ? visible('.paper-figure img') : null
       ]);
       const title = performance.getEntriesByName('readable-title')[0];
       const fontBytes = performance.getEntriesByType('resource')
         .filter(entry => entry.name.includes('/assets/fonts/'))
         .reduce((sum, entry) => sum + entry.encodedBodySize, 0);
-      return {visibleMs:main.visible, decodedFrameMs:main.decodedFrame, transferEndMs:main.transfer, file:main.file, bytes:main.bytes,
+      return {firstFrameMs:main.decodedFrame, firstSource:'full',
+        visibleMs:main.visible, decodedFrameMs:main.decodedFrame, transferEndMs:main.transfer, file:main.file, bytes:main.bytes,
         ...(title && {titleMs:Math.round(title.startTime), fontBytes}),
         ...(paper && {firstPaperMs:paper.visible, firstPaperFrameMs:paper.decodedFrame})};
     }, route);
@@ -189,18 +198,29 @@ async function motion(device) {
 }
 
 const output = {browser:browser.version(), profile, network, runs, medians:{}, samples:{}};
+async function runCases(device, cases, run) {
+  for (const test of cases) {
+    const [route, lang] = test.split(':');
+    const key = device + '/' + test;
+    const value = await (route === 'motion' ? motion(device) : cold(device, route, lang));
+    (output.samples[key] ??= []).push(value);
+    console.error(run, key, JSON.stringify(value));
+  }
+}
 try {
   for (let i=0; i<runs; i++) {
+    if (coversOnly) {
+      // Each device runs in a fresh context with its own network emulation.
+      const covers = ['home','news','directions','results','members'];
+      const sections = [...covers,'home-research','members-photos'];
+      await Promise.all(Object.keys(profile).map(device =>
+        runCases(device, device === 'retina' ? covers : sections, i+1)));
+      continue;
+    }
     for (const device of Object.keys(profile)) {
       const routes = ['home','news','directions','results','results-paper','members','home-research','rapid'];
       const cases = device === 'mobile' ? [...routes,'home:zh','news:zh','motion'] : [...routes,'motion'];
-      for (const test of cases) {
-        const [route, lang] = test.split(':');
-        const key = device + '/' + test;
-        const value = await (route === 'motion' ? motion(device) : cold(device, route, lang));
-        (output.samples[key] ??= []).push(value);
-        console.error(i+1, key, JSON.stringify(value));
-      }
+      await runCases(device, cases, i+1);
     }
   }
   for (const [key, samples] of Object.entries(output.samples)) {

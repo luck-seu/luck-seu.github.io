@@ -133,6 +133,80 @@ async function paperRequests(page, url) {
   return early;
 }
 
+async function newsCover(page, url) {
+  const wide = page.viewportSize().width === 1440;
+  const requested = [];
+  page.on('request', r => {
+    if (r.url().startsWith(base + 'assets/campus/')) requested.push(r.url());
+  });
+  const image = page.locator('#page-news.active .campus-photo img.ready');
+  const release = await hold(page, 'assets/campus/autumn-*');
+  const hero = page.locator('#page-news .page-hero');
+  try {
+    await page.goto(url, {waitUntil:'domcontentloaded'});
+    await hero.locator('h1').waitFor();
+    assert.equal(await hero.evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(25, 36, 58)');
+    assert.equal(await hero.locator('.campus-photo > *').count(), 1);
+    assert.equal(await hero.locator('.campus-photo img').evaluate(el => getComputedStyle(el).opacity), '0');
+    assert.equal(await image.count(), 0);
+  } finally { release(); }
+  await image.waitFor();
+  assert.equal(await image.evaluate(el => getComputedStyle(el).opacity), '1');
+  const src = await image.evaluate(img => img.currentSrc);
+  assert.deepEqual(requested, [src], 'A direct visit should fetch only the selected cover');
+  assert.match(src, wide ? /\/autumn-wide-\d+\.webp$/ : /\/autumn-\d+\.webp$/);
+  if (!wide) return;
+
+  await page.route(base + 'assets/campus/autumn-wide-*', route => route.abort());
+  await page.reload();
+  await image.waitFor();
+  assert.match(await image.evaluate(img => img.currentSrc), /\/autumn-\d+\.webp$/);
+  assert.equal(requested.length, 3, 'A missing wide cover should retry the original once');
+}
+
+async function warmNews(page, url) {
+  const requested = [];
+  page.on('request', r => {
+    if (r.url().startsWith(base + 'assets/campus/autumn-')) requested.push(r.url());
+  });
+  await page.goto(url);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'connection', {value: {effectiveType:'4g'}});
+    const decode = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = async function () {
+      await decode.call(this);
+      if (this.currentSrc.includes('/campus/autumn-')) window.warmedNews = this;
+    };
+  });
+  const news = page.locator('.nav-link[data-nav="news"]');
+  const touch = await page.locator('#navToggle').isVisible();
+  if (touch) {
+    await page.locator('#navToggle').tap();
+    await news.tap();
+  } else await news.hover();
+  await page.waitForFunction(() => window.warmedNews);
+  assert.ok(await page.locator('#page-home.active').count());
+  if (touch) await news.tap();
+  else await news.click();
+  const image = page.locator('#page-news.active .campus-photo img.ready');
+  assert.ok(await image.evaluate(img => img === window.warmedNews));
+  assert.deepEqual(requested, [await image.evaluate(img => img.currentSrc)]);
+}
+
+async function photoAnchor(page, url) {
+  const resources = [];
+  page.on('request', r => {
+    if (r.resourceType() === 'image' && !r.url().endsWith('.svg')) resources.push(r.url());
+  });
+  await page.goto(url);
+  const first = page.locator(new URL(url).hash + ' img').first();
+  await first.evaluate(img => img.decode());
+  const source = await first.evaluate(img => img.currentSrc);
+  assert.equal(resources[0], source);
+  assert.equal(resources.filter(resource => resource === source).length, 1);
+  assert.ok(!resources.some(resource => resource.includes('/campus/')));
+}
+
 async function newsAnchor(page, url) {
   await page.goto(url);
   const entry = page.locator('#page-news.active #news-tool-use');
@@ -193,6 +267,10 @@ try {
     for (const kind of ['award', 'project']) await check(mobile, 'results-' + kind, staticResults);
     const initial = await check(mobile, 'results', paperRequests);
     assert.deepEqual(await check(mobile, 'results-paper', paperRequests), initial);
+    await check(mobile, 'news', newsCover);
+    await check(mobile, 'home', warmNews);
+    await check(mobile, 'home-research', photoAnchor);
+    await check(mobile, 'members-photos', photoAnchor);
     await check(mobile, 'news-tool-use', newsAnchor);
     await check(mobile, 'home-news', navigate);
   }
