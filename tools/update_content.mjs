@@ -16,19 +16,19 @@ function update(name, content) {
 globalThis.DOMMatrix ??= class {};
 const pdfjs = await import('../assets/pdfjs/build/pdf.min.mjs');
 pdfjs.GlobalWorkerOptions.workerSrc = './pdf.worker.min.mjs';
+const block = 32768;
 const papers = {};
 for (const row of text('assets/papers/pdf/sources.csv').trim().split(/\r?\n/).slice(1)) {
   const [file, , , sha] = row.split(',');
   const bytes = new Uint8Array(readFileSync(path('assets/papers/pdf/' + file)));
   if (digest(bytes) !== sha) throw Error('Check sources.csv for ' + file);
-  const block = 65536;
   const ranges = new pdfjs.PDFDataRangeTransport(bytes.length, bytes.slice(0, block));
   const chunks = new Set([0]);
   ranges.requestDataRange = (start, end) => {
     for (let i = start / block; i * block < end; ++i) chunks.add(i);
     queueMicrotask(() => ranges.onDataRange(start, bytes.slice(start, end)));
   };
-  const task = pdfjs.getDocument({range:ranges, disableAutoFetch:true, disableStream:true, verbosity:0});
+  const task = pdfjs.getDocument({range:ranges, rangeChunkSize:block, disableAutoFetch:true, disableStream:true, verbosity:0});
   const doc = await task.promise;
   const page = await doc.getPage(1);
   await page.getOperatorList();
@@ -54,6 +54,7 @@ const index = text('index.html').replace(/assets\/((?:papers\/[a-z0-9-]+-preview
 const literal = values => '{\n' + Object.entries(values).map(([name, value]) =>
   '    ' + JSON.stringify(name) + ': ' + JSON.stringify(value)).join(',\n') + '\n  }';
 update('assets/content.js', text('assets/content.js')
+  .replace(/const block = \d+;/, 'const block = ' + block + ';')
   .replace(/const papers = \{[^}]*\};/, 'const papers = ' + literal(papers) + ';')
   .replace(/const resources = \{[^}]*\};/, 'const resources = ' + literal(resources) + ';'));
 const script = 'content.js?v=' + version('assets/content.js');

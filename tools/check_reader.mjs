@@ -84,11 +84,20 @@ try {
     const {page, downloads} = await open(context, base + reader + id + '&lang=zh');
     assert.equal(await page.textContent('#pages'), '/ ' + count);
     assert.equal(await page.getAttribute('#download', 'download'), id + '.pdf');
+    if (id === sample) {
+      // On localhost the viewer may have requested an adjacent page by
+      // now. Check just the three first-page requests issued by openPaper.
+      const ranges = downloads.slice(0, 3).map(([,range]) => range.slice(6).split('-').map(Number));
+      const bytes = ranges.reduce((n, [a, b]) => n + b - a + 1, 0);
+      assert.equal(ranges.length, 3, 'Expected three coalesced ranges for Tool-Use');
+      assert.ok(bytes <= 256 * 1024, 'Tool-Use first page exceeded 256 KiB');
+    }
     await page.fill('#pageNumber', String(count));
     await page.press('#pageNumber', 'Enter');
     await page.locator('.page[data-page-number="' + count + '"] canvas').waitFor();
     assert.ok(downloads.length && downloads.every(([status]) => status === 206), id + ' did not use ranges');
-    assert.equal(new Set(downloads.map(([,range]) => range)).size, downloads.length, id + ' repeated ranges');
+    const ranges = downloads.map(([,range]) => range.slice(6).split('-').map(Number)).sort((a,b) => a[0] - b[0]);
+    assert.ok(ranges.every(([start], i) => !i || ranges[i-1][1] < start), id + ' overlapping ranges');
     console.log(id, 'pages 1 and', count, 'ok,', downloads.length, 'ranges');
     await page.close();
   }

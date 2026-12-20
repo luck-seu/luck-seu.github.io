@@ -272,7 +272,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const isReady = image => image.complete && image.naturalWidth > 0;
   const failedIdle = new Set();
   let intentTimer, leaveTimer, idleTimer, intent, warming;
-  let homeShown = false, atSection = false, measuredMbps = 0;
+  let homeShown = false, atSection = false, usedLookahead = false;
+  let readerPause, readerChannel;
   let preparing, readerReady = false;
   let previousY = 0, scrollingDown = true;
   const localPaper = '.paper-link[href^="assets/reader/"]';
@@ -282,15 +283,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.replace('intro-fonts', 'body-fonts');
   }
   function canAnticipate() {
-    const connection = navigator.connection;
-    return !document.hidden && navigator.onLine && !connection?.saveData &&
-      !/^(slow-2g|2g|3g)$/.test(connection?.effectiveType) &&
-      !(connection?.downlink < 1.5 || connection?.rtt >= 500);
+    if (localPage || readerPause || document.hidden) return false;
+    const mode = delivery.mode();
+    return mode === 'full' || mode === 'next';
   }
   function canRunQueue() {
-    const connection = navigator.connection;
-    return !localPage && canAnticipate() &&
-      (connection?.downlink || measuredMbps) >= 4 && !(connection?.rtt >= 350);
+    return canAnticipate() && (!usedLookahead || delivery.mode() === 'full');
   }
   function screenReady() {
     const image = activeCover?.image;
@@ -326,21 +324,25 @@ document.addEventListener('DOMContentLoaded', () => {
       scheduleQueue();
     });
   }
+  function idleAllowed() {
+    return !warming && !preparing && !intent && !activeCover?.painting && screenReady() && canRunQueue();
+  }
   function scheduleQueue() {
-    if (idleTimer || warming || preparing || intent || activeCover?.painting || !screenReady() || !canRunQueue()) return;
+    if (idleTimer || !idleAllowed()) return;
     const run = () => {
       idleTimer = null;
-      if (warming || preparing || intent || activeCover?.painting || !screenReady() || !canRunQueue()) return;
+      if (!idleAllowed()) return;
       const page = siteView.page;
       if ([...page.querySelectorAll('img[loading][src]')].some(img =>
           !img.complete && !img.closest('.await-cover,[hidden]') &&
           !img.matches('.research-slide:not(.is-current) img[loading="lazy"]'))) return;
       const next = nextPreview(page);
       if (next) {
+        usedLookahead = true;
         prioritize(next, 'low');
         return;
       }
-      if (!readerReady && window.luckContent && [...page.querySelectorAll(localPaper)].some(link =>
+      if (delivery.mode() === 'full' && !readerReady && window.luckContent && [...page.querySelectorAll(localPaper)].some(link =>
           !link.closest('[hidden]') && link.getBoundingClientRect().top < 2 * innerHeight)) {
         prepareReading();
         return;
@@ -350,6 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (key === siteView.page.dataset.page || failedIdle.has(key) || isReady(campusPhotos.get(key))) continue;
         const image = campusPhotos.prime(key, 'low');
         if (image) {
+          usedLookahead = true;
           watchWarmImage(key, image, false, true);
           break;
         }
@@ -374,10 +377,10 @@ document.addEventListener('DOMContentLoaded', () => {
     intent = null;
     // Opening the paper in a new tab hides this document. Its pending
     // ranges can still serve the reader, so allow that transfer to finish.
-    if (destination || !preparing?.paper || !document.hidden) preparing?.controller.abort();
+    if (destination || !preparing?.paper || (!document.hidden && !readerPause)) preparing?.controller.abort();
     // A ready destination needs no bandwidth. Keep the next photo in flight
     // through a rapid series of visits to already downloaded pages.
-    if (destination && warming?.idle && !atSection && warming.key !== destination &&
+    if (destination && warming?.idle && delivery.mode() === 'full' && !atSection && warming.key !== destination &&
         isReady(campusPhotos.get(destination))) return;
     detachWarmImage(destination);
   }
@@ -388,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
       clearTimeout(leaveTimer);
       leaveTimer = setTimeout(() => {
         if (warming && !warming.idle) {
-          if (canRunQueue() && homeShown && !atSection && !warming.section && coverOrder.includes(warming.key)) warming.idle = true;
+          if (delivery.mode() === 'full' && canRunQueue() && homeShown && !atSection && !warming.section && coverOrder.includes(warming.key)) warming.idle = true;
           else detachWarmImage();
         }
         scheduleQueue();
@@ -479,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function resumeWarming() {
     if (!canAnticipate()) return stopWarming();
-    if (warming?.idle && !canRunQueue()) detachWarmImage();
+    if (preparing && !preparing.paper && delivery.mode() !== 'full') preparing.controller.abort();
     tryIntent();
     scheduleQueue();
   }
@@ -502,12 +505,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function coverReady() {
     if (!screenReady()) return;
-    tryIntent();
     const image = activeCover.image;
-    if (isReady(image)) {
-      const timing = performance.getEntriesByName(image.currentSrc).at(-1);
-      if (timing?.transferSize && timing.duration > 0) measuredMbps = timing.encodedBodySize * .008 / timing.duration;
-    }
+    if (isReady(image)) delivery.measure(image);
+    if (!canAnticipate()) stopWarming();
+    else tryIntent();
     // On a cold visit let the header finish decoding and painting before
     // scheduling any lookahead. Explicit navigation above still takes priority.
     const cover = activeCover;
@@ -533,10 +534,45 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.target === activeCover?.image) coverReady();
     else if (event.target.matches?.('.page.active img[loading]')) scheduleQueue();
   }, true);
-  document.addEventListener('visibilitychange', resumeWarming);
+  // Give the new reader tab the connection. Preserve a matching PDF transfer
+  // so the new tab can join it, even when this page becomes hidden.
+  function yieldToReader(event) {
+    const link = event.target.closest?.(localPaper);
+    if (!link || localPage || event.defaultPrevented || event.button > 1) return;
+    const paper = link.closest('[data-paper]')?.dataset.paper;
+    if (preparing && preparing.paper !== paper) preparing.controller.abort();
+    clearReaderPause();
+    readerPause = setTimeout(resumePage, 12000);
+    // A background tab need not produce a focus or visibility change.
+    // Resume as soon as the matching reader reports its first paint.
+    try {
+      readerChannel = new BroadcastChannel('luck-reader-' + paper);
+      readerChannel.onmessage = resumePage;
+    } catch { /* Focus and the timeout still work without a channel. */ }
+    firstScreen.pause(true);
+    stopWarming();
+  }
+  function clearReaderPause() {
+    readerChannel?.close();
+    readerChannel = null;
+    clearTimeout(readerPause);
+    readerPause = null;
+  }
+  function resumePage() {
+    clearReaderPause();
+    firstScreen.pause(false);
+    if (!document.hidden) resumeWarming();
+  }
+  document.addEventListener('click', yieldToReader);
+  document.addEventListener('auxclick', yieldToReader);
+  document.addEventListener('visibilitychange', () => document.hidden ? stopWarming() : resumePage());
+  window.addEventListener('focus', () => { if (readerPause) resumePage(); });
   window.addEventListener('online', resumeWarming);
   window.addEventListener('offline', resumeWarming);
-  window.addEventListener('scrollend', scheduleQueue);
+  window.addEventListener('scrollend', () => {
+    if (window.scrollY >= coverBottom) usedLookahead = false;
+    scheduleQueue();
+  });
   navigator.connection?.addEventListener?.('change', resumeWarming);
 
   // Ignore quick passes. A deliberate press can start before the click event.
@@ -1432,6 +1468,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const name = page.dataset.page;
     // Keep a matching hover request alive when the navigation panel closes.
     atSection = section;
+    usedLookahead = false;
+    if (readerPause) {
+      clearReaderPause();
+      firstScreen.pause(false);
+    }
     stopWarming(section ? target.id : name);
     if (page !== previous) {
       suspendPreviews(previous);

@@ -231,8 +231,8 @@
     })();
   </script>
   <link rel="stylesheet" href="styles.css?v=20261220-95">
-  <script src="assets/content.js?v=e41fb02299f94ad7" async fetchpriority="low"></script>
-  <script src="script.js?v=20261220-95" defer></script>
+  <script src="assets/content.js?v=f206478f7aaf0163" async fetchpriority="low"></script>
+  <script src="script.js?v=20261220-96" defer></script>
 </head>
 <body>
 
@@ -1231,10 +1231,54 @@
       if (html.classList.contains('i18n-boot')) html.classList.remove('i18n-boot', 'header-ready', 'intro-fonts');
     }, 1200);
 
+    // Decimal KB/s. Use the more conservative of the browser's hint and
+    // a recent network transfer. Ignore cache hits and connection setup.
+    const delivery = (() => {
+      let sample;
+      function mode() {
+        if (location.protocol === 'file:') return 'full';
+        const link = navigator.connection;
+        if (!navigator.onLine || link?.saveData || /^(slow-2g|2g|3g)$/.test(link?.effectiveType) ||
+            link?.rtt >= 500) return 'visible';
+        const hint = link?.downlink == null ? Infinity : link.downlink * 125;
+        const recent = sample && performance.now() - sample.time < 30000 ? sample.rate : Infinity;
+        const speed = Math.min(hint, recent);
+        if (speed < 200) return 'visible';
+        if (!Number.isFinite(speed) || speed <= 500 || link?.rtt >= 350) return 'current';
+        return speed <= 1000 ? 'next' : 'full';
+      }
+      function observe(timing, minimum) {
+        if (!timing?.transferSize || timing.workerStart || timing.encodedBodySize < minimum) return;
+        const {responseStart, responseEnd} = timing;
+        if (responseEnd <= responseStart || sample?.time === responseEnd) return;
+        let bytes = timing.encodedBodySize;
+        // Account for styles, scripts and fonts sharing the image transfer.
+        if (timing.entryType === 'resource') {
+          for (const other of performance.getEntriesByType('resource')) {
+            if (other !== timing && other.transferSize && !other.workerStart &&
+                other.responseStart >= responseStart && other.responseEnd <= responseEnd) {
+              bytes += other.encodedBodySize;
+            }
+          }
+        }
+        sample = {time:responseEnd, rate:bytes / (responseEnd - responseStart)};
+      }
+      function measure(image) {
+        observe(performance.getEntriesByName(image.currentSrc).at(-1), 65536);
+      }
+      // The document itself can expose a slow origin before the first
+      // photograph completes. No separate speed test or probe request.
+      observe(performance.getEntriesByType('navigation')[0], 16384);
+      const reset = () => { sample = null; };
+      navigator.connection?.addEventListener?.('change', reset);
+      window.addEventListener('online', reset);
+      return {mode, measure};
+    })();
+
     // Reserve the layout and reveal only nearby slots to native lazy loading.
     // Scroll and resize are handled by the observer, including keyboard jumps.
     const firstScreen = (() => {
-      let current;
+      let current, paused = false;
       function release() { current?.stop(); }
       function start(page, cover, target) {
         if (current?.page === page && current.cover === cover && current.target === target) return;
@@ -1242,7 +1286,8 @@
         if (!window.IntersectionObserver) return;
         // A direct anchor has no cover. Give the first photo a head start
         // through the handoff from static layout to the main router.
-        const lead = target?.querySelector('.photo-track img');
+        const firstPhoto = page.querySelector('.photo-track img');
+        const lead = target?.contains(firstPhoto) ? firstPhoto : null;
         const gate = lead || cover;
         if (lead) {
           lead.fetchPriority = 'high';
@@ -1261,64 +1306,114 @@
           slots.add(slot);
         }
         if (!slots.size) return;
-        let observer, timer, rowTimer;
-        function watch(margin, firstRow = false) {
+        // On a constrained link expose only a small number of visible slots
+        // to native loading. Keep tracking intersections while others finish.
+        const visible = new Set(), pending = new Map();
+        const firstPaper = page.querySelector('.paper-figure');
+        let observer, timer, rowTimer, waiting = false, firstRow = false;
+        function drain() {
+          if (!observer || paused || document.hidden) return;
+          const mode = delivery.mode();
+          const constrained = mode === 'visible' || mode === 'current';
+          // Once the lead has arrived, allow one desktop row at a time.
+          const limit = firstPhoto ? 3 : mode === 'visible' ? 1 : 2;
+          for (const slot of visible) {
+            if (constrained && (waiting || pending.size >= limit || pending.has(firstPhoto))) break;
+            if (waiting) {
+              if (lead && (!firstRow || slot.getBoundingClientRect().top > lead.getBoundingClientRect().top + 1)) continue;
+              if (slot.classList.contains('paper-figure') && slot !== firstPaper) continue;
+            }
+            visible.delete(slot);
+            slots.delete(slot);
+            observer.unobserve(slot);
+            const image = slot.querySelector('img');
+            if (slot.classList.contains('paper-figure')) image.fetchPriority = slot === firstPaper ? 'high' : 'auto';
+            slot.classList.remove('await-cover');
+            if (!constrained || image.complete || !slots.size) continue;
+            const finish = () => {
+              forget();
+              drain();
+            };
+            const guard = setTimeout(finish, 12000);
+            function forget() {
+              clearTimeout(guard);
+              image.removeEventListener('load', finish);
+              image.removeEventListener('error', finish);
+              pending.delete(image);
+            }
+            pending.set(image, forget);
+            image.addEventListener('load', finish);
+            image.addEventListener('error', finish);
+          }
+          if (!slots.size) stop();
+        }
+        function watch() {
           observer?.disconnect();
+          visible.clear();
+          const margin = !waiting && delivery.mode() === 'full' ? (page.dataset.page === 'home' ? 400 : 100) : 0;
           observer = new IntersectionObserver((entries, owner) => {
             if (owner !== observer) return;
             for (const {target, isIntersecting} of entries) {
-              if (!isIntersecting) continue;
-              if (lead && !margin) {
-                const first = lead.getBoundingClientRect();
-                if (first.bottom > 0 && (!firstRow || target.getBoundingClientRect().top > first.top + 1)) continue;
-              }
-              if (target.classList.contains('paper-figure')) {
-                // One visible figure can load beside the cover. Release the
-                // rest on scroll, cover completion or the slow-network timeout.
-                if (margin === 0 && target !== firstPaper) continue;
-                target.querySelector('img').fetchPriority = target === firstPaper ? 'high' : 'auto';
-              }
-              target.classList.remove('await-cover');
-              slots.delete(target);
-              owner.unobserve(target);
+              if (isIntersecting) visible.add(target);
+              else visible.delete(target);
             }
-            if (!slots.size) stop();
+            drain();
           }, {rootMargin: margin + 'px 0px'});
           for (const slot of slots) observer.observe(slot);
         }
-        function ready() {
+        function clearGate() {
           clearTimeout(timer);
           clearTimeout(rowTimer);
-          window.removeEventListener('scroll', ready);
+          window.removeEventListener('scroll', scrolled);
           gate?.removeEventListener('load', ready);
           gate?.removeEventListener('error', ready);
-          if (slots.size) watch(page.dataset.page === 'home' ? 400 : 100);
+        }
+        function ready() {
+          clearGate();
+          waiting = false;
+          if (gate?.naturalWidth) delivery.measure(gate);
+          watch();
+        }
+        function scrolled() {
+          // The initial hash scroll lands on the lead photo. Only bypass it
+          // when the visitor actually moves on to a different part of the page.
+          if (!lead || lead.getBoundingClientRect().bottom <= 0) ready();
         }
         function stop() {
           current = null;
+          clearGate();
           observer.disconnect();
           observer = null;
+          for (const forget of pending.values()) forget();
           for (const slot of slots) slot.classList.remove('await-cover');
           slots.clear();
-          ready();
         }
-        const firstPaper = page.querySelector('.paper-figure');
         for (const slot of slots) slot.classList.add('await-cover');
-        current = {page, cover, target, stop};
-        if (gate?.hasAttribute('src') && !gate.complete) {
-          watch(0);
-          if (!lead) window.addEventListener('scroll', ready, {once:true, passive:true});
+        current = {page, cover, target, stop, watch, drain};
+        waiting = gate?.hasAttribute('src') && !gate.complete;
+        if (waiting) {
+          window.addEventListener('scroll', scrolled, {passive:true});
           gate.addEventListener('load', ready);
           gate.addEventListener('error', ready);
-          // A slow first photo must never block the rest of the gallery.
-          if (lead) {
+          const mode = delivery.mode();
+          if (mode === 'visible' || mode === 'current') {
+            // A stalled photo must not block the page indefinitely.
+            timer = setTimeout(ready, lead ? 6000 : 10000);
+          } else if (lead) {
             const multiColumn = innerWidth > 680;
-            if (multiColumn) rowTimer = setTimeout(() => watch(0, true), 270);
+            if (multiColumn) rowTimer = setTimeout(() => { firstRow = true; drain(); }, 270);
             timer = setTimeout(ready, multiColumn ? 450 : 300);
           } else timer = setTimeout(ready, 2400);
-        } else ready();
+        }
+        watch();
       }
-      return {start, release};
+      function pause(value) {
+        paused = value;
+        if (!paused) current?.drain();
+      }
+      document.addEventListener('visibilitychange', () => current?.drain());
+      navigator.connection?.addEventListener?.('change', () => current?.watch());
+      return {start, release, pause};
     })();
 
     // Both the static first paint and subsequent navigation use the same

@@ -5,28 +5,28 @@
   const worker = typeof document === 'undefined';
   if (!worker && location.protocol === 'file:') return;
   const root = new URL(worker ? 'assets/' : '.', worker ? self.registration.scope : document.currentScript.src);
-  const block = 65536;
-  // [SHA-256, file length, first-page runs in 64 KiB blocks (end exclusive)]
+  const block = 32768;
+  // [SHA-256, file length, first-page runs in blocks (end exclusive)]
   const papers = {
-    "knowledge-conflict": ["a6d371c00c432a711a30a6cabcdeec0157fb59f4dfc970af9d2cae9cfac15840",1245079,[[0,1],[13,14],[15,19]]],
-    "tool-use": ["8b3568c4f8327660e0657a1a98ff579c2ee8d9582c1a7c817cef99810d38ae1d",4209223,[[0,1],[59,61],[62,65]]],
-    "llm-pricing": ["808fa9f3b7096cd5ae37e4b6f701df3519796a433b85d934ec20273072e48b26",1387483,[[0,11],[21,22]]],
-    "aggregation": ["86c80ecfcafcd9e6b60530aafa5057ecdd57c0184e2624a6185f82ddd4e124f6",856480,[[0,2],[10,14]]],
-    "casugc": ["19206407e63cd437b00dcef81b50f5f2e5d24d65b95cffa8347916c943610e9d",792024,[[0,3],[9,10],[11,13]]],
-    "urban": ["a66e8d070a8ae43dc584afa54350764eac6a48a9667fbd3d10729c4703045246",4153279,[[0,1],[2,3],[7,13],[63,64]]],
-    "im-poi": ["c4b5b321829a4b686be7602ca4517d0bd6fc2c3df39139e7e48be35088961b06",1917198,[[0,6],[18,20],[24,25],[29,30]]],
-    "riding-the-wave": ["b40cabd308201b9b97b67356bcc9e7e329ca8505615ae9337a51c1e1980c9bf0",647177,[[0,5],[7,10]]],
-    "graph-cleaning": ["e98a3fa02ac3cfbe688b81be40cd26f16b3b167cb6f61c7d4bafd64a74f67cbc",1348715,[[0,1],[11,18],[19,21]]],
-    "ger-llm": ["40b36e5a62fef6623ed91ce6fc9873f01770919133669065a4a5f6626876cbdd",903124,[[0,4],[10,14]]],
-    "space": ["1f1cfe079b4e6052f8fb19c11babd6c9bac84db2f35d65a8ec1ce59b26b1dc7b",3852572,[[0,2],[3,9],[10,11],[12,13],[58,59]]],
-    "crime": ["dbe93b49f626394ad7d728248225ed60eb3af76750ca58fb4ed7777fa0af076e",5827628,[[0,1],[76,79],[82,83],[85,89]]]
+    "knowledge-conflict": ["a6d371c00c432a711a30a6cabcdeec0157fb59f4dfc970af9d2cae9cfac15840",1245079,[[0,1],[26,28],[30,38]]],
+    "tool-use": ["8b3568c4f8327660e0657a1a98ff579c2ee8d9582c1a7c817cef99810d38ae1d",4209223,[[0,1],[119,121],[124,129]]],
+    "llm-pricing": ["808fa9f3b7096cd5ae37e4b6f701df3519796a433b85d934ec20273072e48b26",1387483,[[0,1],[2,3],[4,22],[42,43]]],
+    "aggregation": ["86c80ecfcafcd9e6b60530aafa5057ecdd57c0184e2624a6185f82ddd4e124f6",856480,[[0,4],[20,23],[24,27]]],
+    "casugc": ["19206407e63cd437b00dcef81b50f5f2e5d24d65b95cffa8347916c943610e9d",792024,[[0,5],[19,20],[22,25]]],
+    "urban": ["a66e8d070a8ae43dc584afa54350764eac6a48a9667fbd3d10729c4703045246",4153279,[[0,2],[4,6],[14,25],[126,127]]],
+    "im-poi": ["c4b5b321829a4b686be7602ca4517d0bd6fc2c3df39139e7e48be35088961b06",1917198,[[0,11],[37,39],[48,49],[58,59]]],
+    "riding-the-wave": ["b40cabd308201b9b97b67356bcc9e7e329ca8505615ae9337a51c1e1980c9bf0",647177,[[0,9],[14,15],[17,20]]],
+    "graph-cleaning": ["e98a3fa02ac3cfbe688b81be40cd26f16b3b167cb6f61c7d4bafd64a74f67cbc",1348715,[[0,1],[22,35],[38,39],[40,42]]],
+    "ger-llm": ["40b36e5a62fef6623ed91ce6fc9873f01770919133669065a4a5f6626876cbdd",903124,[[0,7],[21,23],[24,28]]],
+    "space": ["1f1cfe079b4e6052f8fb19c11babd6c9bac84db2f35d65a8ec1ce59b26b1dc7b",3852572,[[0,3],[6,18],[20,21],[25,26],[117,118]]],
+    "crime": ["dbe93b49f626394ad7d728248225ed60eb3af76750ca58fb4ed7777fa0af076e",5827628,[[0,1],[153,158],[165,166],[170,171],[173,178]]]
   };
   const resources = {
     "pdfjs/build/pdf.min.mjs": "522ad2c83bc8a001",
     "pdfjs/build/pdf.worker.min.mjs": "b4c8353ded0d88d2",
     "pdfjs/web/pdf_viewer.mjs": "ea80bb58e03d4065",
     "pdfjs/web/pdf_viewer.css": "d341eac2069f7f3c",
-    "reader/reader.mjs": "b5f20a987f659332",
+    "reader/reader.mjs": "195102eac6c30581",
     "reader/reader.css": "52c7d9e45e61b246",
     "research-4.webp": "83d764127aa89be9",
     "research-3.webp": "b3588ac7812478f3",
@@ -228,6 +228,20 @@
     }
   }
 
+  // Existing readers may have saved larger ranges for this revision. Read
+  // just their keys once per document, without copying or rewriting PDF data.
+  async function cachedRanges(path) {
+    const db = await connect();
+    if (!db) return [];
+    return new Promise((resolve, reject) => {
+      const keys = IDBKeyRange.bound(path + ':', path + ':\uffff');
+      const query = db.transaction('entries').objectStore('entries').getAllKeys(keys);
+      query.onerror = () => reject(query.error);
+      query.onsuccess = () => resolve(query.result.map(key =>
+        key.slice(path.length + 1).split('-').map(Number)));
+    });
+  }
+
   // A logical range has the same cache key during hover and in the new tab.
   // A Web Lock also lets the new tab join the in-flight download.
   async function openPaper(id, signal, prefetch = false) {
@@ -240,16 +254,26 @@
     const close = () => controller.abort();
     if (signal?.aborted) return null;
     signal?.addEventListener('abort', close, {once:true});
-    let full;
+    let full, previous;
 
     async function load(start, end, onPartial) {
       const key = path + ':' + start + '-' + end;
       const get = async () => {
-        const hit = await cache(key, version, undefined, prefetch);
+        let hit = await cache(key, version, undefined, prefetch);
+        if (!hit) {
+          previous ??= cachedRanges(path).catch(() => []);
+          const wider = (await previous).find(([a, b]) => a <= start && end <= b && b - a > end - start);
+          if (wider) {
+            const [a, b] = wider;
+            const bytes = await cache(path + ':' + a + '-' + b, version, undefined, prefetch);
+            if (bytes?.byteLength === b - a) hit = bytes.slice(start - a, end - a);
+          }
+        }
         if (hit?.byteLength === end - start) {
           onPartial?.();
           return new Uint8Array(hit);
         }
+        if (controller.signal.aborted) throw controller.signal.reason;
         const response = await fetch(url, {
           headers:{Range:'bytes=' + start + '-' + (end - 1)}, signal:controller.signal,
           priority:prefetch ? 'low' : 'high', redirect:'error'
@@ -294,7 +318,13 @@
       const pending = [];
       for (let pos = begin; pos < end;) {
         const chunk = Math.floor(pos / block);
-        const run = runs.find(([a, b]) => a <= chunk && chunk < b);
+        // Keep ordinary scrolling and search at 64 KiB where both blocks
+        // are outside the first page. Never re-request a first-page segment.
+        let run = runs.find(([a, b]) => a <= chunk && chunk < b);
+        if (!run) {
+          const pair = chunk - chunk % 2;
+          if (!runs.some(([a,b]) => a < pair + 2 && b > pair)) run = [pair, pair + 2];
+        }
         const start = (run ? run[0] : chunk) * block;
         const stop = Math.min(length, (run ? run[1] : chunk + 1) * block);
         const from = pos, to = Math.min(end, stop);
@@ -314,7 +344,7 @@
       });
       if (prefetch) { await Promise.all(requests.values()); return; }
       if (full) return {data:full};
-      return {length, initialData:initial.slice(), read, close};
+      return {length, rangeChunkSize:block, initialData:initial.slice(), read, close};
     } catch {
       close();
       return null; // The reader retains its ordinary PDF.js URL path.

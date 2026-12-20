@@ -61,7 +61,21 @@ function setDocumentInfo(title, href, filename) {
   $('download').removeAttribute('aria-disabled');
 }
 
+// The opener may be waiting to resume image loading. Signal only once,
+// never for a dropped file, and never pass document contents between tabs.
+let notified = false;
+function notifyList() {
+  if (notified || local || offline || !Object.hasOwn(papers, paper)) return;
+  notified = true;
+  try {
+    const channel = new BroadcastChannel('luck-reader-' + paper);
+    channel.postMessage('ready');
+    channel.close();
+  } catch { /* The listing also resumes on focus or timeout. */ }
+}
+
 function showError(error) {
+  notifyList();
   console.error(error);
   $('status').hidden = false;
   $('message').textContent = local && !$('download').href
@@ -239,6 +253,7 @@ async function loadDocument() {
     // Own the worker so a failed full-file fallback can terminate an
     // outstanding request even though PDFDataRangeTransport cannot reject it.
     source.worker = pdfjs.PDFWorker.create();
+    source.rangeChunkSize = session.rangeChunkSize;
     source.range = paperTransport(pdfjs, session, source.url, error => {
       source.worker.destroy();
       showError(error);
@@ -266,6 +281,7 @@ async function loadDocument() {
   eventBus.on('pagerendered', event => {
     if (event.error) return showError(event.error);
     if ($('original').hidden) $('status').hidden = true;
+    notifyList();
   });
   linkService.setDocument(doc);
   viewer.setDocument(doc);

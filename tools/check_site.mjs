@@ -166,7 +166,7 @@ async function newsCover(page, url) {
 
 async function warmNews(page, url) {
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'connection', {value:{downlink:2,effectiveType:'4g'}, configurable:true});
+    Object.defineProperty(navigator, 'connection', {value:{downlink:12,effectiveType:'4g'}, configurable:true});
   });
   const requested = [];
   page.on('request', r => {
@@ -213,7 +213,7 @@ async function warmNews(page, url) {
 
 async function idleQueue(page, url) {
   await page.addInitScript(() => {
-    const connection = Object.assign(new EventTarget(), {effectiveType:'4g', downlink:8, rtt:80, saveData:true});
+    const connection = Object.assign(new EventTarget(), {effectiveType:'4g', downlink:12, rtt:80, saveData:true});
     Object.defineProperty(navigator, 'connection', {value:connection});
   });
   const requests = [];
