@@ -1,4 +1,4 @@
-// Optional maintenance after changing papers, reader code or non-cover images.
+// Optional maintenance after changing styles.css, papers, reader code or non-cover images.
 // node tools/update_content.mjs [--check]  (Node 22+, no website build step)
 import {createHash} from 'node:crypto';
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -49,8 +49,10 @@ update(reader + 'reader.mjs', text(reader + 'reader.mjs').replace(modules, (_, n
 const readerHtml = text(reader + 'index.html')
   .replace(modules, (_, name) => mark(name))
   .replace(/(reader\.(?:mjs|css))(?:\?v=\w+)?/g, (_, name) => mark('reader/' + name).slice(7));
-const index = text('index.html').replace(/assets\/((?:papers\/[a-z0-9-]+-preview|tuanjian\/\d-preview|research-\d)\.webp)(?:\?v=\w+)?/g,
-  (_, name) => 'assets/' + mark(name));
+const index = text('index.html')
+  .replace(/href="styles\.css(?:\?v=[\w-]+)?"/, () => 'href="' + mark('../styles.css').slice(3) + '"')
+  .replace(/assets\/((?:papers\/[a-z0-9-]+-preview|tuanjian\/\d-preview|research-\d)\.webp)(?:\?v=\w+)?/g,
+    (_, name) => 'assets/' + mark(name));
 const literal = values => '{\n' + Object.entries(values).map(([name, value]) =>
   '    ' + JSON.stringify(name) + ': ' + JSON.stringify(value)).join(',\n') + '\n  }';
 update('assets/content.js', text('assets/content.js')

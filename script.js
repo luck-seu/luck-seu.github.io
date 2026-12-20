@@ -265,7 +265,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const compact = window.matchMedia('(max-width: 960px), (hover: none)');
   const newsPage = document.getElementById('page-news');
   // ---------- Navigation ----------
-  // Share one low-priority transfer between automatic loading and pointer intent.
+  // Keep large covers sequential. Once they are ready, a small group of
+  // previews can overlap request latency without competing with the header.
   const coverOrder = ['home', 'news', 'directions', 'results', 'members'];
   const isReady = image => image.complete && image.naturalWidth > 0;
   const failedCovers = new Set();
@@ -273,24 +274,48 @@ document.addEventListener('DOMContentLoaded', () => {
   // pages share the same URLs. Never enqueue the full-size links or PDFs.
   const displayImages = document.querySelectorAll('.page img[loading][srcset]');
   const previews = new Set(Array.from(displayImages, image => image.srcset));
-  for (const image of displayImages) {
-    if (isReady(image)) previews.delete(image.srcset);
+  const prepared = firstScreen.prepared ?? new Set();
+  function markPreviewReady(url) {
+    if (!url) return;
+    previews.delete(url);
+    prepared.add(url);
   }
-  let intentTimer, leaveTimer, intent, warming, queued = false;
+  for (const image of displayImages) {
+    if (isReady(image)) markPreviewReady(image.srcset);
+  }
+  const warming = new Map();
+  let intentTimer, leaveTimer, intent, queued = false;
   let readerPause, readerChannel;
   let preparing, readerReady = false;
   let previousY = 0, scrollingDown = true;
   const localPaper = '.paper-link[href^="assets/reader/"]';
 
   // Keep the small glyph sets as fallback while the full faces are fetched.
+  let fontTimer, fontGate;
   function useBodyFonts() {
+    clearTimeout(fontTimer);
+    fontGate = null;
     document.documentElement.classList.replace('intro-fonts', 'body-fonts');
+  }
+  function scheduleBodyFonts(page, section, first) {
+    if (!document.documentElement.classList.contains('intro-fonts')) return;
+    clearTimeout(fontTimer);
+    fontGate = null;
+    // The home hero and English news feed fit the small initial glyph sets.
+    if (!section && (page.dataset.page === 'home' || page === newsPage)) return;
+    if (!first || first.complete) return useBodyFonts();
+    fontGate = first;
+    // Give the body its full fonts even if the image stalls.
+    fontTimer = setTimeout(useBodyFonts, 1500);
   }
   function canLoadImages() {
     return !readerPause && !document.hidden && !navigator.connection?.saveData && (localPage || navigator.onLine);
   }
-  function canAnticipate() {
+  function canAnticipate(link) {
     if (localPage || !canLoadImages()) return false;
+    // A navigation hint only changes the order of images already scheduled.
+    // Full-size originals and PDF ranges still require a stronger connection.
+    if (link?.hash) return true;
     const mode = delivery.mode();
     return mode === 'full' || mode === 'next';
   }
@@ -300,21 +325,27 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function foregroundPending(page) {
     for (const image of page.querySelectorAll('img[loading][src]')) {
-      if (image.complete || image.closest('[hidden], .research-slide:not(.is-current)')) continue;
+      if (image.complete || image.closest('[hidden]') ||
+          image.matches('.research-slide:not(.is-current) img[loading="lazy"]')) continue;
       // A visible slot may still be waiting for the first-screen observer.
       const slot = image.parentElement;
-      if (!slot.classList.contains('await-cover')) return true;
+      if (!slot.classList.contains('await-cover') && !prepared.has(image.srcset)) return true;
       const box = slot.getBoundingClientRect();
       if (box.height && box.bottom > 0 && box.top < innerHeight) return true;
     }
     return false;
   }
   function nextPreview(page) {
-    if (page.dataset.page === 'home') return home?.nextFigure();
+    if (page.dataset.page === 'home') {
+      // Warm the real slide once, so native lazy loading need not request
+      // a second copy of a detached image on a cache-disabled connection.
+      return document.readyState === 'complete' &&
+        page.querySelector('.research-slide.is-current.await-cover > img[loading="lazy"]');
+    }
     const pending = [...page.querySelectorAll('.await-cover > img[loading="lazy"]')]
       .filter(image => !image.complete && !image.closest('[hidden]'));
-    // The whole gallery is small enough to load, one photo at a time.
-    if (page.dataset.page === 'members') return pending[0];
+    // At the top of Team, prepare the gallery first once covers are ready.
+    if (page.dataset.page === 'members' && !window.scrollY) return pending[0];
     if (!scrollingDown) pending.reverse();
     for (const image of pending) {
       const slot = image.closest('.paper') || image.parentElement;
@@ -337,60 +368,103 @@ document.addEventListener('DOMContentLoaded', () => {
       scheduleQueue();
     });
   }
+  // An Image started before window.load can hold that event until the
+  // whole background queue drains. A preload starts without delaying it.
+  function preloadHint(priority, as) {
+    if (localPage || document.readyState === 'complete') return null;
+    const hint = document.createElement('link');
+    hint.rel = 'preload';
+    hint.as = as;
+    hint.fetchPriority = priority;
+    return hint;
+  }
   function scheduleQueue() {
-    if (queued || warming || preparing || !canLoadImages() || !screenReady()) return;
+    if (queued || preparing || !canLoadImages() || !screenReady()) return;
     queued = true;
     queueMicrotask(() => {
       queued = false;
-      if (warming || preparing || intent || !canLoadImages() || !screenReady()) return;
+      if (preparing || !canLoadImages() || !screenReady()) return;
       const page = siteView.page;
       if (foregroundPending(page)) return;
+      if (intent) tryIntent();
+      if (preparing) return;
+      // When the carousel is on screen, its next slide has a deadline.
+      // Do not wait for unrelated headers, even if one is already in flight.
+      const slide = page.dataset.page === 'home' && home?.nextFigure();
+      if (slide) return prioritize(slide, 'low');
+      // After the visitor scrolls, give a nearby figure the next slot even
+      // if a different page's header is still being transferred.
+      const next = nextPreview(page);
+      if (window.scrollY > 0 && next) return prioritize(next, 'low');
+      for (const job of warming.values()) {
+        if (job.kind !== 'preview') return;
+      }
       for (const key of coverOrder) {
         if (key === page.dataset.page || failedCovers.has(key) || isReady(campusPhotos.get(key))) continue;
-        // An Image started during document loading can postpone window.load.
-        // A responsive preload starts now without holding the page open.
-        const hint = document.readyState !== 'complete' && 'imageSrcset' in HTMLLinkElement.prototype
-          ? document.createElement('link') : null;
+        const hint = 'imageSrcset' in HTMLLinkElement.prototype ? preloadHint('low', 'image') : null;
         const image = campusPhotos.prime(key, 'low', hint);
         if (!image) continue;
-        if (image === hint) {
-          hint.rel = 'preload';
-          hint.as = 'image';
-          hint.fetchPriority = 'low';
-          document.head.append(hint);
-        }
-        return watchWarmImage(key, image, 'cover', true);
+        if (image === hint) document.head.append(hint);
+        return watchWarmImage(key, image, 'cover');
       }
-      const next = nextPreview(page);
-      if (next) {
-        prioritize(next, 'low');
-        return;
+      if (next) return prioritize(next, 'low');
+      // Leave the real lazy images and their error recovery untouched.
+      const mode = delivery.mode();
+      const limit = mode === 'visible' ? 1 : mode === 'full' ? 3 : 2;
+      for (const url of previews) {
+        if (warming.size >= limit) return;
+        if (warming.has(url)) continue;
+        warmPreview(url, 'low');
       }
-      // Detached images leave the other pages' lazy layout and fallback
-      // handling untouched. A failed preload never hides the real image.
-      const url = previews.values().next().value;
-      if (url) {
-        const image = new Image();
-        image.fetchPriority = 'low';
-        image.decoding = 'async';
-        image.src = url;
-        return watchWarmImage(url, image, 'preview', true);
-      }
-      if (!localPage && delivery.mode() === 'full' && !readerReady && window.luckContent &&
+      if (warming.size) return;
+      if (!localPage && mode === 'full' && !readerReady && window.luckContent &&
           [...page.querySelectorAll(localPaper)].some(link =>
             !link.closest('[hidden]') && link.getBoundingClientRect().top < 2 * innerHeight)) prepareReading();
     });
   }
-  function detachWarmImage(destination) {
-    if (!warming) return;
-    const {key, image, kind, pressed} = warming;
-    warming = null;
-    image.removeEventListener('load', finishWarming);
-    image.removeEventListener('error', finishWarming);
+  function detachWarmImage(key, cancel = false) {
+    const {image, kind, pressed, finish, timer} = warming.get(key);
+    clearTimeout(timer);
+    warming.delete(key);
+    image.removeEventListener('load', finish);
+    image.removeEventListener('error', finish);
     if (image instanceof HTMLLinkElement) image.remove();
-    else if (key !== destination && !image.complete && !pressed) {
+    else if (cancel && !image.complete && !pressed) {
       if (kind === 'cover') campusPhotos.cancel(key);
       else image.removeAttribute('src');
+    }
+  }
+  function cancelWarmImages(destination) {
+    const cover = coverOrder.includes(destination);
+    const ready = cover && isReady(campusPhotos.get(destination));
+    let canKeep = cover && canLoadImages() && !localPage;
+    for (const [key, job] of warming) {
+      if (key === destination) {
+        // The same image is now in the foreground. Disarm its old timer.
+        detachWarmImage(key);
+        continue;
+      }
+      if (destination && key === sectionPhotos.get(destination)) continue;
+      if (ready && job.kind === 'preview') continue;
+      // Keep at most one previous transfer. Repeated clicks must not
+      // restart the grace period or postpone the destination request.
+      if (canKeep && job.kind === 'cover' && (ready || campusPhotos.elapsed?.(key) >= 700)) {
+        canKeep = false;
+        job.image.fetchPriority = 'low';
+        if (!ready && !job.timer) {
+          job.timer = setTimeout(() => {
+            if (warming.get(key) !== job) return;
+            // If the new screen has finished, this can remain the normal
+            // background transfer instead of cancelling and restarting it.
+            job.timer = null;
+            if (screenReady() && !foregroundPending(siteView.page)) return;
+            detachWarmImage(key, true);
+            scheduleQueue();
+          }, 550);
+        }
+        continue;
+      }
+      detachWarmImage(key, true);
     }
   }
   function stopWarming(destination) {
@@ -400,74 +474,85 @@ document.addEventListener('DOMContentLoaded', () => {
     // Opening the paper in a new tab hides this document. Its pending
     // ranges can still serve the reader, so allow that transfer to finish.
     if (destination || !preparing?.paper || (!document.hidden && !readerPause)) preparing?.controller.abort();
-    // A ready destination needs no bandwidth. Keep the next photo in flight
-    // through a rapid series of visits to already downloaded pages.
-    if (destination && warming) {
-      if (warming.key === sectionPhotos.get(destination)) return;
-      if (warming.automatic && warming.key !== destination &&
-          coverOrder.includes(destination) && isReady(campusPhotos.get(destination))) return;
-    }
-    detachWarmImage(destination);
+    cancelWarmImages(destination);
   }
   function leaveDestination() {
     clearTimeout(intentTimer);
     intent = null;
-    if (warming && !warming.automatic) {
+    // Covers and previews remain useful even after the pointer has left.
+    for (const [key, job] of warming) {
+      if (job.kind !== 'original') continue;
       clearTimeout(leaveTimer);
       leaveTimer = setTimeout(() => {
-        if (warming && !warming.automatic) {
-          if (canLoadImages() && warming.kind !== 'original') warming.automatic = true;
-          else detachWarmImage();
-        }
+        if (warming.get(key) === job) detachWarmImage(key, true);
         scheduleQueue();
       }, 180);
-    } else scheduleQueue();
-  }
-  function finishWarming(event) {
-    if (!warming) return;
-    const {image, key, kind, automatic} = warming;
-    detachWarmImage(key);
-    if (image instanceof HTMLLinkElement && event.type === 'load') {
-      campusPhotos.load(key, 'low');
-      return watchWarmImage(key, campusPhotos.get(key), kind, automatic);
-    }
-    if (kind === 'cover') {
-      if (!isReady(image)) failedCovers.add(key);
-      else if (key !== siteView.page.dataset.page) image.decode?.().catch(() => {});
-    } else if (kind === 'preview') {
-      previews.delete(key);
-      if (isReady(image)) window.luckContent?.copyPreview?.(image.currentSrc);
+      return;
     }
     scheduleQueue();
   }
-  function watchWarmImage(key, image, kind, automatic = false, pressed = false) {
-    warming = {key, image, kind, automatic, pressed};
-    if (image.complete) finishWarming();
+  function watchWarmImage(key, image, kind, pressed = false) {
+    function finish(event) {
+      detachWarmImage(key);
+      if (kind === 'cover' && image instanceof HTMLLinkElement && event.type === 'load') {
+        campusPhotos.load(key, 'low');
+        return watchWarmImage(key, campusPhotos.get(key), kind);
+      }
+      if (kind === 'cover') {
+        if (!isReady(image)) failedCovers.add(key);
+      } else if (kind === 'preview') {
+        if (isReady(image)) markPreviewReady(key);
+        else previews.delete(key);
+        if (event?.type === 'load' || isReady(image)) {
+          window.luckContent?.copyPreview?.(image.currentSrc || image.href);
+        }
+      }
+      scheduleQueue();
+    }
+    warming.set(key, {image, kind, pressed, finish});
+    if (image.complete) finish();
     else {
-      image.addEventListener('load', finishWarming);
-      image.addEventListener('error', finishWarming);
+      image.addEventListener('load', finish);
+      image.addEventListener('error', finish);
     }
   }
+  function warmPreview(url, priority) {
+    // Before window.load, an image preload can join a lazy <img> in an
+    // inactive page and keep the document open. Warm its HTTP response only.
+    const hint = preloadHint(priority, 'fetch');
+    if (hint) {
+      hint.href = url;
+      document.head.append(hint);
+      return watchWarmImage(url, hint, 'preview');
+    }
+    const image = new Image();
+    image.fetchPriority = priority;
+    image.decoding = 'async';
+    image.src = url;
+    watchWarmImage(url, image, 'preview');
+  }
   function tryIntent() {
-    if (!intent || !screenReady() || !canAnticipate()) return;
+    if (!intent || !screenReady() || !canAnticipate(intent.link)) return;
     const {link, priority} = intent;
+    if (link.hash && priority === 'low' && foregroundPending(siteView.page)) return;
     intent = null;
     if (!link.hash) {
       if (!relevant(link)) return;
       if (link.matches(localPaper)) {
-        detachWarmImage();
+        cancelWarmImages();
         prepareReading(link.closest('[data-paper]').dataset.paper);
       } else {
         preparing?.controller.abort();
-        if (warming?.key !== link.href) {
-          detachWarmImage();
+        const job = warming.get(link.href);
+        if (!job) {
+          cancelWarmImages();
           const image = new Image();
           image.fetchPriority = priority;
           image.src = link.href;
-          watchWarmImage(link.href, image, 'original', false, priority === 'high');
+          watchWarmImage(link.href, image, 'original', priority === 'high');
         } else if (priority === 'high') {
-          warming.image.fetchPriority = 'high';
-          warming.pressed = true;
+          job.image.fetchPriority = 'high';
+          job.pressed = true;
         }
       }
       return;
@@ -476,9 +561,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!route) return;
     const {page, section, target} = route;
     const key = section ? sectionPhotos.get(target?.id) : page.dataset.page;
-    if (warming && warming.key === key) {
-      warming.automatic = false;
-      if (priority === 'high') warming.image.fetchPriority = 'high';
+    const pending = warming.get(key);
+    if (pending) {
+      if (priority === 'high') pending.image.fetchPriority = 'high';
       return;
     }
     if (section && (!previews.has(key) || target.querySelector('img')?.currentSrc)) {
@@ -486,26 +571,26 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (!section && (page === siteView.page || isReady(campusPhotos.get(key)))) {
-      if (page !== siteView.page) campusPhotos.get(key).decode?.().catch(() => {});
       scheduleQueue();
       return;
     }
     preparing?.controller.abort();
-    detachWarmImage();
-    let image;
-    if (section) {
-      image = new Image();
-      image.fetchPriority = priority;
-      image.src = key;
-    } else image = campusPhotos.prime(key, priority);
-    if (image) watchWarmImage(key, image, section ? 'preview' : 'cover');
+    // A short hover should not discard a partially downloaded cover.
+    if (priority === 'high' || warming.size > 1 ||
+        [...warming.values()].some(job => job.kind !== 'cover')) {
+      cancelWarmImages(section ? undefined : key);
+    }
+    if (section) return warmPreview(key, priority);
+    const image = campusPhotos.prime(key, priority);
+    if (image) watchWarmImage(key, image, 'cover');
+    else scheduleQueue();
   }
   function anticipate(link, pressed = false, delay = 100) {
     clearTimeout(intentTimer);
     clearTimeout(leaveTimer);
     intent = null;
     const start = () => {
-      if (!canAnticipate()) return;
+      if (!canAnticipate(link)) return;
       intent = {link, priority: pressed ? 'high' : 'low'};
       tryIntent();
     };
@@ -514,9 +599,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function resumeWarming() {
     if (!canLoadImages()) return stopWarming();
-    if (!canAnticipate()) {
-      intent = null;
-      if (warming && !warming.automatic) detachWarmImage();
+    if (intent && !canAnticipate(intent.link)) intent = null;
+    for (const [key, job] of warming) {
+      if (job.kind === 'original' && !canAnticipate()) detachWarmImage(key, true);
     }
     if (preparing && !preparing.paper && delivery.mode() !== 'full') preparing.controller.abort();
     tryIntent();
@@ -550,9 +635,10 @@ document.addEventListener('DOMContentLoaded', () => {
     startCoverCache();
   }, {once:true});
   document.addEventListener('load', event => {
+    if (event.target === fontGate) useBodyFonts();
     if (event.target === activeCover?.image) coverReady();
     else if (event.target.matches?.('.page img[loading]')) {
-      previews.delete(event.target.srcset);
+      markPreviewReady(event.target.srcset);
       scheduleQueue();
     }
   }, true);
@@ -781,6 +867,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   document.addEventListener('error', event => {
     if (event.target instanceof HTMLImageElement && event.target !== viewerImage) {
+      if (event.target === fontGate) useBodyFonts();
       recoverImage(event.target);
       scheduleQueue();
     }
@@ -808,7 +895,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function suspendPreviews(page) {
     const pending = [];
     for (const image of page.querySelectorAll('img[loading][src]')) {
-      if (image.complete || image.closest('.await-cover, [hidden]') || missingImages.has(image)) continue;
+      if (image.complete || prepared.has(image.srcset) || image.closest('.await-cover, [hidden]') || missingImages.has(image)) continue;
       pending.push([image, image.getAttribute('src'), image.srcset]);
       image.removeAttribute('src');
       image.removeAttribute('srcset');
@@ -1340,7 +1427,7 @@ document.addEventListener('DOMContentLoaded', () => {
       nextFigure() {
         if (!window.scrollY || !isReady(figures[selectedTopic])) return;
         const {top, bottom} = research.getBoundingClientRect();
-        if (bottom <= 0 || top > innerHeight * 2) return;
+        if (bottom <= 0 || top >= innerHeight) return;
         for (let offset = 1; offset < figures.length; offset++) {
           const image = figures[(selectedTopic + offset) % figures.length];
           if (!image.complete && image.loading === 'lazy') return image;
@@ -1417,7 +1504,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncScroll(y) {
     if (y !== previousY) scrollingDown = y > previousY;
     previousY = y;
-    if (y > 0 && document.documentElement.classList.contains('intro-fonts')) useBodyFonts();
+    if (y > 0 && !fontGate && document.documentElement.classList.contains('intro-fonts')) useBodyFonts();
     if (pendingCover && y < coverBottom) {
       campusPhotos.load(pendingCover, 'high');
       pendingCover = null;
@@ -1491,10 +1578,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const {page, target, section, query} = route;
     const previous = siteView.page;
     const name = page.dataset.page;
+    if ((section || name !== 'home') && typeof loadContent === 'function') loadContent();
     // Keep a matching hover request alive when the navigation panel closes.
     if (readerPause) {
       clearReaderPause();
       firstScreen.pause(false);
+    }
+    // Manage an unfinished active header and a detached preload through the
+    // same queue. A quick return can reclaim either exact image in place.
+    const oldKey = previous.dataset.page;
+    if (page !== previous && activeCover && !activeCover.image.complete &&
+        activeCover.image.hasAttribute('src') && !warming.has(oldKey)) {
+      watchWarmImage(oldKey, activeCover.image, 'cover');
     }
     stopWarming(section ? target.id : name);
     if (page !== previous) {
@@ -1503,7 +1598,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (previous === resultsPage) results?.clearFileNotice();
     }
     if (!section) campusPhotos.prime(name, 'high');
-    if (section || (name !== 'home' && name !== 'news')) useBodyFonts();
     if (name === 'home') home ??= initHome();
     if (page === newsPage) ensureNews();
     if (page === resultsPage) {
@@ -1516,12 +1610,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Chinese template on the way to an English page can fetch both fonts.
     translatePage(page, route.filter);
     if (page === newsPage) filterNews(new URLSearchParams(query));
-    siteView.activate(route);
+    siteView.activate(route, warming.has(oldKey));
     if (page !== previous) resumePreviews(page);
-    if (section) {
-      const first = target.querySelector('.research-image img, .photo-track img');
-      if (first) prioritize(first);
-    }
+    const first = section && target.querySelector('.research-slide.is-current img, .research-image img, .photo-track img');
+    if (first) prioritize(first);
 
     if (page !== previous || !activeCover) {
       updateTitle();
@@ -1541,6 +1633,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!destination.matches('button') && !destination.hasAttribute('tabindex')) destination.tabIndex = -1;
       destination.focus({preventScroll: true});
     }
+    scheduleBodyFonts(page, section, section ? first : activeCover.image);
     if (section) target.scrollIntoView({block: 'start'});
     else if (window.scrollY) window.scrollTo({top: 0});
     measureLayout();

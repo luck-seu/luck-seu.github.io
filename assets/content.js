@@ -28,6 +28,7 @@
     "pdfjs/web/pdf_viewer.css": "d341eac2069f7f3c",
     "reader/reader.mjs": "12587b59f29b1628",
     "reader/reader.css": "d75c7cf4949a8269",
+    "../styles.css": "d8c709c1776e5684",
     "research-4.webp": "83d764127aa89be9",
     "research-3.webp": "b3588ac7812478f3",
     "research-2.webp": "e9f8a74095a7dcea",
@@ -48,6 +49,8 @@
     "tuanjian/4-preview.webp": "5f6784b15122fa3e",
     "tuanjian/5-preview.webp": "bf16d5aa909112e8"
   };
+
+  const stylesheet = '../styles.css';
 
   // A transaction covers both the byte counter and evictions, even with two
   // tabs writing simultaneously. Touching an entry only rewrites its metadata.
@@ -111,7 +114,8 @@
         row.onsuccess = () => {
           const old = row.result;
           const used = Date.now();
-          if (old?.version === version) {
+          // A verified network response can replace a damaged stylesheet.
+          if (old?.version === version && !(data && key === stylesheet)) {
             if (!speculative && used - old.used > 1000) entries.put({version, used, size:old.size}, key);
             if (!data) {
               const read = bodies.get(key);
@@ -160,17 +164,23 @@
     files.set(url, {name, version, type});
   }
 
+  async function matchesVersion(file, data) {
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+    const hash = Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
+    return hash.startsWith(file.version);
+  }
+
   async function remember(url, response) {
     const file = files.get(url);
     if (!file || response.status !== 200 || response.redirected ||
         /no-store/i.test(response.headers.get('cache-control'))) return;
+    // Local previews serve no-cache so direct stylesheet edits remain visible.
+    if (file.name === stylesheet && /no-cache|max-age=0\b/i.test(response.headers.get('cache-control'))) return;
     const type = response.headers.get('content-type')?.split(';')[0];
     if (type !== file.type && !(file.type === 'text/javascript' && type === 'application/javascript')) return;
     const data = await response.arrayBuffer();
     // Verify even successful responses, e.g. when a deployment is still propagating.
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-    const hash = Array.from(digest, n => n.toString(16).padStart(2, '0')).join('');
-    if (hash.startsWith(file.version)) await cache(file.name, file.version, data);
+    if (await matchesVersion(file, data)) await cache(file.name, file.version, data);
   }
 
   if (worker) {
@@ -179,6 +189,7 @@
       async match(url) {
         const file = files.get(url);
         const bytes = await cache(file.name, file.version);
+        if (bytes && file.name === stylesheet && !await matchesVersion(file, bytes)) return;
         if (bytes) return new Response(bytes, {headers:{
           'Content-Type':file.type, 'Content-Length':bytes.byteLength
         }});
@@ -190,8 +201,7 @@
   // On the first visit the worker may not control this page yet. Copy only
   // responses that the browser already has. Never download a second copy.
   let copyPreview;
-  const controlled = !!navigator.serviceWorker?.controller;
-  if (!controlled && isSecureContext) {
+  if (isSecureContext) {
     const seen = new Set();
     function copy(url) {
       if (seen.has(url) || !files.has(url)) return;
@@ -206,9 +216,13 @@
     document.addEventListener('load', event => {
       if (event.target instanceof HTMLImageElement) copy(event.target.currentSrc);
     }, true);
-    window.addEventListener('load', () => {
+    // The deferred helper can arrive after load or after the worker claimed
+    // the document. Initial requests are identified by their own timings.
+    function copyLoaded() {
       for (const entry of performance.getEntriesByType('resource')) copy(entry.name);
-    }, {once:true});
+    }
+    if (document.readyState === 'complete') copyLoaded();
+    else window.addEventListener('load', copyLoaded, {once:true});
   }
   if (location.pathname.endsWith('/reader/index.html')) {
     if (isSecureContext && navigator.serviceWorker) {
@@ -219,7 +233,7 @@
   const prepared = new Set();
   async function prepareReader(signal) {
     for (const [url, file] of files) {
-      if (file.type === 'image/webp' || prepared.has(url)) continue;
+      if (!/^(reader|pdfjs)\//.test(file.name) || prepared.has(url)) continue;
       if (signal?.aborted || document.hidden) return;
       try {
         const response = await fetch(url, {priority:'low', signal});

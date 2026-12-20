@@ -768,6 +768,8 @@ html.i18n-boot .research-slide img[loading="lazy"],
 }
 
 /* Latest news and archive */
+/* The headline emoji sits below the home hero. Defer its fallback font. */
+.home-loading #page-home .news-emoji{font-family:inherit}
 .news-emoji{
   font:400 .94em/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","News Emoji",sans-serif;
 }

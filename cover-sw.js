@@ -58,8 +58,8 @@ self.addEventListener('message', event => {
 });
 
 // The shared catalogue limits the second cache to the site's versioned
-// previews and PDF reader files. PDF ranges are handled by the reader itself.
-importScripts('assets/content.js?v=dae48b26944959a6');
+// stylesheet, previews and PDF reader files. The reader handles PDF ranges.
+importScripts('assets/content.js?v=fd2bd34a5b60b0ae');
 
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
@@ -68,9 +68,20 @@ const originalPath = new URL('assets/', self.registration.scope).href;
 self.addEventListener('fetch', event => {
   const request = event.request;
   const url = request.url;
-  if (request.method !== 'GET' || request.headers.has('range') || !url.startsWith(originalPath)) return;
+  if (request.method !== 'GET' || request.headers.has('range') || request.cache === 'only-if-cached') return;
   if (luckContent.files.has(url)) {
-    const result = luckContent.match(url).then(async hit => {
+    // Only the main CSS link lives outside assets/. Respect explicit reloads.
+    const stylesheet = !url.startsWith(originalPath);
+    if (stylesheet && (request.destination !== 'style' ||
+        ['reload', 'no-store', 'no-cache'].includes(request.cache))) return;
+    let lookup = luckContent.match(url).catch(() => null);
+    if (stylesheet) {
+      // A blocked storage read must never stall the first paint.
+      let timer;
+      const timeout = new Promise(resolve => { timer = setTimeout(resolve, 50); });
+      lookup = Promise.race([lookup, timeout]).finally(() => clearTimeout(timer));
+    }
+    const result = lookup.then(async hit => {
       if (hit) return {response:hit};
       const response = await fetch(request);
       return {response, saved:luckContent.remember(url, response.clone()).catch(() => {})};
@@ -81,6 +92,7 @@ self.addEventListener('fetch', event => {
   }
   // A new tab can join an in-progress image hover. Keep originals in memory
   // only while they are loading. Leave other navigations and HTML untouched.
+  if (!url.startsWith(originalPath)) return;
   const name = url.slice(originalPath.length);
   if (!/^(?:tuanjian\/[1-5]\.(?:jpg|png)|research-[234]\.jpg|papers\/[a-z0-9-]+\.png)$/.test(name)) return;
   const pending = originals.get(url);

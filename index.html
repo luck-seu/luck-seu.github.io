@@ -61,6 +61,7 @@
       // existing name, run node tools/build_images.mjs --versions-only.
       const revisions = {home: '57d937d3', news: 'd9595ccf', directions: '214ee0b4', results: '4c4c410d', members: 'd5f8d620'};
       const images = new Map();
+      const started = new Map();
       let useWideNews = false, wideFailed = false;
       let portraitWidth = 0, portraitFailed = false;
       function get(page) {
@@ -74,6 +75,11 @@
             image.classList.toggle('portrait-strip', source.includes('/aerial-portrait-'));
             if (page === 'news') image.classList.toggle('wide-news', source.includes('/autumn-wide-'));
             image.classList.add('ready');
+            // A cached cover can arrive while the rest of the HTML is still
+            // streaming. Decode it once, including when waiting off-screen.
+            if (!image.isConnected || image.closest('.page:not(.active)')) {
+              image.decode?.().catch(() => {});
+            }
           });
           images.set(page, image);
         }
@@ -141,6 +147,7 @@
         const image = get(page);
         setAttr(image, 'fetchpriority', priority);
         if (image.hasAttribute('src')) return;
+        started.set(page, performance.now());
         image.srcset = sourceSet(page);
         image.src = 'assets/campus/' + sources[page][0] + '-fallback.jpg';
       }
@@ -155,14 +162,27 @@
 
       // Mirror the header's CSS only until its actual dimensions can be measured.
       function prime(page, priority, hint) {
-        const w = innerWidth, h = innerHeight;
+        const w = innerWidth;
+        let h = innerHeight;
         const image = get(page);
         if (image.hasAttribute('src')) {
           if (priority === 'high') setAttr(image, 'fetchpriority', priority);
           return image;
         }
         if (!w || !h) return;
+        if (matchMedia('(forced-colors:active)').matches) return;
         const widths = sources[page][1];
+        if (!matchMedia('(height:100svh)').matches && w * devicePixelRatio <= widths.at(-2)) {
+          // A collapsed mobile toolbar changes innerHeight but not the CSS
+          // cover height. Once the body exists, measure the same unit as CSS.
+          if (!document.body || !CSS.supports('height', '100svh')) return;
+          const probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;visibility:hidden;height:100svh;width:0';
+          document.body.append(probe);
+          h = probe.clientHeight;
+          probe.remove();
+          if (!h) return;
+        }
         const clamp = (min, value, max) => Math.max(min, Math.min(value, max));
         let height;
         if (page === 'home') {
@@ -178,15 +198,12 @@
           const [, , newsHeight, newsWidth] = sources.news;
           height = clamp(Math.max(floor, base * .9), w * newsHeight / newsWidth, base * 1.1);
         }
-        // If browser chrome changes the small viewport or a gutter is reserved,
-        // defer ambiguous candidates to the measured layout.
-        if (matchMedia('(forced-colors:active)').matches ||
-            (!matchMedia('(height:100svh)').matches && w * devicePixelRatio <= widths[widths.length - 2])) return;
         let width = w;
         if (page === 'results') width = w * 1.11;
         if (page === 'members') width = Math.max(w, Math.min(1.74 * w, 750));
         size(image, Math.round(width), Math.round(height));
         if (hint) {
+          started.set(page, performance.now());
           hint.imageSizes = image.sizes;
           hint.imageSrcset = sourceSet(page);
           return hint;
@@ -201,7 +218,8 @@
         return image;
       }
       if (Object.prototype.hasOwnProperty.call(sources, initialRoute.name)) prime(initialRoute.name, 'high');
-      return {get, attach, size, load, prime, cancel, retryPanorama};
+      return {get, attach, size, load, prime, cancel, retryPanorama,
+        elapsed: page => performance.now() - started.get(page)};
     })();
     // The header can render in the saved language before the deferred app arrives.
     const headerEnglish = {
@@ -219,9 +237,9 @@
       const d = document.documentElement;
       setLanguage(lang);
       d.classList.add('i18n-boot');
-      // The home cover fills the viewport. The news feed uses the same Latin
-      // face as the header, so neither route needs the full body fonts yet.
-      if (initialRoute.name === 'home' || initialRoute.name === 'news') {
+      // Give a cover or a directly linked figure the bandwidth for its first
+      // paint. Text-only sections need their full body fonts immediately.
+      if (headerEnglish['nav.' + initialRoute.name] || sectionPhotos.has(initialRoute.id)) {
         d.classList.add('intro-fonts');
         if (location.protocol !== 'file:') {
           // Only the title face should compete with the stylesheet.
@@ -234,10 +252,28 @@
         }
       }
     })();
+
+    // Only the home hero fills the first screen. On that route start the
+    // cache helper after load, or immediately on navigation and scrolling.
+    const loadContent = (() => {
+      const script = document.createElement('script');
+      script.fetchPriority = 'low';
+      script.src = 'assets/content.js?v=fd2bd34a5b60b0ae';
+      function start() {
+        if (script.isConnected) return;
+        document.documentElement.classList.remove('home-loading');
+        if (script.src && location.protocol !== 'file:') document.head.append(script);
+      }
+      if (initialRoute.name === 'home') {
+        document.documentElement.classList.add('home-loading');
+        window.addEventListener('load', start, {once:true});
+        window.addEventListener('scroll', start, {once:true, passive:true});
+      } else start();
+      return start;
+    })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=20261220-97">
-  <script src="assets/content.js?v=dae48b26944959a6" async fetchpriority="low"></script>
-  <script src="script.js?v=20261220-99" defer></script>
+  <link rel="stylesheet" href="styles.css?v=d8c709c1776e5684">
+  <script src="script.js?v=20261220-101" defer></script>
 </head>
 <body>
 
@@ -1283,6 +1319,9 @@
     // Reserve the layout and reveal only nearby slots to native lazy loading.
     // Scroll and resize are handled by the observer, including keyboard jumps.
     const firstScreen = (() => {
+      // Only successfully loaded display URLs may skip the first-screen
+      // observer. Failed preloads must still try their ordinary image path.
+      const prepared = new Set();
       let current, paused = false;
       function release() { current?.stop(); }
       function start(page, cover, target) {
@@ -1301,7 +1340,7 @@
         const slots = new Set();
         const images = page.querySelectorAll(':is(.paper-figure, .photo-track, .research-image, .research-slide) img[loading="lazy"]');
         for (const image of images) {
-          if (image.complete || image.closest('[hidden]')) continue;
+          if (image.complete || prepared.has(image.srcset) || image.closest('[hidden]')) continue;
           const slot = image.parentElement;
           if (slot.matches('.research-slide:not(.is-current)')) continue;
           const w = image.getAttribute('width'), h = image.getAttribute('height');
@@ -1418,7 +1457,7 @@
       }
       document.addEventListener('visibilitychange', () => current?.drain());
       navigator.connection?.addEventListener?.('change', () => current?.watch());
-      return {start, release, pause};
+      return {start, release, pause, prepared};
     })();
 
     // Both the static first paint and subsequent navigation use the same
@@ -1458,10 +1497,10 @@
         }
       }
 
-      function activate({page, filter}) {
+      function activate({page, filter}, keepCover = false) {
         if (page !== current) {
           firstScreen.release();
-          campusPhotos.cancel(current.dataset.page);
+          if (!keepCover) campusPhotos.cancel(current.dataset.page);
           current.classList.remove('active');
           current = page;
           page.classList.add('active');
@@ -1492,7 +1531,9 @@
       }
       if (event && scrollY) window.scrollTo(0, 0);
       const image = campusPhotos.attach(page);
-      if (!image.hasAttribute('src')) {
+      // A collapsed toolbar can postpone candidate selection until the body
+      // exists. Use the final viewport width even before the scrollbar hides.
+      if (!image.hasAttribute('src') && !campusPhotos.prime(page.dataset.page, 'high')) {
         campusPhotos.size(image, image.clientWidth, image.clientHeight);
         campusPhotos.load(page.dataset.page, 'high');
       }

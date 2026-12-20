@@ -13,10 +13,17 @@ let base, browser;
 
 async function check(kilobytes, test) {
   const page = await browser.newPage({viewport:{width:1440,height:900}, reducedMotion:'reduce', serviceWorkers:'block'});
-  const requests = [], errors = [];
+  const requests = [], images = [], errors = [];
   page.setDefaultTimeout(9000);
   page.on('pageerror', error => errors.push(error.message));
-  page.on('request', request => requests.push(new URL(request.url()).pathname));
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    requests.push(path);
+    // Count image requests and early preload hints. The cache-only fetch
+    // for IndexedDB does not download the same file again.
+    if (request.resourceType() === 'image' ||
+        (request.resourceType() === 'other' && path.endsWith('.webp'))) images.push(path);
+  });
   await page.addInitScript(speed => {
     const connection = Object.assign(new EventTarget(), {
       effectiveType:'4g', rtt:100, downlink:speed / 125, saveData:speed === 100
@@ -24,7 +31,7 @@ async function check(kilobytes, test) {
     Object.defineProperty(navigator, 'connection', {configurable:true, value:connection});
   }, kilobytes);
   try {
-    await test(page, requests);
+    await test(page, requests, images);
     assert.deepEqual(errors, []);
     console.log(kilobytes, 'KB/s', test.name, 'passed');
   } finally { await page.close(); }
@@ -55,13 +62,7 @@ async function allPhotos(page) {
   });
 }
 
-async function imageQueue(page, requests) {
-  // Count image loads separately from the only-if-cached copies into IndexedDB.
-  const previews = [];
-  page.on('request', request => {
-    const path = new URL(request.url()).pathname;
-    if (request.resourceType() === 'image' && path.endsWith('.webp') && !path.includes('/campus/')) previews.push(path);
-  });
+async function imageQueue(page, requests, images) {
   // Neither a pending script nor a missing idle callback should gate the next cover.
   await page.addInitScript(() => { window.requestIdleCallback = () => 1; });
   const releaseContent = await hold(page, '**/assets/content.js*');
@@ -80,6 +81,7 @@ async function imageQueue(page, requests) {
   } finally { releaseHome(); releaseNews(); releaseContent(); }
   await page.waitForLoadState('networkidle');
   assert.deepEqual(covers(requests), ['aerial','autumn','arch','sunset','motto']);
+  const previews = images.filter(path => path.endsWith('.webp') && !path.includes('/campus/'));
   assert.equal(new Set(previews).size, 19);
   assert.equal(previews.length, 19);
 }
@@ -102,19 +104,19 @@ async function noOriginalsOrPapers(page, requests) {
   if (await page.evaluate(() => navigator.connection.saveData)) assert.deepEqual(covers(requests), ['aerial','sunset']);
 }
 
-async function gallery(page, requests, fail = false) {
+async function gallery(page, requests, images, fail = false) {
   const release = await hold(page, '**/tuanjian/1-preview.webp*', fail);
   try {
     await page.goto(base + '#members-photos', {waitUntil:'domcontentloaded'});
     await page.waitForTimeout(800);
-    assert.deepEqual(requests.filter(path => path.includes('/tuanjian/')), ['/assets/tuanjian/1-preview.webp']);
+    assert.deepEqual(images.filter(path => path.includes('/tuanjian/')), ['/assets/tuanjian/1-preview.webp']);
   } finally { release(); }
   await allPhotos(page);
   assert.ok(!covers(requests).includes('motto'), 'The anchor should skip its own header');
 }
 
-async function galleryFailure(page, requests) {
-  await gallery(page, requests, true);
+async function galleryFailure(page, requests, images) {
+  await gallery(page, requests, images, true);
 }
 
 async function results(page, requests) {
@@ -169,6 +171,93 @@ async function readerPriority(page, requests) {
   assert.ok(requests.includes(lastURL), 'Did not resume on return from the reader');
 }
 
+async function carouselPriority(page, requests, images) {
+  // If a header stalls, the visible carousel must still be able to rotate.
+  const release = await hold(page, '**/campus/autumn-*');
+  try {
+    await page.goto(base + '#home-research', {waitUntil:'domcontentloaded'});
+    await page.waitForFunction(() => [...document.querySelectorAll('.research-slide img')]
+      .every(img => img.complete && img.naturalWidth));
+    const order = images.filter(path => path.endsWith('.webp'));
+    assert.deepEqual(order.slice(0, 3), ['/assets/research-4.webp','/assets/research-3.webp','/assets/research-2.webp']);
+    assert.ok(!covers(requests).includes('aerial'));
+  } finally { release(); }
+}
+
+async function navigationPriority(page, requests) {
+  const releaseNews = await hold(page, '**/campus/autumn-*');
+  const releaseTeam = await hold(page, '**/campus/motto-*');
+  try {
+    const news = page.waitForRequest('**/campus/autumn-*');
+    await page.goto(base + '#home', {waitUntil:'domcontentloaded'});
+    await news;
+    const link = page.locator('.nav-link[data-nav="members"]');
+    const transfer = page.waitForRequest('**/campus/motto-*');
+    await link.hover();
+    await transfer;
+    assert.deepEqual(covers(requests), ['aerial','autumn','motto']);
+    await link.click();
+    releaseTeam();
+    await page.locator('#page-members.active .campus-photo img.ready').waitFor();
+    assert.equal(covers(requests).filter(key => key === 'motto').length, 1);
+  } finally { releaseNews(); releaseTeam(); }
+}
+
+async function previewLimit(page, requests, images) {
+  const papers = () => images.filter(path => path.includes('/papers/'));
+  // Force an early preload, then hold it past the page's own load event.
+  const releaseContent = await hold(page, '**/assets/content.js*');
+  const release = await hold(page, '**/papers/*-preview.webp*');
+  try {
+    const first = page.waitForRequest('**/papers/*-preview.webp*');
+    await page.goto(base + '#news', {waitUntil:'domcontentloaded'});
+    await first;
+    releaseContent();
+    await page.waitForLoadState('load');
+    const speed = await page.evaluate(() => navigator.connection.downlink * 125);
+    const count = speed < 200 ? 1 : speed > 1000 ? 3 : 2;
+    await page.waitForTimeout(150);
+    assert.equal(papers().length, count);
+    assert.equal(new Set(papers()).size, count);
+    assert.equal(covers(requests).length, 5);
+  } finally { releaseContent(); release(); }
+  await page.waitForLoadState('networkidle');
+  assert.equal(papers().length, 11);
+  assert.equal(new Set(papers()).size, 11);
+}
+
+async function interiorFonts(page, requests) {
+  await page.addInitScript(() => localStorage.setItem('luck-lang', 'zh'));
+  const release = await hold(page, '**/campus/motto-*');
+  const body = files => files.filter(path => /\/(?:noto-sans-sc-site|inter-latin|mona-sans-latin)\.woff2$/.test(path));
+  try {
+    await page.goto(base + '#members', {waitUntil:'domcontentloaded'});
+    await page.locator('#membersTitle').waitFor();
+    assert.deepEqual(body(requests), []);
+  } finally { release(); }
+  await page.locator('#page-members .campus-photo img.ready').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(body(requests).some(path => path.endsWith('/noto-sans-sc-site.woff2')));
+}
+
+async function mobileToolbar(page, requests) {
+  await page.setViewportSize({width:390,height:720});
+  await page.addInitScript(() => {
+    // Model a collapsed toolbar without changing the CSS small viewport.
+    const match = window.matchMedia.bind(window);
+    window.matchMedia = query => query === '(height:100svh)' ? {matches:false} : match(query);
+    Object.defineProperty(window, 'innerHeight', {value:820});
+  });
+  await page.goto(base + '#home');
+  await page.waitForFunction(() => ['home','news','directions','results','members']
+    .every(key => campusPhotos.get(key).naturalWidth));
+  for (const key of ['news','directions','results','members']) {
+    await page.evaluate(key => document.querySelector('.footer-links [data-nav="' + key + '"]').click(), key);
+    await page.locator('#page-' + key + ' .campus-photo img.ready').waitFor();
+  }
+  assert.deepEqual(covers(requests), ['aerial','autumn','arch','sunset','motto']);
+}
+
 async function changingSpeed(page, requests) {
   const change = (speed, saveData = false) => page.evaluate(([speed, saveData]) => {
     Object.assign(navigator.connection, {downlink:speed / 125, saveData});
@@ -201,6 +290,11 @@ try {
   await check(100, phoneGallery);
   await check(300, readerPriority);
   await check(300, changingSpeed);
+  await check(300, carouselPriority);
+  await check(300, navigationPriority);
+  for (const speed of [150, 300, 1500]) await check(speed, previewLimit);
+  await check(300, interiorFonts);
+  await check(300, mobileToolbar);
 } finally {
   await browser?.close();
   server.kill();

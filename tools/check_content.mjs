@@ -12,6 +12,7 @@ let browser, log = '';
 const errors = [];
 server.stderr.on('data', chunk => { log += chunk; });
 const count = pattern => log.match(pattern)?.length || 0;
+const styles = /GET \/styles\.css\?/g;
 const pictures = /GET \/assets\/tuanjian\/\d-preview\.webp/g;
 const originals = /GET \/assets\/tuanjian\/\d\.(jpg|png)/g;
 const modules = /GET \/assets\/(pdfjs|reader)\/\S+\.(mjs|css)/g;
@@ -56,10 +57,12 @@ try {
   const expected = await page.evaluate(() => [...new Set([...document.querySelectorAll('.page img[loading][srcset]')]
     .map(img => img.srcset.split('?')[0].slice('assets/'.length)))].sort());
   const displays = /GET \/assets\/(?:research-\d|tuanjian\/\d-preview|papers\/[a-z0-9-]+-preview)\.webp/g;
-  for (let i = 0; i < 100 && (await inventory(page)).keys.length < expected.length; i++) {
+  const initial = [...expected, '../styles.css'].sort();
+  for (let i = 0; i < 100 && (await inventory(page)).keys.length < initial.length; i++) {
     await page.waitForTimeout(50);
   }
-  assert.deepEqual((await inventory(page)).keys.sort(), expected);
+  assert.deepEqual((await inventory(page)).keys.sort(), initial);
+  assert.equal(count(styles), 1, 'Initial stylesheet copied without a second download');
   assert.equal(count(displays), expected.length, 'Shared images should transfer only once');
   assert.equal(count(pictures), 5);
   assert.equal(count(originals), 0);
@@ -67,6 +70,8 @@ try {
   await clearHTTP(page);
   const repeat = await context.newPage();
   await gallery(repeat, base);
+  assert.equal(count(styles), 1, 'Versioned stylesheet downloaded again after clearing HTTP cache');
+  assert.ok(await repeat.evaluate(() => document.querySelector('link[rel="stylesheet"]').sheet?.cssRules.length));
   assert.equal(count(pictures), 5, 'Gallery downloaded again after clearing HTTP cache');
   const link = repeat.locator('#photoTrack a').first();
   const warm = repeat.waitForResponse(r => r.url().endsWith('/tuanjian/1.jpg'));
@@ -80,6 +85,10 @@ try {
   console.log('Gallery: five previews, no repeat traffic and one original');
 
   await page.goto(base + '#results-paper');
+  // A successful preview can go straight to native lazy loading on entry.
+  await page.locator('#page-results.active').waitFor();
+  assert.equal(await page.locator('#page-results .paper-figure.await-cover').count(), 0,
+    'Already prepared figures waited for the cover observer again');
   const paper = page.locator('.paper[data-paper="tool-use"] .paper-link');
   await paper.scrollIntoViewIfNeeded();
   await page.waitForFunction(() => performance.getEntriesByType('resource')
@@ -92,6 +101,7 @@ try {
   await page.waitForTimeout(200);
   assert.equal(count(papers), 3, 'Unexpected PDF transfer on hover');
   assert.equal(count(modules), 6);
+  assert.equal(count(styles), 1, 'Reader prefetch requested the site stylesheet');
   await clearHTTP(page);
   const [reader] = await Promise.all([page.waitForEvent('popup'), paper.click()]);
   await reader.waitForFunction(() => document.querySelector('#status')?.hidden);
@@ -140,6 +150,50 @@ try {
   assert.ok(keys.every(key => final.keys.includes(key)));
   assert.ok(final.keys.includes('research-4.webp'));
   console.log('40 MB limit: evicted oldest fixture and retained recent entries.');
+  // A changed version must bypass the old entry. A blocked read must
+  // return to the network without holding the page's render indefinitely.
+  const href = await page.locator('link[rel="stylesheet"]').evaluate(link => link.href);
+  assert.match(href, /styles\.css\?v=[a-f0-9]{16}$/);
+  const loadStyle = url => page.evaluate(async url => {
+    const link = document.querySelector('link[rel="stylesheet"]');
+    await new Promise((resolve, reject) => {
+      link.onload = resolve;
+      link.onerror = reject;
+      link.href = url;
+    });
+    return link.sheet.cssRules.length;
+  }, url);
+  assert.ok(await loadStyle(base + 'styles.css?v=changed'));
+  assert.equal(count(styles), 2);
+  const worker = context.serviceWorkers()[0];
+  // Preserve the right key and metadata while corrupting a byte. A
+  // deployment serving the wrong bytes must not make them persistent.
+  const repaired = await worker.evaluate(async href => {
+    const original = await luckContent.match(href);
+    const key = luckContent.files.get(href).name;
+    const data = await original.clone().arrayBuffer();
+    new Uint8Array(data)[0] ^= 1;
+    const db = await new Promise(resolve => {
+      const open = indexedDB.open('luck-content-v1');
+      open.onsuccess = () => resolve(open.result);
+    });
+    const tx = db.transaction('bodies', 'readwrite');
+    tx.objectStore('bodies').put(data, key);
+    await new Promise(resolve => { tx.oncomplete = resolve; });
+    db.close();
+    if (await luckContent.match(href)) return false;
+    await luckContent.remember(href, original);
+    return !!await luckContent.match(href);
+  }, href);
+  assert.ok(repaired, 'Corrupt CSS was accepted or could not be repaired');
+  await worker.evaluate(href => {
+    const match = luckContent.match;
+    luckContent.match = url => url === href ? new Promise(() => {}) : match(url);
+  }, href);
+  await clearHTTP(page);
+  assert.ok(await loadStyle(href));
+  assert.equal(count(styles), 3);
+  console.log('Site CSS: persistent hit, version change, corrupt cache and slow-storage fallback passed');
   await context.close();
   log = '';
 
