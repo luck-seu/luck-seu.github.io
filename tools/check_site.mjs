@@ -262,6 +262,41 @@ async function photoAnchor(page, url) {
   assert.ok(!resources.some(resource => resource.includes('/campus/')));
 }
 
+async function researchRotation(page, url) {
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto(url);
+  const desktop = page.viewportSize().width > 740;
+  if (desktop) await page.mouse.move(900, 450);
+  await page.locator('#home-research').evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+  const waitForClock = state => page.waitForFunction(expected =>
+    document.querySelector('.research-tab[aria-selected=true] .research-timer')
+      .getAnimations()[0]?.playState === expected, state);
+  await waitForClock('running');
+  if (desktop) {
+    // The section scrolled under the mouse. Only moving it should pause the clock.
+    assert.ok(await page.locator('#researchPanel:hover').count());
+    await page.mouse.move(905, 450);
+    await waitForClock('paused');
+    await page.mouse.move(10, 450);
+    await waitForClock('running');
+  }
+  // Leave and return within one frame, without an intervening observer callback.
+  await page.evaluate(() => {
+    document.querySelector('.footer-links [data-nav="news"]').click();
+    location.hash = 'home-research';
+  });
+  await page.locator('#page-home.active #home-research.in-view').waitFor();
+  await waitForClock('running');
+  await page.locator('.research-tab[aria-selected=true] .research-timer').evaluate(el => {
+    const clock = el.getAnimations()[0];
+    clock.currentTime = clock.effect.getTiming().duration - 100;
+  });
+  await page.locator('.research-preview[href="#dir-bigdata"]').waitFor();
+  await waitForClock('running');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await waitForClock('paused');
+}
+
 async function newsAnchor(page, url) {
   await page.goto(url);
   const entry = page.locator('#page-news.active #news-tool-use');
@@ -326,6 +361,7 @@ try {
     await check(mobile, 'home', warmNews);
     await check(mobile, 'home', idleQueue);
     await check(mobile, 'home-research', photoAnchor);
+    await check(mobile, 'home', researchRotation);
     await check(mobile, 'members-photos', photoAnchor);
     await check(mobile, 'news-tool-use', newsAnchor);
     await check(mobile, 'home-news', navigate);

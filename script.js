@@ -1156,13 +1156,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     for (const area of [research.querySelector('[role="tablist"]'), researchPanel]) {
-      area.addEventListener('pointerenter', event => {
-        if (event.pointerType === 'touch') return;
+      // Scrolling the section under a stationary cursor also fires pointerenter.
+      area.addEventListener('pointermove', event => {
+        if (inspecting || event.pointerType === 'touch') return;
         inspecting = true;
         updateRotation();
       });
       area.addEventListener('pointerleave', event => {
-        if (event.pointerType === 'touch') return;
+        if (!inspecting || event.pointerType === 'touch') return;
         inspecting = false;
         updateRotation();
       });
@@ -1300,17 +1301,17 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     });
 
-    if (window.IntersectionObserver) {
-      const researchObserver = new IntersectionObserver(([entry]) => {
-        const visible = onHome() && entry.intersectionRatio >= .25;
-        research.classList.toggle('in-view', visible);
-        if (visible) prioritize(figures[selectedTopic]);
-        if (entry.intersectionRatio < .25) cancelTopicHover();
-        if (!entry.isIntersecting) inspecting = false;
-        updateRotation();
-      }, {threshold: [0, .25]});
-      researchObserver.observe(research);
-    }
+    // Reobserve on entry even if a quick round trip never crossed the threshold.
+    const researchObserver = window.IntersectionObserver && new IntersectionObserver(entries => {
+      const visible = onHome() && entries.at(-1).intersectionRatio >= .25;
+      research.classList.toggle('in-view', visible);
+      if (visible) prioritize(figures[selectedTopic]);
+      else {
+        cancelTopicHover();
+        inspecting = false;
+      }
+      updateRotation();
+    }, {threshold: .25});
 
     return {
       figureFailed,
@@ -1324,10 +1325,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       },
       enter(target) {
+        researchObserver?.observe(research);
         if (target === research) prioritize(figures[selectedTopic]);
         showFigure(selectedTopic);
       },
       leave() {
+        researchObserver?.disconnect();
         decodeVersion++;
         inspecting = false;
         cancelTopicHover();
