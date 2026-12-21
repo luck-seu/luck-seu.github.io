@@ -186,14 +186,14 @@ async function warmNews(page, url) {
   });
   const news = page.locator('.nav-link[data-nav="news"]');
   const touch = await page.locator('#navToggle').isVisible();
+  const started = page.waitForRequest(base + 'assets/campus/autumn-*');
   if (touch) {
     await page.locator('#navToggle').tap();
     await news.tap();
   } else await news.hover();
-  // Keep the pointer on News while the home cover is still arriving.
+  // A deliberate tap overlaps the home request. A brief hover must not.
   await page.waitForTimeout(160);
-  assert.equal(requested.length, 0);
-  const started = page.waitForRequest(base + 'assets/campus/autumn-*');
+  assert.equal(requested.length, touch ? 1 : 0);
   release();
   await started;
   if (!touch) {

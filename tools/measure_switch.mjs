@@ -1,29 +1,37 @@
 // CHROME_BIN=/path/to/chromium node tools/measure_switch.mjs . [runs=5] [scenarios...] > covers.json
+// Use ". 5 favoriteTeam" to time all five gallery previews with a saved Team preference.
 // One new Chromium context per visit. Only the warm scenario uses a service
 // worker, which can otherwise bypass page-level network emulation.
 import { chromium } from 'playwright-core';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createInterface } from 'node:readline';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
 
 const [root, count = '5', ...selection] = process.argv.slice(2);
 const runs = Number(count);
-const scenarios = ['home', 'homeBack', 'newsBack', 'members', 'warm'];
+const scenarios = ['home', 'homeBack', 'newsBack', 'members', 'warm', 'favoriteTeam'];
 if (!root || !Number.isInteger(runs) || runs < 1 || selection.some(s => !scenarios.includes(s))) {
   throw Error('Expected site-root [runs] [' + scenarios.join(' ') + ']');
 }
-const cases = selection.length ? selection : scenarios;
+const cases = selection.length ? selection : scenarios.filter(name => name !== 'favoriteTeam');
 const viewport = {width:1440, height:900};
 const network = {offline:false, latency:100, downloadThroughput:300000, uploadThroughput:250000};
-const server = spawn('python3', ['-B', resolve(root, 'tools/preview.py'), '--root', resolve(root),
-  '--port', '0', '--cache-seconds', '600'], {stdio:['ignore','pipe','ignore']});
+// Serve both revisions with the same range-capable HTTP server.
+const server = spawn('python3', ['-B', fileURLToPath(new URL('preview.py', import.meta.url)), '--root', resolve(root),
+  '--port', '0', '--cache-seconds', '600', '--trace-covers'], {stdio:['ignore','pipe','ignore']});
+const output = createInterface({input:server.stdout});
+const transfers = new Map();
+let sampleId = 0;
 let browser, home;
 
 async function populate(context) {
   const page = await context.newPage();
   await page.goto(home, {waitUntil:'networkidle'});
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  await page.waitForFunction(async () => {
+  const deadline = Date.now() + 10000;
+  while (!await page.evaluate(async () => {
     const covers = await (await caches.open('luck-covers-v1')).keys();
     if (covers.length !== 5) return false;
     return new Promise(resolve => {
@@ -37,13 +45,19 @@ async function populate(context) {
       };
       request.onerror = () => resolve(false);
     });
-  }, null, {timeout:10000});
+  })) {
+    if (Date.now() >= deadline) throw Error('Persistent image caches did not fill');
+    await page.waitForTimeout(50);
+  }
   await page.close();
 }
 
 // Run from document start so a cached image painted before DOMContentLoaded
 // is measured too. This is a foreground tab, with no hover or synthetic dwell.
 function instrument(name) {
+  if (name === 'favoriteTeam') {
+    localStorage.setItem('luck-recent-pages', JSON.stringify(['members','results','members']));
+  }
   const connection = Object.assign(new EventTarget(), {effectiveType:'4g', downlink:2.4, rtt:100, saveData:false});
   Object.defineProperty(navigator, 'connection', {configurable:true, value:connection});
   const now = () => performance.now();
@@ -108,10 +122,14 @@ async function visit(name) {
   const warm = name === 'warm';
   const context = await browser.newContext({viewport, deviceScaleFactor:1, serviceWorkers:warm?'allow':'block'});
   const errors = [];
+  const id = String(++sampleId);
+  const http = [];
+  transfers.set(id, http);
   context.on('page', p => p.on('pageerror', error => errors.push(error.message)));
   try {
     if (warm) await populate(context);
     const page = await context.newPage();
+    await page.setExtraHTTPHeaders({'X-Luck-Sample':id});
     const session = await context.newCDPSession(page);
     await session.send('Network.enable');
     if (warm) await session.send('Network.clearBrowserCache');
@@ -122,16 +140,23 @@ async function visit(name) {
       if (type === 'Document') navigation = timestamp;
       const path = new URL(request.url).pathname;
       if (path === '/styles.css' || path.startsWith('/assets/campus/')) {
-        resources.set(requestId, {file:path.split('/').pop(), startMs:Math.round((timestamp-navigation)*1000), bodyBytes:0});
+        resources.set(requestId, {file:path.split('/').pop(), startMs:Math.round((timestamp-navigation)*1000),
+          bodyBytes:0, networkBodyBytes:0, encodedBytes:0});
       }
     });
     session.on('Network.responseReceived', ({requestId, response}) => {
       const row = resources.get(requestId);
-      if (row) row.worker = !!response.fromServiceWorker;
+      if (!row) return;
+      row.worker = !!response.fromServiceWorker;
+      row.status = response.status;
+      row.encodedBytes = Math.max(0, response.encodedDataLength);
     });
-    session.on('Network.dataReceived', ({requestId, dataLength}) => {
+    session.on('Network.dataReceived', ({requestId, dataLength, encodedDataLength}) => {
       const row = resources.get(requestId);
-      if (row) row.bodyBytes += dataLength;
+      if (!row) return;
+      row.bodyBytes += dataLength;
+      row.networkBodyBytes += encodedDataLength;
+      row.encodedBytes += encodedDataLength;
     });
     for (const event of ['loadingFinished','loadingFailed']) {
       session.on('Network.' + event, ({requestId, timestamp, encodedDataLength}) => {
@@ -139,20 +164,50 @@ async function visit(name) {
         if (!row) return;
         row.endMs = Math.round((timestamp-navigation)*1000);
         row.cancelled = event === 'loadingFailed';
-        row.encodedBytes = encodedDataLength;
+        if (!row.cancelled) row.encodedBytes = encodedDataLength;
       });
     }
     await page.addInitScript(instrument, name);
     await page.goto(home, {waitUntil:'domcontentloaded'});
     const result = await page.evaluate(() => window.coverBenchmark);
+    if (name === 'favoriteTeam') {
+      const times = await page.evaluate(async () => {
+        // Simulate a returning visitor with no remaining local image data.
+        const deadline = performance.now() + 30000;
+        while (performance.now() < deadline) {
+          const resources = performance.getEntriesByType('resource');
+          const photos = resources.filter(r => r.name.includes('/tuanjian/') && r.name.includes('-preview.webp'));
+          if (new Set(photos.map(r => r.name)).size === 5) {
+            return {firstTeamMs:Math.round(Math.min(...photos.map(r => r.responseEnd))),
+              allTeamMs:Math.round(Math.max(...photos.map(r => r.responseEnd)))};
+          }
+          await new Promise(resolve => setTimeout(resolve, 50));
+        }
+        throw Error('Team gallery did not finish');
+      });
+      Object.assign(result, times);
+    }
+    // Preserve the measured foreground time, then observe the HTTP cache's
+    // validation probe and the actual remaining bytes of the interrupted photo.
+    if (name === 'members') {
+      await page.waitForFunction(() => campusPhotos.get('news').naturalWidth > 0, null, {timeout:8000});
+    }
     if (errors.length) throw Error(errors.join('\n'));
     const records = [...resources.values()];
     const same = records.filter(row => row.file === result.file);
     if (!same.length) throw Error('No transfer observed for ' + result.file);
-    const discarded = records.filter(row => row.cancelled);
-    return {...result, requests:same.length, targetBytes:same.reduce((n,row)=>n+row.bodyBytes,0),
-      discardedBytes:discarded.reduce((n,row)=>n+row.bodyBytes,0), records};
-  } finally { await context.close(); }
+    const covers = records.filter(row => row.file !== 'styles.css');
+    const sum = (rows, field) => rows.reduce((total,row) => total + row[field], 0);
+    return {...result, requests:same.length, targetBytes:sum(same, 'bodyBytes'),
+      discardedBytes:sum(records.filter(row => row.cancelled), 'bodyBytes'),
+      networkBytes:sum(covers, 'encodedBytes'), networkBodyBytes:sum(covers, 'networkBodyBytes'),
+      targetNetworkBytes:sum(same, 'encodedBytes'), networkRequests:http.length,
+      rangeRequests:http.filter(r => r.range).length, partialResponses:http.filter(r => r.status === 206).length,
+      http, records};
+  } finally {
+    transfers.delete(id);
+    await context.close();
+  }
 }
 
 function median(numbers) {
@@ -161,7 +216,11 @@ function median(numbers) {
   return (numbers[middle]+numbers[Math.floor((numbers.length-1)/2)])/2;
 }
 try {
-  home = (await once(server.stdout,'data'))[0].toString().trim() + '#home';
+  home = (await once(output,'line'))[0] + '#home';
+  output.on('line', line => {
+    const {sample, ...request} = JSON.parse(line);
+    transfers.get(sample)?.push(request);
+  });
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN, args:['--disable-gpu','--no-zygote']});
   const measurements = Object.fromEntries(cases.map(name => [name, []]));
   for (let i=0; i<runs; i++) {
@@ -178,9 +237,17 @@ try {
   const medians = {};
   for (const [name, rows] of Object.entries(measurements)) {
     medians[name] = {};
-    for (const metric of ['visibleMs','decodedFrameMs','requests','targetBytes','discardedBytes']) {
+    for (const metric of ['visibleMs','decodedFrameMs','requests','targetBytes','discardedBytes',
+      'networkBytes','networkBodyBytes','targetNetworkBytes','networkRequests','rangeRequests','partialResponses',
+      ...(name === 'favoriteTeam' ? ['firstTeamMs','allTeamMs'] : [])]) {
       medians[name][metric] = median(rows.map(row => row[metric]));
     }
   }
-  console.log(JSON.stringify({browser:browser.version(), viewport, network, runs, medians, measurements}, null, 2));
+  const notes = {
+    legacy:'requests and targetBytes are logical target loads and delivered body bytes, including cached bytes. discardedBytes counts delivered bytes on cancelled loads, not retransmissions.',
+    network:'CDP cover bytes including headers. networkBodyBytes sums encoded data events. Cancelled and ongoing transfers are partial observations. Worker-internal traffic may be invisible.',
+    favoriteTeam:'Optional scenario measuring response end times from navigation for the first and last gallery previews, with local preferences but empty image caches.',
+    http:'Tagged cover requests observed by the preview server. first and last are inclusive response offsets, not proof of delivery. A 206 can appear as a logical 200 in records.'
+  };
+  console.log(JSON.stringify({browser:browser.version(), viewport, network, runs, medians, measurements, notes}, null, 2));
 } finally { await browser?.close(); server.kill(); }

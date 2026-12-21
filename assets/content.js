@@ -28,7 +28,7 @@
     "pdfjs/web/pdf_viewer.css": "d341eac2069f7f3c",
     "reader/reader.mjs": "12587b59f29b1628",
     "reader/reader.css": "d75c7cf4949a8269",
-    "../styles.css": "d8c709c1776e5684",
+    "../styles.css": "0cb85fe7830558c2",
     "research-4.webp": "83d764127aa89be9",
     "research-3.webp": "b3588ac7812478f3",
     "research-2.webp": "e9f8a74095a7dcea",

@@ -1,6 +1,6 @@
 // With Node and sharp (tested with 0.34.5), run:
 // node tools/build_images.mjs --portraits-only or --wide-news-only
-// After a manual replacement, --versions-only updates only the HTML cache keys.
+// After a manual replacement, --versions-only refreshes the HTML and worker keys.
 // Omit the flag for all images (also requires playwright-core and CHROME_BIN).
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,24 +26,61 @@ if (!mode) {
   }
 }
 
-// Hash each family separately so text edits and unrelated photos don't
-// invalidate already downloaded variants. No image tools needed for this step.
-const index = join(root, '../index.html');
-const html = readFileSync(index, 'utf8');
+// Preserve the exact URLs of the last family-versioned release. This snapshot
+// is fixed. Every new or edited variant uses its own content hash instead.
+const legacy = {
+  'aerial-1280.webp': ['59f574d86b7f07f8', '57d937d3'],
+  'aerial-1920.webp': ['465dfe58b8c389e7', '57d937d3'],
+  'aerial-2880.webp': ['49f5411be7bf33e1', '57d937d3'],
+  'aerial-3840.webp': ['b592157d1d8f3339', '57d937d3'],
+  'aerial-portrait-1920.webp': ['a44304751c2e927a', '57d937d3'],
+  'aerial-portrait-2880.webp': ['72cc60a79166ccfb', '57d937d3'],
+  'autumn-1440.webp': ['25ded499fa412e45', 'd9595ccf'],
+  'autumn-1920.webp': ['037d04ceedebb47c', 'd9595ccf'],
+  'autumn-2880.webp': ['adf729e6b7cd1977', 'd9595ccf'],
+  'autumn-3840.webp': ['3bcbc6dff84c3c64', 'd9595ccf'],
+  'autumn-5917.jpg': ['ccc47ef159f607a1', 'd9595ccf'],
+  'autumn-960.webp': ['2804a78b0374f497', 'd9595ccf'],
+  'autumn-wide-1440.webp': ['500ca810d03b3269', 'd9595ccf'],
+  'autumn-wide-1920.webp': ['2c70062d534e96b4', 'd9595ccf'],
+  'autumn-wide-2880.webp': ['821cc303d0d9f36d', 'd9595ccf'],
+  'autumn-wide-3840.webp': ['a3a1e7d06e440e9a', 'd9595ccf'],
+  'autumn-wide-6431.jpg': ['a534565e4d8ceb5b', 'd9595ccf'],
+  'autumn-wide-960.webp': ['8730e857b80be230', 'd9595ccf'],
+  'arch-1440.webp': ['e4a7650e2afeca7a', '214ee0b4'],
+  'arch-1920.webp': ['17481da3cc0c5d94', '214ee0b4'],
+  'arch-2880.webp': ['cadfa8f443ab878b', '214ee0b4'],
+  'arch-3840.webp': ['65fc31dd0fd014c7', '214ee0b4'],
+  'arch-6240.jpg': ['17a1275cbaece6fc', '214ee0b4'],
+  'arch-960.webp': ['adbc0a3b8adaa07e', '214ee0b4'],
+  'sunset-1440.webp': ['97bd6ed41a5e2d24', '4c4c410d'],
+  'sunset-2053.jpg': ['f39f141b38e98f78', '4c4c410d'],
+  'sunset-960.webp': ['5868b25f879008db', '4c4c410d'],
+  'motto-1440.webp': ['c457fd69adc5e45f', 'd5f8d620'],
+  'motto-1920.webp': ['f688e8f21b2f1206', 'd5f8d620'],
+  'motto-2880.webp': ['e6e556c1969e2331', 'd5f8d620'],
+  'motto-3840.webp': ['a657b50e8f39e01c', 'd5f8d620'],
+  'motto-5383.jpg': ['fec006d776be87e3', 'd5f8d620'],
+  'motto-960.webp': ['adaa50422c11db69', 'd5f8d620']
+};
 const campus = join(root, 'campus');
-const photos = readdirSync(campus).filter(name => /-\d+\.(webp|jpg)$/.test(name)).sort();
-const families = {home:'aerial', news:'autumn', directions:'arch', results:'sunset', members:'motto'};
-const keys = Object.entries(families).map(([key, prefix]) => {
-  const hash = createHash('sha256');
-  for (const name of photos) {
-    if (name.startsWith(prefix + '-')) hash.update(name).update(readFileSync(join(campus, name)));
-  }
-  return key + ": '" + hash.digest('hex').slice(0, 8) + "'";
-});
-const pattern = /const revisions = \{[^}]+\};/;
-if (!pattern.test(html)) throw Error('Missing cover revisions in index.html');
-const updated = html.replace(pattern, 'const revisions = {' + keys.join(', ') + '};');
-if (updated !== html) writeFileSync(index, updated);
+const revisions = {};
+for (const name of readdirSync(campus).sort()) {
+  if (!/^(?:aerial|autumn|arch|sunset|motto)(?:-portrait|-wide)?-\d+\.(?:webp|jpg)$/.test(name)) continue;
+  const hash = createHash('sha256').update(readFileSync(join(campus, name))).digest('hex').slice(0, 16);
+  revisions[name] = legacy[name]?.[0] === hash ? legacy[name][1] : hash;
+}
+// Keep the critical path inline. The worker uses the same list to reject
+// late writes from tabs showing an older release.
+for (const file of ['index.html', 'cover-sw.js']) {
+  const path = join(root, '..', file);
+  const source = readFileSync(path, 'utf8');
+  const pattern = /^( *)const coverRevisions = \{[^}]*\};/m;
+  if (!pattern.test(source)) throw Error('Missing cover revisions in ' + file);
+  const updated = source.replace(pattern, (_, pad) => pad + 'const coverRevisions = ' +
+    JSON.stringify(revisions, null, 2).replaceAll('\n', '\n' + pad) + ';');
+  if (source !== updated) writeFileSync(path, updated);
+}
 
 async function buildWideNews() {
   const source = join(root, 'campus/autumn-5917.jpg');

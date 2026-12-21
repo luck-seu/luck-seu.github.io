@@ -44,6 +44,14 @@
       setAttr(root, 'lang', lang === 'zh' ? 'zh-CN' : 'en');
     }
 
+    // Only speculative decodes share a budget. Visible images never wait for a slot.
+    let backgroundDecodes = 0;
+    function decodeAhead(image) {
+      if (document.hidden || !image.decode || !image.naturalWidth || backgroundDecodes >= 2) return;
+      backgroundDecodes++;
+      image.decode().catch(() => {}).finally(() => backgroundDecodes--);
+    }
+
     // Start only the current page's photo, without waiting for CSS or the deferred script.
     // The same Image is adopted by the header, including when navigation was anticipated.
     const campusPhotos = (() => {
@@ -59,7 +67,41 @@
       const wideNews = ['autumn-wide', photo, 3822, 6431];
       // Independent of the app release. After replacing a photo under its
       // existing name, run node tools/build_images.mjs --versions-only.
-      const revisions = {home: '57d937d3', news: 'd9595ccf', directions: '214ee0b4', results: '4c4c410d', members: 'd5f8d620'};
+      const coverRevisions = {
+        "aerial-1280.webp": "57d937d3",
+        "aerial-1920.webp": "57d937d3",
+        "aerial-2880.webp": "57d937d3",
+        "aerial-3840.webp": "57d937d3",
+        "aerial-portrait-1920.webp": "57d937d3",
+        "aerial-portrait-2880.webp": "57d937d3",
+        "arch-1440.webp": "214ee0b4",
+        "arch-1920.webp": "214ee0b4",
+        "arch-2880.webp": "214ee0b4",
+        "arch-3840.webp": "214ee0b4",
+        "arch-6240.jpg": "214ee0b4",
+        "arch-960.webp": "214ee0b4",
+        "autumn-1440.webp": "d9595ccf",
+        "autumn-1920.webp": "d9595ccf",
+        "autumn-2880.webp": "d9595ccf",
+        "autumn-3840.webp": "d9595ccf",
+        "autumn-5917.jpg": "d9595ccf",
+        "autumn-960.webp": "d9595ccf",
+        "autumn-wide-1440.webp": "d9595ccf",
+        "autumn-wide-1920.webp": "d9595ccf",
+        "autumn-wide-2880.webp": "d9595ccf",
+        "autumn-wide-3840.webp": "d9595ccf",
+        "autumn-wide-6431.jpg": "d9595ccf",
+        "autumn-wide-960.webp": "d9595ccf",
+        "motto-1440.webp": "d5f8d620",
+        "motto-1920.webp": "d5f8d620",
+        "motto-2880.webp": "d5f8d620",
+        "motto-3840.webp": "d5f8d620",
+        "motto-5383.jpg": "d5f8d620",
+        "motto-960.webp": "d5f8d620",
+        "sunset-1440.webp": "4c4c410d",
+        "sunset-2053.jpg": "4c4c410d",
+        "sunset-960.webp": "4c4c410d"
+      };
       const images = new Map();
       const started = new Map();
       let useWideNews = false, wideFailed = false;
@@ -78,7 +120,7 @@
             // A cached cover can arrive while the rest of the HTML is still
             // streaming. Decode it once, including when waiting off-screen.
             if (!image.isConnected || image.closest('.page:not(.active)')) {
-              image.decode?.().catch(() => {});
+              decodeAhead(image);
             }
           });
           images.set(page, image);
@@ -122,13 +164,15 @@
         portraitWidth = next;
         if (image.srcset) image.srcset = sourceSet('home');
       }
+      function coverURL(name) {
+        return 'assets/campus/' + name + (location.protocol === 'file:' ? '' : '?v=' + coverRevisions[name]);
+      }
       function sourceSet(page) {
-        const version = location.protocol === 'file:' ? '' : '?v=' + revisions[page];
-        if (page === 'home' && portraitWidth) return 'assets/campus/aerial-portrait-' + portraitWidth + '.webp' + version;
+        if (page === 'home' && portraitWidth) return coverURL('aerial-portrait-' + portraitWidth + '.webp');
         const [file, widths,, originalWidth] = page === 'news' && useWideNews ? wideNews : sources[page];
-        const base = 'assets/campus/' + file + '-';
-        const candidates = widths.map(w => base + w + '.webp' + version + ' ' + w + 'w');
-        if (originalWidth) candidates.push(base + originalWidth + '.jpg' + version + ' ' + originalWidth + 'w');
+        const candidate = (w, ext) => coverURL(file + '-' + w + ext) + ' ' + w + 'w';
+        const candidates = widths.map(w => candidate(w, '.webp'));
+        if (originalWidth) candidates.push(candidate(originalWidth, '.jpg'));
         return candidates.join(', ');
       }
       function retryPanorama(image) {
@@ -173,12 +217,12 @@
         if (matchMedia('(forced-colors:active)').matches) return;
         const widths = sources[page][1];
         if (!matchMedia('(height:100svh)').matches && w * devicePixelRatio <= widths.at(-2)) {
-          // A collapsed mobile toolbar changes innerHeight but not the CSS
-          // cover height. Once the body exists, measure the same unit as CSS.
-          if (!document.body || !CSS.supports('height', '100svh')) return;
+          // A collapsed toolbar changes innerHeight, not the CSS cover height.
+          // Measure in the head so the image can start before the stylesheet.
+          if (!CSS.supports('height', '100svh')) return;
           const probe = document.createElement('div');
           probe.style.cssText = 'position:fixed;visibility:hidden;height:100svh;width:0';
-          document.body.append(probe);
+          (document.body || document.documentElement).append(probe);
           h = probe.clientHeight;
           probe.remove();
           if (!h) return;
@@ -247,33 +291,33 @@
           link.rel = 'preload';
           link.as = 'font';
           link.crossOrigin = 'anonymous';
-          link.href = lang === 'zh' ? 'assets/fonts/noto-sans-sc-critical.woff2?v=2' : 'assets/fonts/mona-sans-critical.woff2';
+          link.href = lang === 'zh' ? 'assets/fonts/noto-sans-sc-critical.woff2?v=2' : 'assets/fonts/mona-sans-critical.woff2?v=2';
           document.head.append(link);
         }
       }
     })();
 
-    // Only the home hero fills the first screen. On that route start the
-    // cache helper after load, or immediately on navigation and scrolling.
+    // Direct cover visits can defer the cache helper until load, scrolling
+    // or navigation. Results may need the paper reader on the first screen.
     const loadContent = (() => {
       const script = document.createElement('script');
       script.fetchPriority = 'low';
-      script.src = 'assets/content.js?v=fd2bd34a5b60b0ae';
+      script.src = 'assets/content.js?v=27ec4af53bd62801';
       function start() {
         if (script.isConnected) return;
         document.documentElement.classList.remove('home-loading');
         if (script.src && location.protocol !== 'file:') document.head.append(script);
       }
-      if (initialRoute.name === 'home') {
-        document.documentElement.classList.add('home-loading');
+      if (['home', 'news', 'directions', 'members'].includes(initialRoute.name)) {
+        if (initialRoute.name === 'home') document.documentElement.classList.add('home-loading');
         window.addEventListener('load', start, {once:true});
         window.addEventListener('scroll', start, {once:true, passive:true});
       } else start();
       return start;
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=d8c709c1776e5684">
-  <script src="script.js?v=20261220-101" defer></script>
+  <link rel="stylesheet" href="styles.css?v=0cb85fe7830558c2">
+  <script src="script.js?v=20261221-104" defer></script>
 </head>
 <body>
 

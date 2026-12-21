@@ -104,6 +104,53 @@ async function noOriginalsOrPapers(page, requests) {
   if (await page.evaluate(() => navigator.connection.saveData)) assert.deepEqual(covers(requests), ['aerial','sunset']);
 }
 
+async function recentPages(page, requests, images) {
+  const visits = ['members','results','news','home','members','results','members','results','members'];
+  await page.goto(base + '#home');
+  await page.evaluate(keys => {
+    if (localStorage.getItem('luck-recent-pages')) throw Error('Passive visits must not count');
+    for (const key of keys) {
+      const link = document.querySelector('.footer-links [data-nav="' + key + '"]');
+      link.click();
+      link.click(); // Reopening a section in the same page must not count twice.
+    }
+  }, visits);
+  const history = () => page.evaluate(() => JSON.parse(localStorage.getItem('luck-recent-pages')));
+  assert.deepEqual(await history(), visits.slice(-8));
+  await page.goto('about:blank');
+  // Keep the browsing preference but remove both HTTP and in-memory images.
+  const session = await page.context().newCDPSession(page);
+  await session.send('Network.clearBrowserCache');
+  await session.detach();
+  requests.length = images.length = 0;
+  await page.goto(base + '#home', {waitUntil:'networkidle'});
+  assert.deepEqual(covers(requests), ['aerial','autumn','arch','sunset','motto']);
+  const previews = images.filter(url => url.endsWith('.webp') && !url.includes('/campus/'));
+  assert.deepEqual(previews.slice(0, 5), [1,2,3,4,5].map(i => '/assets/tuanjian/' + i + '-preview.webp'));
+  assert.equal(new Set(previews).size, 19);
+  // A pre-load hint can finish before window.load. The real slide may then
+  // appear as a second logical request served from memory without a transfer.
+  const transfers = await page.evaluate(() => performance.getEntriesByType('resource')
+    .filter(entry => entry.transferSize > 0)
+    .map(entry => new URL(entry.name).pathname)
+    .filter(path => path.endsWith('.webp') && !path.includes('/campus/')));
+  assert.deepEqual(transfers.sort(), [...new Set(previews)].sort(), 'Each preview must transfer exactly once');
+  assert.deepEqual(await history(), visits.slice(-8));
+}
+
+async function fallbackOrder(page, requests, images, blocked = false) {
+  await page.addInitScript(blocked => {
+    if (blocked) {
+      Object.defineProperty(window, 'localStorage', {get() { throw new Error('Storage disabled'); }});
+    } else {
+      localStorage.setItem('luck-recent-pages', '["members"]');
+    }
+  }, blocked);
+  await page.goto(base + '#home', {waitUntil:'networkidle'});
+  assert.equal(images.find(url => url.endsWith('.webp') && !url.includes('/campus/')), '/assets/research-4.webp');
+  await page.evaluate(() => document.querySelector('.footer-links [data-nav="results"]').click());
+}
+
 async function gallery(page, requests, images, fail = false) {
   const release = await hold(page, '**/tuanjian/1-preview.webp*', fail);
   try {
@@ -171,6 +218,25 @@ async function readerPriority(page, requests) {
   assert.ok(requests.includes(lastURL), 'Did not resume on return from the reader');
 }
 
+async function scrollBeforeCover(page, requests, images) {
+  const releaseHome = await hold(page, '**/campus/aerial-*');
+  const releaseSlide = await hold(page, '**/research-4.webp*');
+  try {
+    await page.goto(base + '#home', {waitUntil:'domcontentloaded'});
+    await page.evaluate(() => document.querySelector('#home-research').scrollIntoView({behavior:'instant'}));
+    await page.waitForTimeout(200);
+    assert.ok(images.includes('/assets/research-4.webp'));
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('intro-fonts')), true);
+    assert.ok(!requests.some(path => path.endsWith('-latin.woff2')));
+    // Stalling the first image must never keep full fonts blocked indefinitely.
+    await page.waitForFunction(() => document.documentElement.classList.contains('body-fonts'), null, {timeout:1800});
+    releaseSlide();
+    await page.waitForFunction(() => document.querySelectorAll('.research-slide img')[1].naturalWidth);
+    assert.deepEqual(covers(requests), ['aerial']);
+    assert.ok(!images.includes('/assets/research-2.webp'));
+  } finally { releaseSlide(); releaseHome(); }
+}
+
 async function carouselPriority(page, requests, images) {
   // If a header stalls, the visible carousel must still be able to rotate.
   const release = await hold(page, '**/campus/autumn-*');
@@ -234,21 +300,33 @@ async function interiorFonts(page, requests) {
     await page.goto(base + '#members', {waitUntil:'domcontentloaded'});
     await page.locator('#membersTitle').waitFor();
     assert.deepEqual(body(requests), []);
+    assert.ok(!requests.includes('/assets/content.js'), 'The cache helper competed with the Team cover');
   } finally { release(); }
   await page.locator('#page-members .campus-photo img.ready').waitFor();
+  await page.waitForFunction(() => !!window.luckContent);
   await page.evaluate(() => document.fonts.ready);
   assert.ok(body(requests).some(path => path.endsWith('/noto-sans-sc-site.woff2')));
 }
 
-async function mobileToolbar(page, requests) {
-  await page.setViewportSize({width:390,height:720});
+async function collapsedToolbar(page) {
   await page.addInitScript(() => {
     // Model a collapsed toolbar without changing the CSS small viewport.
     const match = window.matchMedia.bind(window);
     window.matchMedia = query => query === '(height:100svh)' ? {matches:false} : match(query);
     Object.defineProperty(window, 'innerHeight', {value:820});
   });
-  await page.goto(base + '#home');
+}
+
+async function mobileToolbar(page, requests) {
+  await page.setViewportSize({width:390,height:720});
+  await collapsedToolbar(page);
+  const release = await hold(page, '**/styles.css*');
+  try {
+    const first = page.waitForRequest('**/campus/aerial-portrait-2880.webp*');
+    await page.goto(base + '#home', {waitUntil:'commit'});
+    await first;
+  } finally { release(); }
+  await page.waitForLoadState('load');
   await page.waitForFunction(() => ['home','news','directions','results','members']
     .every(key => campusPhotos.get(key).naturalWidth));
   for (const key of ['news','directions','results','members']) {
@@ -256,6 +334,23 @@ async function mobileToolbar(page, requests) {
     await page.locator('#page-' + key + ' .campus-photo img.ready').waitFor();
   }
   assert.deepEqual(covers(requests), ['aerial','autumn','arch','sunset','motto']);
+}
+
+async function toolbarFallback(page, requests) {
+  // A zero measurement in the head should wait for the body. Here innerHeight
+  // would select 2880px while the actual cover only needs 1920px.
+  await page.setViewportSize({width:390,height:550});
+  await collapsedToolbar(page);
+  await page.addInitScript(() => {
+    const {get} = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+    Object.defineProperty(Element.prototype, 'clientHeight', {get() {
+      if (!document.body && this.style?.height === '100svh') return 0;
+      return get.call(this);
+    }});
+  });
+  await page.goto(base + '#home');
+  await page.locator('#page-home .campus-photo img.ready').waitFor();
+  assert.deepEqual(requests.filter(path => path.includes('/campus/aerial-')), ['/assets/campus/aerial-1920.webp']);
 }
 
 async function changingSpeed(page, requests) {
@@ -284,17 +379,22 @@ try {
   browser = await chromium.launch({executablePath:process.env.CHROME_BIN, args:['--disable-gpu','--no-zygote']});
   for (const speed of [100,300,500]) await check(speed, noOriginalsOrPapers);
   await check(300, imageQueue);
+  await check(300, recentPages);
+  await check(300, fallbackOrder);
+  await check(300, function blockedStorage(...args) { return fallbackOrder(...args, true); });
   await check(300, gallery);
   await check(300, galleryFailure);
   await check(300, results);
   await check(100, phoneGallery);
   await check(300, readerPriority);
   await check(300, changingSpeed);
+  await check(300, scrollBeforeCover);
   await check(300, carouselPriority);
   await check(300, navigationPriority);
   for (const speed of [150, 300, 1500]) await check(speed, previewLimit);
   await check(300, interiorFonts);
   await check(300, mobileToolbar);
+  await check(300, toolbarFallback);
 } finally {
   await browser?.close();
   server.kill();

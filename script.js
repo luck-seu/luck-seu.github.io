@@ -267,14 +267,58 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------- Navigation ----------
   // Keep large covers sequential. Once they are ready, a small group of
   // previews can overlap request latency without competing with the header.
-  const coverOrder = ['home', 'news', 'directions', 'results', 'members'];
+  const coverOrder = menuItems.map(({link}) => link.dataset.nav);
+  const localPage = location.protocol === 'file:';
   const isReady = image => image.complete && image.naturalWidth > 0;
   const failedCovers = new Set();
   // Each display image has one versioned WebP. Research slides and direction
   // pages share the same URLs. Never enqueue the full-size links or PDFs.
   const displayImages = document.querySelectorAll('.page img[loading][srcset]');
-  const previews = new Set(Array.from(displayImages, image => image.srcset));
+  let previews = new Set(Array.from(displayImages, image => image.srcset));
   const prepared = firstScreen.prepared ?? new Set();
+  const historyKey = 'luck-recent-pages';
+  let previewsOrdered = false, firstPreferred;
+
+  // Only explicit navigation contributes. Never store hashes, queries or paper IDs.
+  function recentPages() {
+    if (localPage) return [];
+    try {
+      const history = JSON.parse(localStorage.getItem(historyKey));
+      if (Array.isArray(history)) return history.slice(-8).filter(key => coverOrder.includes(key));
+    } catch {}
+    return [];
+  }
+  function rememberVisit(key) {
+    if (localPage || !coverOrder.includes(key)) return;
+    const visits = recentPages().slice(-7);
+    visits.push(key);
+    try { localStorage.setItem(historyKey, JSON.stringify(visits)); } catch {}
+  }
+  // Read once after the covers. Ties go to the last page to reach the count.
+  function orderPreviews() {
+    previewsOrdered = true;
+    const counts = new Map();
+    let best = 2, favorite;
+    for (const key of recentPages()) {
+      const count = (counts.get(key) || 0) + 1;
+      counts.set(key, count);
+      if (count >= best) {
+        favorite = key;
+        best = count;
+      }
+    }
+    if (!favorite) return;
+    const priority = [];
+    for (const image of displayImages) {
+      if (image.closest('.page').dataset.page === favorite && previews.has(image.srcset)) {
+        priority.push(image.srcset);
+      }
+    }
+    if (priority.length) {
+      firstPreferred = priority[0];
+      previews = new Set([...priority, ...previews]);
+    }
+  }
   function markPreviewReady(url) {
     if (!url) return;
     previews.delete(url);
@@ -292,28 +336,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Keep the small glyph sets as fallback while the full faces are fetched.
   let fontTimer, fontGate;
-  function useBodyFonts() {
+  function useBodyFonts(reuseMenu = false) {
     clearTimeout(fontTimer);
-    fontGate = null;
-    document.documentElement.classList.replace('intro-fonts', 'body-fonts');
+    if (!reuseMenu) fontGate = null;
+    const root = document.documentElement;
+    root.classList.toggle('cover-pending', reuseMenu);
+    root.classList.replace('intro-fonts', 'body-fonts');
   }
   function scheduleBodyFonts(page, section, first) {
-    if (!document.documentElement.classList.contains('intro-fonts')) return;
+    if (!document.documentElement.classList.contains('intro-fonts')) {
+      if (fontGate) useBodyFonts();
+      return;
+    }
     clearTimeout(fontTimer);
     fontGate = null;
     // The home hero and English news feed fit the small initial glyph sets.
     if (!section && (page.dataset.page === 'home' || page === newsPage)) return;
+    waitForPicture(first);
+  }
+  function waitForPicture(first) {
     if (!first || first.complete) return useBodyFonts();
     fontGate = first;
-    // Give the body its full fonts even if the image stalls.
-    fontTimer = setTimeout(useBodyFonts, 1500);
+    // At the deadline make every glyph available, even if the image stalls.
+    // Keep watching that cover until it loads, fails or navigation supersedes it.
+    fontTimer = setTimeout(() => {
+      useBodyFonts(first === activeCover?.image && navLinks.classList.contains('menu-fonts'));
+    }, 1500);
   }
   function canLoadImages() {
     return !readerPause && !document.hidden && !navigator.connection?.saveData && (localPage || navigator.onLine);
   }
   function canAnticipate(link) {
     if (localPage || !canLoadImages()) return false;
-    // A navigation hint only changes the order of images already scheduled.
+    // Navigation can advance a cover even on a constrained connection.
     // Full-size originals and PDF ranges still require a stronger connection.
     if (link?.hash) return true;
     const mode = delivery.mode();
@@ -321,7 +376,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function screenReady() {
     const image = activeCover?.image;
-    return image && (isReady(image) || !image.hasAttribute('src') || missingImages.has(image));
+    // Warming a skipped header while scrolling back must not gate visible content.
+    return image && (!!pendingCover || isReady(image) || !image.hasAttribute('src') || missingImages.has(image));
   }
   function foregroundPending(page) {
     for (const image of page.querySelectorAll('img[loading][src]')) {
@@ -379,23 +435,28 @@ document.addEventListener('DOMContentLoaded', () => {
     return hint;
   }
   function scheduleQueue() {
-    if (queued || preparing || !canLoadImages() || !screenReady()) return;
+    if (queued || preparing || !canLoadImages()) return;
     queued = true;
     queueMicrotask(() => {
       queued = false;
-      if (preparing || !canLoadImages() || !screenReady()) return;
+      if (preparing || !canLoadImages()) return;
+      const ready = screenReady();
+      const y = window.scrollY;
+      if (!ready && y < coverBottom) return;
       const page = siteView.page;
       if (foregroundPending(page)) return;
       if (intent) tryIntent();
       if (preparing) return;
       // When the carousel is on screen, its next slide has a deadline.
       // Do not wait for unrelated headers, even if one is already in flight.
-      const slide = page.dataset.page === 'home' && home?.nextFigure();
+      const slide = page.dataset.page === 'home' && home?.nextFigure(ready);
       if (slide) return prioritize(slide, 'low');
-      // After the visitor scrolls, give a nearby figure the next slot even
-      // if a different page's header is still being transferred.
+      // Once the header is off screen only the visible carousel and the next
+      // nearby picture can overlap its transfer. Skip intermediate scroll positions.
+      if (scrollTimer && y) return;
       const next = nextPreview(page);
-      if (window.scrollY > 0 && next) return prioritize(next, 'low');
+      if (y > 0 && next) return prioritize(next, 'low');
+      if (!ready) return;
       for (const job of warming.values()) {
         if (job.kind !== 'preview') return;
       }
@@ -407,13 +468,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (image === hint) document.head.append(hint);
         return watchWarmImage(key, image, 'cover');
       }
-      if (next) return prioritize(next, 'low');
+      if (!previewsOrdered) orderPreviews();
+      // The offscreen home slide shares its URL with Research. Warm the actual
+      // slide in its queue position, unless scrolling or rotation needs it first.
+      if (next && (page.dataset.page !== 'home' || !previews.has(next.srcset))) return prioritize(next, 'low');
       // Leave the real lazy images and their error recovery untouched.
       const mode = delivery.mode();
       const limit = mode === 'visible' ? 1 : mode === 'full' ? 3 : 2;
       for (const url of previews) {
         if (warming.size >= limit) return;
         if (warming.has(url)) continue;
+        if (next?.srcset === url) return prioritize(next, 'low');
         warmPreview(url, 'low');
       }
       if (warming.size) return;
@@ -452,6 +517,8 @@ document.addEventListener('DOMContentLoaded', () => {
         canKeep = false;
         job.image.fetchPriority = 'low';
         if (!ready && !job.timer) {
+          // A second tap on the expanded menu item confirms the destination.
+          const confirmed = navLinks.classList.contains('mobile-open') && expandedLink?.dataset.nav === destination;
           job.timer = setTimeout(() => {
             if (warming.get(key) !== job) return;
             // If the new screen has finished, this can remain the normal
@@ -460,7 +527,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (screenReady() && !foregroundPending(siteView.page)) return;
             detachWarmImage(key, true);
             scheduleQueue();
-          }, 550);
+          }, confirmed ? 150 : 550);
         }
         continue;
       }
@@ -504,6 +571,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isReady(image)) markPreviewReady(key);
         else previews.delete(key);
         if (event?.type === 'load' || isReady(image)) {
+          if (key === firstPreferred && isReady(image)) window.decodeAhead?.(image);
           window.luckContent?.copyPreview?.(image.currentSrc || image.href);
         }
       }
@@ -532,8 +600,11 @@ document.addEventListener('DOMContentLoaded', () => {
     watchWarmImage(url, image, 'preview');
   }
   function tryIntent() {
-    if (!intent || !screenReady() || !canAnticipate(intent.link)) return;
+    if (!intent || !canAnticipate(intent.link)) return;
     const {link, priority} = intent;
+    const early = !screenReady();
+    // Only explicit interest in a header may overlap an unfinished first screen.
+    if (early && (!link.hash || !coverOrder.includes(readRoute(link.hash).name))) return;
     if (link.hash && priority === 'low' && foregroundPending(siteView.page)) return;
     intent = null;
     if (!link.hash) {
@@ -570,22 +641,23 @@ document.addEventListener('DOMContentLoaded', () => {
       scheduleQueue();
       return;
     }
-    if (!section && (page === siteView.page || isReady(campusPhotos.get(key)))) {
+    if (!section && ((page === siteView.page && key !== pendingCover) || isReady(campusPhotos.get(key)))) {
       scheduleQueue();
       return;
     }
     preparing?.controller.abort();
     // A short hover should not discard a partially downloaded cover.
-    if (priority === 'high' || warming.size > 1 ||
+    if (early || priority === 'high' || warming.size > 1 ||
         [...warming.values()].some(job => job.kind !== 'cover')) {
-      cancelWarmImages(section ? undefined : key);
+      cancelWarmImages(section || early ? undefined : key);
     }
     if (section) return warmPreview(key, priority);
     const image = campusPhotos.prime(key, priority);
-    if (image) watchWarmImage(key, image, 'cover');
-    else scheduleQueue();
+    if (!image) return scheduleQueue();
+    watchWarmImage(key, image, 'cover');
+    if (early && priority === 'low' && warming.has(key)) warming.get(key).hover = link;
   }
-  function anticipate(link, pressed = false, delay = 100) {
+  function anticipate(link, pressed = false, delay = 350) {
     clearTimeout(intentTimer);
     clearTimeout(leaveTimer);
     intent = null;
@@ -639,6 +711,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (event.target === activeCover?.image) coverReady();
     else if (event.target.matches?.('.page img[loading]')) {
       markPreviewReady(event.target.srcset);
+      if (event.target.fetchPriority === 'low' && !event.target.closest('.research-slide')) window.decodeAhead?.(event.target);
       scheduleQueue();
     }
   }, true);
@@ -677,7 +750,14 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('focus', () => { if (readerPause) resumePage(); });
   window.addEventListener('online', resumeWarming);
   window.addEventListener('offline', resumeWarming);
-  window.addEventListener('scrollend', scheduleQueue);
+  // A single pass after a burst of scroll events covers browsers without scrollend.
+  let scrollTimer;
+  function finishScroll() {
+    clearTimeout(scrollTimer);
+    scrollTimer = null;
+    scheduleQueue();
+  }
+  window.addEventListener('scrollend', finishScroll);
   navigator.connection?.addEventListener?.('change', resumeWarming);
 
   // Ignore quick passes. A deliberate press can start before the click event.
@@ -695,6 +775,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     const leave = () => {
       clearTimeout(intentTimer);
+      if (intent?.link === link) intent = null;
+      if (!screenReady()) {
+        for (const [key, job] of warming) {
+          if (job.hover === link && job.image.fetchPriority === 'low') detachWarmImage(key, true);
+        }
+      }
       if (!navbar.contains(link)) leaveDestination();
     };
     link.addEventListener('pointerleave', leave);
@@ -722,8 +808,8 @@ document.addEventListener('DOMContentLoaded', () => {
     clearTimeout(hoverTimer);
     if (!activeLink && expandedLink) leaveDestination();
     if (activeLink === expandedLink) return;
-    // The desktop English panel is already covered by the initial Latin font.
-    if (activeLink && language === 'zh') useBodyFonts();
+    // Opening a menu must not release the page's full fonts ahead of its image.
+    if (activeLink && language === 'zh') navLinks.classList.add('menu-fonts');
     expandedLink = activeLink;
     menuItems.forEach(({link, panel}) => {
       const expanded = link === activeLink;
@@ -740,13 +826,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function setMobileOpen(open) {
-    if (open) useBodyFonts();
     setAttr(navToggle, 'aria-expanded', open);
     navLinks.classList.toggle('mobile-open', open);
     const inert = compact.matches && !open;
     if (navLinks.inert !== inert) navLinks.inert = inert;
     pageRegions.forEach(region => { if (region.inert !== open) region.inert = open; });
     if (open) {
+      navLinks.classList.add('menu-fonts');
       navLinks.scrollTop = 0;
       thumb.classList.remove('scrolling');
     }
@@ -915,7 +1001,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Use normal links so opening a paper preserves the current scroll and filters.
-  const localPage = location.protocol === 'file:';
   const sourceCheckout = localPage && !document.documentElement.hasAttribute('data-offline');
 
   function readerHref(id, lang) {
@@ -1344,7 +1429,7 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (onHome() && failedTopics.has(selectedTopic) && missingImages.has(figures[selectedTopic]) &&
                  !researchPanel.hasAttribute('aria-busy')) selectTopic(index);
         else if (onHome()) {
-          image.decode?.().catch(() => {});
+          window.decodeAhead?.(image);
           updateRotation();
         }
       });
@@ -1424,11 +1509,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     return {
       figureFailed,
-      nextFigure() {
-        if (!window.scrollY || !isReady(figures[selectedTopic])) return;
+      nearbyFigure() {
         const {top, bottom} = research.getBoundingClientRect();
-        if (bottom <= 0 || top >= innerHeight) return;
-        for (let offset = 1; offset < figures.length; offset++) {
+        if (bottom > 0 && top < 1.5 * innerHeight) return figures[selectedTopic];
+      },
+      nextFigure(coverReady) {
+        if (!window.scrollY || !isReady(figures[selectedTopic])) return;
+        if (!research.classList.contains('in-view')) {
+          const {top, bottom} = research.getBoundingClientRect();
+          if (bottom <= 0 || top >= innerHeight) return;
+        }
+        // Only the immediate successor has a deadline while the hero is loading.
+        const count = coverReady ? figures.length - 1 : 1;
+        for (let offset = 1; offset <= count; offset++) {
           const image = figures[(selectedTopic + offset) % figures.length];
           if (!image.complete && image.loading === 'lazy') return image;
         }
@@ -1451,7 +1544,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Reuse the image primed by the head or the navigation panel. Only the
   // active header and its title need resize notifications.
-  let activeCover, pendingCover, coverBottom;
+  let activeCover, pendingCover, coverBottom, upwardTravel = 0;
   function showCover(page, section) {
     if (activeCover && headerSizes) {
       headerSizes.unobserve(activeCover.hero);
@@ -1461,6 +1554,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const copy = hero.querySelector('.hero-copy');
     const image = campusPhotos.attach(page);
     activeCover = {hero, copy, image};
+    upwardTravel = 0;
     headerSizes?.observe(hero);
     headerSizes?.observe(copy);
     if (image.hasAttribute('src') && image.complete && !image.naturalWidth) recoverImage(image);
@@ -1502,12 +1596,26 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function syncScroll(y) {
+    const moved = scrolled && y !== previousY;
     if (y !== previousY) scrollingDown = y > previousY;
+    if (moved) {
+      upwardTravel = scrollingDown ? 0 : upwardTravel + previousY - y;
+      clearTimeout(scrollTimer);
+      scrollTimer = setTimeout(finishScroll, 90);
+    }
     previousY = y;
-    if (y > 0 && !fontGate && document.documentElement.classList.contains('intro-fonts')) useBodyFonts();
+    if (y > 0 && !fontGate && document.documentElement.classList.contains('intro-fonts')) {
+      const figure = siteView.page.dataset.page === 'home' && home?.nearbyFigure();
+      waitForPicture(figure);
+    }
     if (pendingCover && y < coverBottom) {
+      if (warming.has(pendingCover)) detachWarmImage(pendingCover);
       campusPhotos.load(pendingCover, 'high');
       pendingCover = null;
+    } else if (pendingCover && moved && upwardTravel >= 40 && y < coverBottom + innerHeight &&
+        canLoadImages() && !activeCover.image.hasAttribute('src')) {
+      campusPhotos.load(pendingCover, 'low');
+      watchWarmImage(pendingCover, activeCover.image, 'cover');
     }
     navbar.classList.toggle('over-campus', y < headerBoundary);
     if (thumbScale && !navLinks.classList.contains('mobile-open')) {
@@ -1576,9 +1684,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const {page, target, section, query} = route;
+    clearTimeout(scrollTimer);
+    scrollTimer = null;
     const previous = siteView.page;
     const name = page.dataset.page;
-    if ((section || name !== 'home') && typeof loadContent === 'function') loadContent();
+    if ((section || (activeCover && previous !== page)) && typeof loadContent === 'function') loadContent();
     // Keep a matching hover request alive when the navigation panel closes.
     if (readerPause) {
       clearReaderPause();
@@ -1656,7 +1766,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    const previous = siteView.page;
     switchPage(link.hash);
+    if (siteView.page !== previous) rememberVisit(siteView.page.dataset.page);
   });
   window.addEventListener('popstate', () => switchPage(location.hash));
 

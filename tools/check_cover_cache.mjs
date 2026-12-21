@@ -1,6 +1,7 @@
 // Run with playwright-core and CHROME_BIN pointing to a local Chromium executable.
 // node tools/check_cover_cache.mjs [site-root] [--stress]
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -16,13 +17,27 @@ const types = {'.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'tex
   '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg',
   '.json':'application/json', '.woff2':'font/woff2', '.pdf':'application/pdf'};
 const requests = [];
-let replacement;
+const replacements = new Map();
+async function catalogue(filename) {
+  const source = await readFile(resolve(root, filename), 'utf8');
+  return JSON.parse(source.match(/const coverRevisions = (\{[^}]+\});/)[1]);
+}
+const revisions = await catalogue('index.html');
+assert.deepEqual(revisions, await catalogue('cover-sw.js'));
+// The old release used one key per family. Only a content hash may replace it.
+const legacy = {aerial:'57d937d3', autumn:'d9595ccf', arch:'214ee0b4', sunset:'4c4c410d', motto:'d5f8d620'};
+for (const [name, key] of Object.entries(revisions)) {
+  if (key === legacy[name.split('-')[0]]) continue;
+  const bytes = await readFile(resolve(root, 'assets/campus', name));
+  assert.equal(key, createHash('sha256').update(bytes).digest('hex').slice(0, 16));
+}
+const coverURL = name => base + 'assets/campus/' + name + '?v=' + revisions[name];
 
 // Count network transfers on the server. Playwright routes disable the HTTP cache
 // and cannot reliably distinguish responses from a service worker.
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, base);
-  if (stress && url.pathname === '/_stress') {
+  if (url.pathname === '/_cache') {
     return res.writeHead(200, {'Content-Type':'text/html'}).end('<!doctype html><link rel="icon" href="data:,">');
   }
   const file = resolve(root, url.pathname === '/' ? 'index.html' : '.' + url.pathname);
@@ -31,12 +46,14 @@ const server = createServer(async (req, res) => {
   if (url.pathname.startsWith('/assets/campus/')) requests.push(url.href);
   try {
     let data = await readFile(file);
-    if (replacement && url.pathname === '/') {
-      const {page, from, to} = replacement;
-      const oldVersion = new RegExp('(' + page + ':\\s*[\'"])' + from + '([\'"])');
-      data = Buffer.from(data.toString().replace(oldVersion, (_, before, after) => before + to + after));
+    if (replacements.size && (url.pathname === '/' || url.pathname === '/cover-sw.js')) {
+      let source = data.toString();
+      for (const {name, to} of replacements.values()) {
+        source = source.replace('"' + name + '": "' + revisions[name] + '"', '"' + name + '": "' + to + '"');
+      }
+      data = Buffer.from(source);
     }
-    if (url.href === replacement?.url) data = replacement.body;
+    if (replacements.has(url.href)) data = replacements.get(url.href).body;
     res.writeHead(200, {'Content-Type':type, 'Content-Length':data.length,
       'Cache-Control':url.pathname === '/' ? 'no-store' : 'public, max-age=600'}).end(data);
   } catch { res.writeHead(404).end(); }
@@ -75,15 +92,18 @@ async function currentCover(page, name) {
 }
 
 async function waitForCache(page, wanted, removed) {
-  await page.waitForFunction(async ({wanted, removed}) => {
-    const names = (await caches.keys()).filter(name => name.startsWith('luck-covers'));
-    const urls = [];
-    for (const name of names) {
-      const cache = await caches.open(name);
-      urls.push(...(await cache.keys()).map(key => key.url));
+  // Check the resolved cache state, not the truthiness of an async predicate.
+  await page.evaluate(async ({wanted, removed}) => {
+    const deadline = performance.now() + 10000;
+    while (performance.now() < deadline) {
+      const cache = await caches.open('luck-covers-v1');
+      const urls = (await cache.keys()).map(key => key.url);
+      const ready = typeof wanted === 'number' ? urls.length >= wanted : urls.includes(wanted);
+      if (ready && !urls.includes(removed)) return;
+      await new Promise(resolve => setTimeout(resolve, 50));
     }
-    return (typeof wanted === 'number' ? urls.length >= wanted : urls.includes(wanted)) && !urls.includes(removed);
-  }, {wanted, removed}, {polling:100});
+    throw Error('Cover cache did not reach ' + wanted);
+  }, {wanted, removed});
 }
 
 async function verifyContents(page, expected) {
@@ -103,13 +123,40 @@ async function verifyContents(page, expected) {
   return entries;
 }
 
-function replaceCover(page, src, body) {
+// Install a new worker between visits without clearing Cache Storage. Explicit
+// unregistration keeps the test independent of the browser's update cadence.
+async function replaceCover(page, src, body) {
   const url = new URL(src);
-  const from = url.searchParams.get('v');
-  assert.match(from, /^[a-z0-9]{8}$/i);
-  const to = (from[0] === 'a' ? 'b' : 'a') + from.slice(1);
+  const name = url.pathname.split('/').at(-1);
+  assert.equal(src, coverURL(name));
+  const to = createHash('sha256').update(body).digest('hex').slice(0, 16);
   url.searchParams.set('v', to);
-  replacement = {page, from, to, url:url.href, body};
+  replacements.set(url.href, {name, to, body});
+  const context = page.context();
+  await page.evaluate(async () => (await navigator.serviceWorker.ready).unregister());
+  await page.close();
+  const setup = await context.newPage();
+  await setup.goto(base + '_cache');
+  await setup.evaluate(async () => {
+    await navigator.serviceWorker.register('cover-sw.js', {updateViaCache:'none'});
+    await navigator.serviceWorker.ready;
+  });
+  await setup.close();
+  return url.href;
+}
+
+async function rememberImages(page, ...urls) {
+  await page.evaluate(async urls => {
+    const worker = (await navigator.serviceWorker.ready).active;
+    for (const url of urls) {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      worker.postMessage({cover:url});
+    }
+  }, urls);
+  // The worker serializes writes, so the last key is also a barrier.
+  await waitForCache(page, urls.at(-1));
 }
 
 // Exercise every resolution in a temporary profile without the site's idle queue.
@@ -119,13 +166,13 @@ async function stressCache() {
   const names = (await readdir(folder)).filter(name =>
     /^(aerial|autumn|arch|sunset|motto)(?:-portrait|-wide)?-\d+\.(webp|jpg)$/.test(name));
   const files = await Promise.all(names.map(async name => ({
-    url:base + 'assets/campus/' + name + '?v=abcd0000', bytes:(await stat(resolve(folder, name))).size
+    url:coverURL(name), bytes:(await stat(resolve(folder, name))).size
   })));
   files.sort((a,b) => b.bytes - a.bytes);
   const context = await chromium.launchPersistentContext('', launch);
   try {
     const page = await context.newPage();
-    await page.goto(base + '_stress');
+    await page.goto(base + '_cache');
     await page.evaluate(async () => {
       await navigator.serviceWorker.register('cover-sw.js');
       await navigator.serviceWorker.ready;
@@ -193,35 +240,44 @@ try {
   assert.equal(requests.length, pages.length, 'A cached cover was downloaded again');
   await verifyContents(page, Object.values(covers));
   console.log('Revisit after HTTP cache clear: no cover downloads, no pages, scripts or PDFs cached');
-  await page.close();
 
+  // A different size of the same photograph must survive a single-file release.
+  const sibling = coverURL('autumn-wide-960.webp');
+  await rememberImages(page, sibling);
+  const oldNews = covers.news;
   const body = await readFile(resolve(root, 'assets/campus/arch-960.webp'));
-  replaceCover('news', covers.news, body);
+  const news = await replaceCover(page, oldNews, body);
+  const start = requests.length;
   page = await open(context, 'news', true);
-  assert.equal(await currentCover(page, 'news'), replacement.url);
-  await waitForCache(page, replacement.url, covers.news);
-  covers.news = replacement.url;
-  const entries = await verifyContents(page, Object.values(covers));
-  assert.equal(entries.find(e => e.url === covers.news).bytes, body.length);
-  assert.deepEqual(requests.slice(pages.length), [covers.news]);
-  console.log('Changed photo: new bytes downloaded once, previous version evicted');
-  await page.close();
+  assert.equal(await currentCover(page, 'news'), news);
+  await waitForCache(page, news, oldNews);
+  covers.news = news;
+  const entries = await verifyContents(page, [...Object.values(covers), sibling]);
+  assert.equal(entries.find(e => e.url === news).bytes, body.length);
+  assert.deepEqual(requests.slice(start), [news]);
+  // An older tab may send its success notification after the new version.
+  const barrier = coverURL('autumn-960.webp');
+  await rememberImages(page, oldNews, barrier);
+  await verifyContents(page, [...Object.values(covers), sibling, barrier]);
+  console.log('One replacement download, sibling size retained, stale tab ignored');
 
-  replaceCover('directions', covers.directions, Buffer.from('Invalid WebP'));
+  const directionsURL = await replaceCover(page, covers.directions, body);
+  replacements.get(directionsURL).body = Buffer.from('Invalid WebP');
   page = await open(context, 'directions', true);
   assert.match(new URL(await currentCover(page, 'directions')).pathname, /-fallback\.jpg$/);
   const directions = requests.filter(url => url.includes('/campus/arch-'));
-  assert.deepEqual(directions.slice(-2), [replacement.url, base + 'assets/campus/arch-fallback.jpg']);
-  replacement.body = body;
+  assert.deepEqual(directions.slice(-2), [directionsURL, base + 'assets/campus/arch-fallback.jpg']);
+  await verifyContents(page, [...Object.values(covers), sibling, barrier]);
+  replacements.get(directionsURL).body = body;
   await page.close();
   page = await open(context, 'directions', true);
-  assert.equal(await currentCover(page, 'directions'), replacement.url);
-  await waitForCache(page, replacement.url, covers.directions);
-  assert.equal(requests.filter(url => url === replacement.url).length, 2);
+  assert.equal(await currentCover(page, 'directions'), directionsURL);
+  await waitForCache(page, directionsURL, covers.directions);
+  assert.equal(requests.filter(url => url === directionsURL).length, 2);
   console.log('Invalid image: fallback displayed and repaired image fetched on next visit');
   await context.close();
 
-  replacement = undefined;
+  replacements.clear();
   const blocked = await browser.newContext({serviceWorkers:'block', viewport:{width:1440,height:900}});
   page = await open(blocked, 'news');
   assert.ok((await currentCover(page, 'news')).includes('/assets/campus/autumn-wide-'));

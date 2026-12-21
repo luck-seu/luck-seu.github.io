@@ -2,15 +2,49 @@
 const store = 'luck-covers-v1';
 const limit = 30_000_000;
 const folder = new URL('assets/campus/', self.registration.scope).href;
-function family(url) {
-  if (typeof url !== 'string' || !url.startsWith(folder)) return;
-  return /^(aerial|autumn|arch|sunset|motto)(?:-portrait|-wide)?-\d+\.(?:webp|jpg)\?v=[a-z0-9]{8}$/.exec(url.slice(folder.length))?.[1];
-}
+// Generated with the page by node tools/build_images.mjs --versions-only.
+// Older tabs can keep loading their URLs, but cannot evict newer images.
+const coverRevisions = {
+  "aerial-1280.webp": "57d937d3",
+  "aerial-1920.webp": "57d937d3",
+  "aerial-2880.webp": "57d937d3",
+  "aerial-3840.webp": "57d937d3",
+  "aerial-portrait-1920.webp": "57d937d3",
+  "aerial-portrait-2880.webp": "57d937d3",
+  "arch-1440.webp": "214ee0b4",
+  "arch-1920.webp": "214ee0b4",
+  "arch-2880.webp": "214ee0b4",
+  "arch-3840.webp": "214ee0b4",
+  "arch-6240.jpg": "214ee0b4",
+  "arch-960.webp": "214ee0b4",
+  "autumn-1440.webp": "d9595ccf",
+  "autumn-1920.webp": "d9595ccf",
+  "autumn-2880.webp": "d9595ccf",
+  "autumn-3840.webp": "d9595ccf",
+  "autumn-5917.jpg": "d9595ccf",
+  "autumn-960.webp": "d9595ccf",
+  "autumn-wide-1440.webp": "d9595ccf",
+  "autumn-wide-1920.webp": "d9595ccf",
+  "autumn-wide-2880.webp": "d9595ccf",
+  "autumn-wide-3840.webp": "d9595ccf",
+  "autumn-wide-6431.jpg": "d9595ccf",
+  "autumn-wide-960.webp": "d9595ccf",
+  "motto-1440.webp": "d5f8d620",
+  "motto-1920.webp": "d5f8d620",
+  "motto-2880.webp": "d5f8d620",
+  "motto-3840.webp": "d5f8d620",
+  "motto-5383.jpg": "d5f8d620",
+  "motto-960.webp": "d5f8d620",
+  "sunset-1440.webp": "4c4c410d",
+  "sunset-2053.jpg": "4c4c410d",
+  "sunset-960.webp": "4c4c410d"
+};
+const covers = new Set(Object.entries(coverRevisions).map(([name, version]) => folder + name + '?v=' + version));
 
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || request.destination !== 'image' ||
-      request.headers.has('range') || !family(request.url)) return;
+      request.headers.has('range') || !covers.has(request.url)) return;
   event.respondWith(caches.match(request, {cacheName: store}).catch(() => null)
     .then(hit => hit || fetch(request)));
 });
@@ -26,11 +60,12 @@ async function remember(url) {
       !/^image\/(webp|jpeg)\b/i.test(response.headers.get('content-type')) ||
       /no-store/i.test(response.headers.get('cache-control'))) return;
 
-  // keys() is in insertion order. Keep all sizes of the current revision.
+  // keys() is in insertion order. Replacing one file preserves its other sizes.
+  const path = new URL(url).pathname;
   const entries = [];
   let total = size;
   for (const key of await cache.keys()) {
-    const previous = family(key.url) === family(url) && new URL(key.url).search !== new URL(url).search;
+    const previous = new URL(key.url).pathname === path;
     const bytes = Number((await cache.match(key))?.headers.get('content-length'));
     if (previous || !bytes) {
       await cache.delete(key);
@@ -52,14 +87,14 @@ async function remember(url) {
 let writes = Promise.resolve();
 self.addEventListener('message', event => {
   const url = event.data?.cover;
-  if (event.origin !== self.location.origin || !family(url)) return;
+  if (event.origin !== self.location.origin || !covers.has(url)) return;
   writes = writes.then(() => remember(url)).catch(() => {});
   event.waitUntil(writes);
 });
 
 // The shared catalogue limits the second cache to the site's versioned
 // stylesheet, previews and PDF reader files. The reader handles PDF ranges.
-importScripts('assets/content.js?v=fd2bd34a5b60b0ae');
+importScripts('assets/content.js?v=27ec4af53bd62801');
 
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 

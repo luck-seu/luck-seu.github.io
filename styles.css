@@ -1,16 +1,24 @@
 /* LUCK Research Group */
 /* Generated from the matching variable fonts by tools/build_fonts.py. */
 @font-face{
-  font-family:"LUCK Text";src:url("assets/fonts/inter-critical.woff2") format("woff2");
+  font-family:"LUCK Text";src:url("assets/fonts/inter-critical.woff2?v=2") format("woff2");
   font-weight:100 900;font-display:swap;unicode-range:U+0000-024F,U+2000-206F;
 }
 @font-face{
-  font-family:"LUCK Display";src:url("assets/fonts/mona-sans-critical.woff2") format("woff2");
+  font-family:"LUCK Display";src:url("assets/fonts/mona-sans-critical.woff2?v=2") format("woff2");
   font-weight:200 900;font-display:swap;unicode-range:U+0000-007F;
 }
 @font-face{
   font-family:"LUCK SC";src:url("assets/fonts/noto-sans-sc-critical.woff2?v=2") format("woff2");
   font-weight:100 900;font-display:swap;unicode-range:U+2E80-9FFF,U+F900-FAFF,U+FF00-FFEF;
+}
+@font-face{
+  font-family:"LUCK Menu SC";src:url("assets/fonts/noto-sans-sc-menu.woff2") format("woff2");
+  font-weight:100 900;font-display:swap;unicode-range:U+2E80-9FFF,U+F900-FAFF,U+FF00-FFEF;
+}
+@font-face{
+  font-family:"LUCK Menu Display";src:url("assets/fonts/mona-sans-menu.woff2") format("woff2");
+  font-weight:200 900;font-display:swap;
 }
 @font-face{
   font-family:Inter;src:url("assets/fonts/inter-latin.woff2") format("woff2");
@@ -77,9 +85,21 @@ html.intro-fonts[data-lang="zh"]{
   --sans:"LUCK Text","LUCK SC",var(--system);
   --display:var(--sans);
 }
+/* Keep the menu on its own subsets through the closing animation. */
+html.intro-fonts .nav-links.menu-fonts{
+  --sans:"LUCK Text","LUCK SC","LUCK Menu SC",var(--system);
+  --display:"LUCK Menu Display","LUCK Display",var(--sans);
+  font-family:var(--sans);
+}
 html.body-fonts{
   --sans:"Inter","LUCK Text","Noto Sans SC","LUCK SC",var(--system);
   --display:"Mona Sans","LUCK Display",var(--sans);
+}
+/* The body is due before the cover. Fetch missing glyphs, reusing the menu's
+   faces for letters that would otherwise require a second Latin download. */
+html.body-fonts.cover-pending{
+  --sans:"LUCK Text","LUCK SC","LUCK Menu SC","Noto Sans SC","Inter",var(--system);
+  --display:"LUCK Menu Display","LUCK Display","LUCK SC","LUCK Menu SC","Noto Sans SC","Mona Sans",var(--sans);
 }
 /* The primary links and heading are ready before the interactive controls. */
 html.i18n-boot:not(.header-ready) :is(.nav-links,.hero-copy),
@@ -660,6 +680,7 @@ html.i18n-boot .research-slide img[loading="lazy"],
   width:100%;height:100%;min-height:0;object-fit:contain;padding-block:clamp(16px,1.8vw,26px);
 }
 .research-caption{
+  grid-row:2;
   display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:16px;
   border-top:1px solid var(--line-light);font:400 14px/1.5 var(--sans);color:var(--body);
 }
